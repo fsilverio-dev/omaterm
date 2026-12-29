@@ -2,7 +2,7 @@
 
 **An Omarchy-inspired visual fork of [Termux](https://github.com/termux/termux-app) for Android.**
 
-> **Status: pre-alpha — upstream baseline not yet built or validated.** Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+> **Status: pre-alpha — local upstream-baseline debug build succeeded; runtime acceptance pending.** Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
 OmaTerm aims to make the Android terminal feel consistent with [Omarchy](https://github.com/basecamp/omarchy), while retaining upstream Termux's reliability, shell functionality, package ecosystem, and standard SSH interoperability.
 
@@ -22,7 +22,7 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 
 | Milestone | Purpose | Status |
 | --- | --- | --- |
-| OMA-001 | Reproducible unmodified upstream APK and test baseline | Not started |
+| OMA-001 | Reproducible unmodified upstream APK and test baseline | In progress — local debug build succeeded; device validation pending |
 | OMA-002 | Everforest visual foundation | Planned |
 | OMA-003 | Solitude and reusable theme framework | Planned |
 | OMA-004 | Ethereal | Planned |
@@ -31,7 +31,7 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 | OMA-007 | Only approved, regression-tested optimizations | Planned |
 | OMA-008 | Signing, packaging and release review | Planned |
 
-**First milestone:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues) — build and test Termux unchanged before any UI edits.
+**First milestone:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) — build and test Termux unchanged before any UI edits.
 
 ## Architecture and upstream compatibility
 
@@ -43,13 +43,23 @@ OmaTerm builds and releases must disclose their relationship to upstream, preser
 
 ## Build status
 
-No OmaTerm APK has yet been built or device-tested. The baseline is pinned at commit [`e61a5bec`](https://github.com/termux/termux-app/commit/e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d). Upstream's Gradle workflow uses Java 17 and builds debug APKs via:
+The intended upstream baseline is pinned at commit [`e61a5bec`](https://github.com/termux/termux-app/commit/e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d). On 2026-12-29, a local build from the `main` checkout reported `BUILD SUCCESSFUL` (1m 50s; 153 actionable tasks executed) with all four CPU architectures and a universal debug APK. The exact local source tree was not recorded in the build output, so this is preliminary build evidence, not a reproducibility or release claim. Upstream's Gradle workflow uses Java 17 and builds debug APKs via:
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-Do not treat a successful compilation alone as confirmation of a working bootstrap, shell, package manager or SSH.
+The local output recorded these approximate on-disk sizes and SHA-256 hashes for the debug artifacts (not release APKs):
+
+| ABI | Size (`du -h`) | SHA-256 |
+| --- | --- | --- |
+| armeabi-v7a | 34M | `ab4ede130bf69106fed3a7d2f8c713fb522cebc586c7525543d59e9d68999f93` |
+| arm64-v8a | 37M | `058c7647fed7286279774b2f35e80199e30811a287f6294e6cacd2d0bd94e4cc` |
+| x86 | 36M | `c2bb6b2cc3232dfd24eef2ffc72d2514cb50cb339474ce7056873656097bcd0a` |
+| x86_64 | 37M | `cbc535d65839ee982f2100376d36e56e5fe033d5abd65ae9e2ecdad61f365267` |
+| universal | 120M | `f63897c546513fe395ea522940b2df15465ba7f813882c01d43754e6f563c957` |
+
+**Remaining acceptance:** Android virtual device creation failed because `avdmanager` could not load `devices.xml` from the API 36 Google APIs x86_64 system image. The emulator did not launch, and no device installation, bootstrap, shell/package manager, session or SSH test has been demonstrated. SDK XML and Gradle deprecation warnings were also reported during the successful build. Resolve the emulator issue, record the exact checkout and run the OMA-001 test matrix before tagging v0.0.1 or starting the theme work. Do not treat compilation alone as runtime acceptance.
 
 ## Development approach
 
