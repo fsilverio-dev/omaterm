@@ -3,18 +3,18 @@
 **Project:** [fsilverio-dev/omaterm](https://github.com/fsilverio-dev/omaterm)  
 **Source:** [termux/termux-app](https://github.com/termux/termux-app)  
 **Initial baseline:** `e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d`  
-**State:** Pre-alpha; OMA-001 completed. OMA-002 (v0.1.0, a source-only development pre-release) implementation and emulator validation complete; PR and CI validation pending.
+**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) (v0.1.0, a source-only development pre-release) implementation and emulator validation complete; PR and CI validation pending.
 
 ## Objective
 
-Produce a pleasant, fast, stable Android terminal with Omarchy-inspired native presentation, using upstream Termux as the runtime. Support Android locally and remote SSH workflows to **Omarchy/Arch Linux** and **Windows/OpenSSH**. Avoid unnecessary new infrastructure.
+Build the Android operating interface for W.A.T.T.S. using upstream Termux. WATTS CLI is the primary experience after installation/configuration; regular local terminal and SSH sessions remain available. The shared runtime agent, CLI, inference interface, knowledge, capability registry, approvals and execution remain in the [canonical WATTS repository](https://github.com/fsilverio-dev/watts). Desktop and mobile reuse that runtime; no duplicate agent or Core in OmaTerm. Support Android locally and SSH to Omarchy/Arch Linux and Windows/OpenSSH. Local model weights are separate from the APK; no mandatory cloud or inference dependency.
 
 **Guiding rule:** *Upstream functionality; downstream aesthetics; evidence-based optimization.*
 
 ## Constraints and non-goals
 
 1. **Visual-only first.** Never modify the PTY, emulator, shell, bootstrap or package repository implementation to implement a theme.
-2. **Four official Omarchy themes:** implement **Everforest**, then **Solitude**, then **Ethereal**, then **Tokyo Night**. Verify upstream theme definitions, licenses and typography; do not approximate palettes or copy proprietary assets.
+2. **Four official Omarchy themes:** implement **Everforest**, then, after initial WATTS integration, **Solitude**, **Ethereal**, and **Tokyo Night**. Verify upstream theme definitions, licenses and typography; do not approximate palettes or copy proprietary assets.
 3. **Stability before size.** Leave generic standard protocol support and lifecycle handling intact even when not platform-specific. No unproven removal of adapters or dependencies.
 4. **Package identity:** retain `com.termux` and its compiled `$PREFIX` for the prototype. This means an independently signed APK cannot be assumed to install alongside, or update, a pre-existing Termux APK.
 5. **Trust and privacy:** no analytics, accounts or background services added. Preserve upstream permissions until separately audited.
@@ -22,9 +22,9 @@ Produce a pleasant, fast, stable Android terminal with Omarchy-inspired native p
 
 ## Milestones
 
-### OMA-001 — Establish upstream build baseline (v0.0.1)
+### OMA-001 — Establish upstream build baseline (v0.0.1) — completed on emulator
 
-**Status:** Completed.
+**Status:** Completed; owner-accepted on 2026-12-29. Windows SSH and physical-device compatibility remain unverified.
 
 - Confirm pinned source, Java 17, Android SDK/NDK and Gradle prerequisites on Arch Linux.
 - Produce an **unmodified** debug APK using the upstream-supported package variant.
@@ -51,87 +51,89 @@ distributed.
 
 **Acceptance:** Everforest is visually cohesive; all OMA-001 behaviours still pass.
 
-### OMA-003 — Theme settings + Solitude (v0.2.0)
+### Responsibility boundary for WATTS milestones
 
-- Add a theme settings screen.
-- Extract shared theme tokens so new themes do not require duplicate UI code.
-- Verify official Omarchy Solitude values and distribution rights.
-- Implement theme selection and persistence, including safe fallback.
-- Confirm a theme change does not interrupt an active terminal session.
+**WATTS CLI remains responsible for AI inference, model management and agent orchestration.** OmaTerm only installs, launches, connects to and reports on it. OMA-003 to OMA-010 are planned; the OMA-002 shortcut bar provides initial WATTS, Shell and SSH shortcuts.
 
-**Acceptance:** Everforest and Solitude switch reliably with no runtime regression.
+### OMA-003 — Session launcher
 
-### OMA-004 — Ethereal (v0.3.0)
+- Build on the shortcut bar to provide WATTS, Terminal and SSH launch options through existing session APIs; preserve ordinary shell access.
+- Allow configuration of a local WATTS installation and remote host; if absent, explain and offer a normal shell.
+- Add SSH profiles that build on `~/.ssh/config` rather than replacing it. Never store passwords or private keys in app preferences; preserve host key verification.
+- Do not auto-install packages, start inference, or run an unconfirmed remote command.
 
-- Verify official Omarchy Ethereal palette/asset licensing.
-- Add to the existing theme system, with contrast/legibility checks.
+**Acceptance:** Existing sessions are preserved; explicit launch choices and failure recovery work.
 
-**Acceptance:** All three themes pass the same visual and functional checks.
+### OMA-004 — Android-compatible WATTS CLI
 
-### OMA-005 — Tokyo Night (v0.4.0)
+- Reuse the canonical WATTS Python runtime via Termux, initially without desktop-only packaged binaries.
+- Validate dependencies, lifecycle, data path and interactive CLI functionality on emulator and then ARM64 hardware.
+- Offer user-initiated installation, show the installed version, and check for and apply CLI updates only with user consent.
+- Verify the source and integrity of downloads; keep a failed update recoverable. Preserve a user-configured `watts-cli-path`.
 
-- Verify official Omarchy Tokyo Night palette/asset licensing.
-- Add the fourth theme without changing the underlying system.
-- Regression-test all four themes and default/fallback appearance.
+**Acceptance:** Shared CLI runs locally, or clearly reports unsupported features; no duplicated runtime. Installation, update and rollback do not affect existing sessions or user configuration.
 
-**Acceptance:** Four selectable, persistent themes; no terminal or session regression.
+### OMA-005 — Local inference
 
-### Responsibility boundary for OMA-006 to OMA-008
+- Integrate the shared WATTS provider interface with an optional, separately installed local llama.cpp backend using an explicitly configured model and loopback endpoint.
+- Keep GGUF outside APK, load on demand, expose status and stop/recovery options. Historical M51 results are recorded in [WATTS PR #67](https://github.com/fsilverio-dev/watts/pull/67); post-reboot server exit 139 remains unresolved.
+- Add diagnostics for runtime availability, version and device compatibility, and reproducible benchmarks of throughput, memory, temperature and battery impact.
 
-**WATTS CLI remains responsible for AI inference, model management and agent orchestration.** OmaTerm only installs, launches, connects to and reports on it. None of the milestones below are implemented yet.
+**Acceptance:** Recoverable start/stop and one valid local inference request; shell and SSH remain usable without inference; diagnostics and benchmark results are reproducible.
 
-### OMA-006 — Local WATTS installation and CLI updates (v0.5.0)
+### OMA-006 — Knowledge-assisted routing
 
-- Offer a user-initiated installation of the WATTS CLI in the local Termux environment.
-- Show the installed version, and check for and apply CLI updates only with user consent.
-- Verify the source and integrity of downloads; keep a failed update recoverable.
-- Preserve a user-configured `watts-cli-path`.
+- Depend on WATTS-owned instructions, knowledge retrieval, typed capability proposals and deterministic validation; do not duplicate implementation.
 
-**Acceptance:** Installation, update and rollback work without affecting existing sessions or user configuration.
+**Acceptance:** Supported, ambiguous and unsupported requests are handled through shared runtime; no bypass of approval or policy.
 
-### OMA-007 — Optional llama.cpp runtime support (v0.6.0)
+### OMA-007 — Mobile–desktop connectivity
 
-- Support an optional, separately installed llama.cpp runtime for use by the WATTS CLI. OmaTerm does not run inference or manage models itself.
-- Add diagnostics for runtime availability, version and device compatibility.
-- Add reproducible performance benchmarking, including throughput, memory, temperature and battery impact.
-
-**Acceptance:** OmaTerm works unchanged without the runtime; diagnostics and benchmark results are reproducible.
-
-### OMA-008 — SSH profiles and remote WATTS (v0.7.0)
-
-- Add SSH profiles that build on `~/.ssh/config` rather than replacing it.
+- Reuse the shared structured runtime transport when available; SSH remains the practical initial route.
 - Start or resume the WATTS CLI on a remote host over standard SSH.
-- Never store passwords or private keys in app preferences; preserve host key verification.
+- Separate local and remote state and identify where a task will run.
 
-**Acceptance:** Profiles and remote WATTS work with Omarchy/Arch Linux and, where available, Windows/OpenSSH.
+**Acceptance:** Explicit host selection and recoverable connectivity; no silent fallback or credential duplication. Remote WATTS works with Omarchy/Arch Linux and, where available, Windows/OpenSSH.
 
-### OMA-009 — Hardware optimization profiles (v0.8.0)
+### OMA-008 — Remaining themes
 
-- Define opt-in profiles for device classes, based on the audit below, with a safe default for unknown devices.
-- Inventory resources, code paths, optional integrations, SDK compatibility and dependencies.
-- Categorize as: clearly unused; investigation needed; stability/security critical.
-- Measure APK size, startup, RAM, input latency, battery and build complexity.
-- Present potential removals with explicit benefit, risk and verification plan.
+- Extract reusable theme tokens if not already done. Add Solitude, Ethereal and Tokyo Night in that order, verifying palettes and rights.
+- Add a theme settings screen with persistent selection and a safe fallback.
+- Regression-test all four themes and the default/fallback appearance.
+
+**Acceptance:** Four persistent, selectable themes with no interruption of sessions or terminal regression.
+
+### OMA-009 — Voice and hands-free interaction
+
+- Add mobile voice input only after shared runtime integration is reliable; keep deliberate confirmation for consequential actions.
+
+**Acceptance:** Optional voice input; manual typing and normal terminal functionality unaffected.
+
+### OMA-010 — Optimization, update management and distribution review
+
+Optimization:
+
+- Audit resources, code paths, optional integrations, SDK compatibility and dependencies. Categorize as: clearly unused; investigation needed; stability/security critical.
+- Measure APK size, startup, RAM, input latency, battery and build complexity. Compare against OMA-001 and all four themes.
+- Present potential removals with explicit benefit, risk and verification plan. Implement only independently reversible, measured improvements with no material regression.
 - **No removal just to reduce line count.** Existing cross-platform behaviour remains unless verified irrelevant and safe.
-- Implement only changes whose value clearly exceeds compatibility and maintenance costs.
-- Make each change independently reversible.
-- Compare against OMA-001 and all four theme milestones.
+- Define any hardware optimization profiles as opt-in, with a safe default for unknown devices.
 
-**Acceptance:** Evidence-backed profiles and removals with a measured benefit each, no speculative runtime changes and no material reliability regression.
+Distribution review, required before publishing an APK or offering app updates:
 
-### OMA-010 — OmaTerm update management (v1.0.0 candidate)
-
-- Check for OmaTerm releases, show release notes and hand over to the Android package installer only with user consent.
-- Verify the authenticity of an update before offering to install it.
-- Complete the distribution review below first, since updates depend on a stable signing key and package identity.
 - Decide whether distributing a `com.termux` fork is practical given signing and plugin constraints.
-- Document backup, restore, APK source authenticity and update path.
 - Use an independently managed signing key for public builds; do not use upstream's publicly known test key.
-- Preserve Termux GPL notices and license exceptions; check Omarchy theme/font licenses.
+- Preserve Termux GPL notices, license exceptions, security updates and package compatibility; check Omarchy theme/font licenses.
+- Document backup, restore, APK source authenticity and update path.
 - Test on supported Android versions and at least one physical device.
 - If distribution risk remains high, publish theme/configuration assets rather than a misleading drop-in APK.
 
-**Acceptance:** Documented and tested installation/update/rollback and security model, or an explicit decision not to publish an APK.
+Update management:
+
+- Check for OmaTerm releases, show release notes and hand over to the Android package installer only with user consent.
+- Verify the authenticity of an update before offering to install it.
+
+**Acceptance:** Demonstrated benefits and functional regression checks; a documented and tested installation/update/rollback and signing model, or an explicit decision not to publish an APK.
 
 ## Required verification matrix
 
@@ -201,6 +203,9 @@ signing key yet. See [docs/versioning.md](docs/versioning.md#v010-release-strate
 
 ## Immediate next action
 
-Open the OMA-002 pull request and complete its review and CI validation. Then publish v0.1.0 as a source-only development
-pre-release. Close the APK gates in the [validation record](#validation-record) before
-distributing an APK. Do not install a custom APK over an existing Termux.
+Complete review and CI validation of the **OMA-002** pull request, [#4](https://github.com/fsilverio-dev/omaterm/pull/4). Keep
+runtime changes out of the theme milestone. Then publish v0.1.0 as a source-only development pre-release. Close the APK gates
+in the [validation record](#validation-record) before distributing an APK. Do not install a custom APK over an existing Termux.
+
+Next is **OMA-003**, the session launcher. The remaining themes follow the initial WATTS Mobile integration in OMA-008. The
+v0.0.1 baseline remains immutable.
