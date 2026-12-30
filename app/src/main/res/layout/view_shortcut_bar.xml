@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1dp separator + 55dp items = 56dp. Grows instead of clipping labels if a large font size is used. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/shortcut_bar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/omatermColorBackground"
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/shortcut_bar_separator"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/omatermColorBorder" />
+
+    <LinearLayout
+        android:id="@+id/shortcut_bar_items"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/shortcut_watts"
+            style="@style/TermuxActivity.ShortcutBar.Item"
+            android:drawableTop="@drawable/ic_shortcut_watts"
+            android:text="@string/shortcut_watts" />
+
+        <TextView
+            android:id="@+id/shortcut_shell"
+            style="@style/TermuxActivity.ShortcutBar.Item"
+            android:drawableTop="@drawable/ic_shortcut_shell"
+            android:text="@string/shortcut_shell" />
+
+        <TextView
+            android:id="@+id/shortcut_ssh"
+            style="@style/TermuxActivity.ShortcutBar.Item"
+            android:drawableTop="@drawable/ic_shortcut_ssh"
+            android:text="@string/shortcut_ssh" />
+
+        <TextView
+            android:id="@+id/shortcut_sessions"
+            style="@style/TermuxActivity.ShortcutBar.Item"
+            android:drawableTop="@drawable/ic_shortcut_sessions"
+            android:text="@string/shortcut_sessions" />
+
+        <TextView
+            android:id="@+id/shortcut_more"
+            style="@style/TermuxActivity.ShortcutBar.Item"
+            android:drawableTop="@drawable/ic_shortcut_more"
+            android:text="@string/shortcut_more" />
+    </LinearLayout>
+
+</LinearLayout>

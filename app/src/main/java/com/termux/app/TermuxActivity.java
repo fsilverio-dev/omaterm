@@ -28,8 +28,10 @@ import android.widget.Toast;
 
 import com.termux.R;
 import com.termux.app.api.file.FileReceiverActivity;
+import com.termux.app.terminal.ShortcutBarController;
 import com.termux.app.terminal.TermuxActivityRootView;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
+import com.termux.app.terminal.io.FullScreenWorkAround;
 import com.termux.app.terminal.io.TermuxTerminalExtraKeys;
 import com.termux.shared.activities.ReportActivity;
 import com.termux.shared.activity.ActivityUtils;
@@ -237,13 +239,23 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             return insets;
         });
 
+        setSystemBarsLayout();
+
         if (mProperties.isUsingFullScreen()) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+
+            // Apply bottom bars fix if enabled in properties. This must not depend on the extra keys
+            // being shown, since the shortcut bar needs it too. Posted since it reads the nav bar
+            // height, which is only known after window insets have been dispatched.
+            if (mProperties.isUsingFullScreenWorkAround())
+                mTermuxActivityRootView.post(() -> FullScreenWorkAround.apply(this));
         }
 
         setTermuxTerminalViewAndClients();
 
         setTerminalToolbarView(savedInstanceState);
+
+        new ShortcutBarController(this).onCreate();
 
         setSettingsButtonView();
 
@@ -461,6 +473,19 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         AppCompatActivityUtils.setNightMode(this, NightMode.getAppNightMode().getName(), true);
     }
 
+    /**
+     * Lay out behind the system bars, like the translucent system bar window flags used by upstream do
+     * implicitly. Those flags cannot be used since they ignore the system bar colors set by the theme.
+     * The root view and {@link #mNavBarHeight} depend on the window insets received in this layout.
+     *
+     * Not setting the light status/navigation bar flags keeps system bar icons light in day mode as well.
+     */
+    @SuppressWarnings("deprecation")
+    private void setSystemBarsLayout() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
     private void setMargins() {
         RelativeLayout relativeLayout = findViewById(R.id.activity_termux_root_relative_layout);
         int marginHorizontal = mProperties.getTerminalMarginHorizontal();
@@ -512,7 +537,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             mTermuxTerminalViewClient, mTermuxTerminalSessionActivityClient);
 
         final ViewPager terminalToolbarViewPager = getTerminalToolbarViewPager();
-        if (mPreferences.shouldShowTerminalToolbar()) terminalToolbarViewPager.setVisibility(View.VISIBLE);
+        if (isTerminalToolbarShown()) terminalToolbarViewPager.setVisibility(View.VISIBLE);
 
         ViewGroup.LayoutParams layoutParams = terminalToolbarViewPager.getLayoutParams();
         mTerminalToolbarDefaultHeight = layoutParams.height;
@@ -538,11 +563,46 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         terminalToolbarViewPager.setLayoutParams(layoutParams);
     }
 
+    /**
+     * Whether the terminal toolbar is actually shown. The preference alone is not enough, since there is
+     * nothing to show if the configured extra keys layout is empty, like with {@code extra-keys = []}.
+     */
+    public boolean isTerminalToolbarShown() {
+        return mPreferences.shouldShowTerminalToolbar() && mTermuxTerminalExtraKeys.hasKeys();
+    }
+
     public void toggleTerminalToolbar() {
+        if (mTermuxTerminalExtraKeys.hasKeys())
+            setTerminalToolbarShown(!isTerminalToolbarShown());
+        else
+            showEmptyExtraKeysDialog();
+    }
+
+    /** Offer to use the default extra keys. The properties file of the user is never modified. */
+    private void showEmptyExtraKeysDialog() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.title_extra_keys_empty)
+            .setMessage(R.string.msg_extra_keys_empty)
+            .setPositiveButton(R.string.action_use_default_extra_keys, (dialog, which) -> useDefaultExtraKeys())
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void useDefaultExtraKeys() {
+        mPreferences.setUseDefaultExtraKeysIfEmpty(true);
+        mTermuxTerminalExtraKeys.reload();
+        // The view is null if the pager has not been laid out yet. It will then load the keys itself.
+        if (mExtraKeysView != null)
+            mExtraKeysView.reload(mTermuxTerminalExtraKeys.getExtraKeysInfo(), mTerminalToolbarDefaultHeight);
+        setTerminalToolbarHeight();
+        setTerminalToolbarShown(true);
+    }
+
+    private void setTerminalToolbarShown(boolean showNow) {
         final ViewPager terminalToolbarViewPager = getTerminalToolbarViewPager();
         if (terminalToolbarViewPager == null) return;
 
-        final boolean showNow = mPreferences.toogleShowTerminalToolbar();
+        mPreferences.setShowTerminalToolbar(showNow);
         Logger.showToast(this, (showNow ? getString(R.string.msg_enabling_terminal_toolbar) : getString(R.string.msg_disabling_terminal_toolbar)), true);
         terminalToolbarViewPager.setVisibility(showNow ? View.VISIBLE : View.GONE);
         if (showNow && isTerminalToolbarTextInputViewSelected()) {

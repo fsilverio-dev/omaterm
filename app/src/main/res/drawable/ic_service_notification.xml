@@ -4,21 +4,18 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <!--
-        Updated notification icon compliant with system icons guidelines
+        The OmaTerm launcher icon symbol. Android only uses the alpha channel of notification icons.
         https://material.io/design/iconography/system-icons.html
     -->
 
-    <group>
-        <clip-path
-            android:pathData="M0,0h24v24h-24z"/>
+    <path
+        android:pathData="M4,6 L10,12 L4,18"
+        android:strokeColor="#ffffff"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 
-        <path
-            android:pathData="M5,4H2L8,12L2,20H5L11,12L5,4Z"
-            android:fillColor="#ffffff"/>
-
-        <path
-            android:pathData="M13,18H22V20H13V18Z"
-            android:fillColor="#ffffff"/>
-
-    </group>
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M15,6 H20 V18 H15 Z" />
 </vector>

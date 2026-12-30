@@ -107,6 +107,8 @@ final class TermuxInstaller {
             if (TermuxFileUtils.isTermuxPrefixDirectoryEmpty()) {
                 Logger.logInfo(LOG_TAG, "The termux prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" exists but is empty or only contains specific unimportant files.");
             } else {
+                OmaTermMotd.initialize(activity);
+                OmaTermShellIntegration.initialize(activity, false);
                 whenDone.run();
                 return;
             }
@@ -221,6 +223,9 @@ final class TermuxInstaller {
                     // Recreate env file since termux prefix was wiped earlier
                     TermuxShellEnvironment.writeEnvironmentToFile(activity);
 
+                    OmaTermMotd.initialize(activity);
+                    OmaTermShellIntegration.initialize(activity, true);
+
                     activity.runOnUiThread(whenDone);
 
                 } catch (final Exception e) {
@@ -264,7 +269,7 @@ final class TermuxInstaller {
     }
 
     private static void sendBootstrapCrashReportNotification(Activity activity, String message) {
-        final String title = TermuxConstants.TERMUX_APP_NAME + " Bootstrap Error";
+        final String title = activity.getString(R.string.application_name) + " Bootstrap Error";
 
         // Add info of all install Termux plugin apps as well since their target sdk or installation
         // on external/portable sd card can affect Termux app files directory access or exec.
@@ -276,7 +281,7 @@ final class TermuxInstaller {
 
     static void setupStorageSymlinks(final Context context) {
         final String LOG_TAG = "termux-storage";
-        final String title = TermuxConstants.TERMUX_APP_NAME + " Setup Storage Error";
+        final String title = context.getString(R.string.application_name) + " Setup Storage Error";
 
         Logger.logInfo(LOG_TAG, "Setting up storage symlinks.");
 

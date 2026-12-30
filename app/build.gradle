@@ -10,6 +10,11 @@ ext {
     // by replacing $PREFIX since app code is dependant on the variant used to build the APK.
     // Currently supported values are: [ "apt-android-7" "apt-android-5" ]
     packageVariant = System.getenv("TERMUX_PACKAGE_VARIANT") ?: "apt-android-7" // Default: "apt-android-7"
+
+    // The OmaTerm release version, shown to users. This is separate from the versionName and versionCode
+    // below, which are the upstream Termux version that packages and plugins depend on.
+    // Check docs/versioning.md.
+    omatermReleaseVersion = "0.1.0"
 }
 
 android {
@@ -48,7 +53,9 @@ android {
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
+        validateVersionName(project.ext.omatermReleaseVersion)
 
+        buildConfigField "String", "OMATERM_VERSION_NAME", "\"" + project.ext.omatermReleaseVersion + "\"" // Used by OmaTermInfo class
         buildConfigField "String", "TERMUX_PACKAGE_VARIANT", "\"" + project.ext.packageVariant + "\"" // Used by TermuxApplication class
 
         manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.termux"

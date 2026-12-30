@@ -4,25 +4,20 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Keep in sync with non-adaptive ic_launcher.xml -->
+    <!--
+        OmaTerm launcher icon: a prompt followed by a block cursor. Must stay inside the 66dp safe zone.
+        Keep the paths in sync with the pre-Android 8 icons in mipmap-anydpi.
+        Uses the palette directly, since launchers do not load icons with the app theme.
+    -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M34,38
-                          h6
-                          l12,16
-                          l-12,16
-                          h-6
-                          l12,-16
-                          "
-        />
+        android:pathData="M38,41 L51,54 L38,67"
+        android:strokeColor="@color/everforest_green"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M56,66
-                          h18
-                          v4
-                          h-18
-                          "
-        />
+        android:fillColor="@color/everforest_foreground"
+        android:pathData="M63.5,42 H71.5 A1.5,1.5 0 0 1 73,43.5 V64.5 A1.5,1.5 0 0 1 71.5,66 H63.5 A1.5,1.5 0 0 1 62,64.5 V43.5 A1.5,1.5 0 0 1 63.5,42 Z" />
 
 </vector>

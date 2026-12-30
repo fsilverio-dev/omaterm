@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon before Android 8. Takes precedence over the density specific images.
+     Keep the paths in sync with drawable/ic_foreground.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+
+    <!-- Crops the 108dp adaptive icon to its visible 72dp. -->
+    <group
+        android:translateX="-18"
+        android:translateY="-18">
+
+        <path
+            android:fillColor="@color/everforest_background"
+            android:pathData="M32,22 H76 A10,10 0 0 1 86,32 V76 A10,10 0 0 1 76,86 H32 A10,10 0 0 1 22,76 V32 A10,10 0 0 1 32,22 Z" />
+
+        <path
+            android:pathData="M38,41 L51,54 L38,67"
+            android:strokeColor="@color/everforest_green"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <path
+            android:fillColor="@color/everforest_foreground"
+            android:pathData="M63.5,42 H71.5 A1.5,1.5 0 0 1 73,43.5 V64.5 A1.5,1.5 0 0 1 71.5,66 H63.5 A1.5,1.5 0 0 1 62,64.5 V43.5 A1.5,1.5 0 0 1 63.5,42 Z" />
+    </group>
+
+</vector>

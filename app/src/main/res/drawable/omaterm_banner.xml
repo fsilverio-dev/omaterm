@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV banner: the prompt from the launcher icon and the name "OmaTerm", drawn as paths so that no
+     font is needed. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <path
+        android:fillColor="@color/everforest_background"
+        android:pathData="M0,0 H320 V180 H0 Z" />
+
+    <group
+        android:pivotX="185"
+        android:pivotY="87"
+        android:scaleX="0.82"
+        android:scaleY="0.82"
+        android:translateX="-25"
+        android:translateY="3">
+
+        <!-- Prompt -->
+        <path
+            android:pathData="M30,71 L46,87 L30,103"
+            android:strokeColor="@color/everforest_green"
+            android:strokeWidth="8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <!-- O, m, a, T, e, r, m -->
+        <path
+            android:pathData="M65,87 A19,23 0 1 1 103,87 A19,23 0 1 1 65,87 Z
+                M116,110 V82 M116,92 A10,10 0 0 1 136,92 V110 M136,92 A10,10 0 0 1 156,92 V110
+                M166,96 A14,14 0 1 1 194,96 A14,14 0 1 1 166,96 Z M194,82 V110
+                M204,64 H236 M220,64 V110
+                M236,96 H264 A14,14 0 1 0 259.9,105.9
+                M276,110 V82 M276,94 A12,12 0 0 1 288,82
+                M300,110 V82 M300,92 A10,10 0 0 1 320,92 V110 M320,92 A10,10 0 0 1 340,92 V110"
+            android:strokeColor="@color/everforest_foreground"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+
+</vector>

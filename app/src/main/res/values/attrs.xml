@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Semantic colours that every OmaTerm theme must define. Theme.OmaTerm.Base maps them to the native
+         theme attributes, which should be preferred in layouts where a suitable one exists. -->
+    <!-- Terminal, window, toolbar and system bar background. -->
+    <attr name="omatermColorBackground" format="reference|color" />
+    <!-- Session drawer background. -->
+    <attr name="omatermColorDrawer" format="reference|color" />
+    <!-- Dialog and popup background. -->
+    <attr name="omatermColorSurface" format="reference|color" />
+    <!-- Selected item background. -->
+    <attr name="omatermColorSelected" format="reference|color" />
+    <!-- Borders and dividers. -->
+    <attr name="omatermColorBorder" format="reference|color" />
+    <!-- Action buttons and icons. -->
+    <attr name="omatermColorAction" format="reference|color" />
+    <!-- Input focus, cursor, activated controls and links. -->
+    <attr name="omatermColorFocus" format="reference|color" />
+    <attr name="omatermColorError" format="reference|color" />
+    <!-- Touch feedback. Must be translucent. -->
+    <attr name="omatermColorRipple" format="reference|color" />
+    <!-- Selected text background. Must be translucent. -->
+    <attr name="omatermColorTextHighlight" format="reference|color" />
+    <!-- Should be color state lists with a disabled state. -->
+    <attr name="omatermTextColorPrimary" format="reference|color" />
+    <attr name="omatermTextColorSecondary" format="reference|color" />
+    <!-- Text of positive dialog buttons. Negative and neutral ones use omatermTextColorPrimary. -->
+    <attr name="omatermTextColorAction" format="reference|color" />
+
     <attr name="termuxActivityDrawerBackground" format="reference" />
     <attr name="termuxActivityDrawerImageTint" format="reference" />
 </resources>

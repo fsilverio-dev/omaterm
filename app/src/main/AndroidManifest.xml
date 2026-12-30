@@ -40,7 +40,7 @@
     <application
         android:name=".app.TermuxApplication"
         android:allowBackup="false"
-        android:banner="@drawable/banner"
+        android:banner="@drawable/omaterm_banner"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/application_name"
         android:requestLegacyExternalStorage="true"
@@ -104,7 +104,7 @@
 
         <activity
             android:name=".shared.activities.ReportActivity"
-            android:theme="@style/Theme.MarkdownViewActivity.DayNight"
+            android:theme="@style/Theme.TermuxApp.DayNight.NoActionBar"
             android:documentLaunchMode="intoExisting" />
 
         <activity

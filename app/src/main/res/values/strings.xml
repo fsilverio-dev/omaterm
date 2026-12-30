@@ -2,6 +2,7 @@
 
 <!DOCTYPE resources [
     <!ENTITY TERMUX_PACKAGE_NAME "com.termux">
+    <!ENTITY OMATERM_APP_NAME "OmaTerm">
     <!ENTITY TERMUX_APP_NAME "Termux">
     <!ENTITY TERMUX_API_APP_NAME "Termux:API">
     <!ENTITY TERMUX_BOOT_APP_NAME "Termux:Boot">
@@ -13,7 +14,9 @@
 
 <resources>
 
-    <string name="application_name">&TERMUX_APP_NAME;</string>
+    <!-- &TERMUX_APP_NAME; is kept below for the shared user, environment, permission and bootstrap, which are
+         those of upstream Termux and referred to by that name in the documentation of its plugins. -->
+    <string name="application_name" translatable="false">&OMATERM_APP_NAME;</string>
     <string name="shared_user_label">&TERMUX_APP_NAME; user</string>
 
 
@@ -28,13 +31,13 @@
     <!-- Termux Bootstrap Packages Installation -->
     <string name="bootstrap_installer_body">Installing bootstrap packages…</string>
     <string name="bootstrap_error_title">Unable to install bootstrap</string>
-    <string name="bootstrap_error_body">&TERMUX_APP_NAME; was unable to install the bootstrap packages.</string>
+    <string name="bootstrap_error_body">&OMATERM_APP_NAME; was unable to install the bootstrap packages.</string>
     <string name="bootstrap_error_abort">Abort</string>
     <string name="bootstrap_error_try_again">Try again</string>
-    <string name="bootstrap_error_not_primary_user_message">&TERMUX_APP_NAME; can only be run as the primary user.
+    <string name="bootstrap_error_not_primary_user_message">&OMATERM_APP_NAME; can only be run as the primary user.
         \nBootstrap binaries compiled for &TERMUX_APP_NAME; have hardcoded $PREFIX path and cannot be installed
         under any path other than:\n%1$s.</string>
-    <string name="bootstrap_error_installed_on_portable_sd">&TERMUX_APP_NAME; cannot be installed on
+    <string name="bootstrap_error_installed_on_portable_sd">&OMATERM_APP_NAME; cannot be installed on
         portable/external/removable sd card on your device.
         \nBootstrap binaries compiled for &TERMUX_APP_NAME; have hardcoded $PREFIX path and cannot be installed
         under any path other than:\n%1$s.</string>
@@ -56,6 +59,39 @@
 
     <string name="msg_enabling_terminal_toolbar">Enabling Terminal Toolbar</string>
     <string name="msg_disabling_terminal_toolbar">Disabling Terminal Toolbar</string>
+
+
+
+    <!-- OmaTerm Shortcut Bar -->
+    <string name="shortcut_watts" translatable="false">WATTS</string>
+    <string name="shortcut_shell">Shell</string>
+    <string name="shortcut_ssh" translatable="false">SSH</string>
+    <string name="shortcut_sessions">Sessions</string>
+    <string name="shortcut_more">More</string>
+
+    <string name="title_watts_not_configured">WATTS CLI not available</string>
+    <string name="msg_watts_not_configured">No executable file was found at:\n%1$s\n\nInstall the WATTS CLI
+        yourself, or set the path of an existing one in ~/.termux/termux.properties:\n\n%2$s=~/bin/watts\n\nThe
+        path must be absolute, or start with ~/ or $PREFIX/. The file must be executable (chmod +x).</string>
+
+    <string name="title_ssh_not_installed">SSH client not installed</string>
+    <string name="msg_ssh_not_installed">Install it from a shell session with:\n\npkg install openssh</string>
+    <string name="title_ssh_select_host">Connect to SSH host</string>
+    <string name="title_ssh_enter_host">SSH host: [user@]host[:port]</string>
+    <string name="action_ssh_enter_host">Enter host…</string>
+    <string name="action_ssh_connect">Connect</string>
+    <string name="error_ssh_invalid_host">Invalid SSH host. Use [user@]host[:port], with IPv6 addresses in brackets.</string>
+
+    <string name="action_show_extra_keys">Show extra keys</string>
+    <string name="action_hide_extra_keys">Hide extra keys</string>
+    <string name="title_extra_keys_empty">No extra keys configured</string>
+    <string name="msg_extra_keys_empty">The extra-keys property in your termux.properties file is set to an empty
+        layout, so there is nothing to show.\n\nUse the default keys instead? Your file will not be changed, and
+        any keys that you add to it later will be used.</string>
+    <string name="action_use_default_extra_keys">Use default keys</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_new_failsafe_session">Recovery session (failsafe)</string>
+    <string name="action_terminal_menu">Terminal menu…</string>
 
 
 
@@ -104,9 +140,9 @@
 
 
     <!-- TermuxService -->
-    <string name="error_display_over_other_apps_permission_not_granted_to_start_terminal">&TERMUX_APP_NAME; requires
+    <string name="error_display_over_other_apps_permission_not_granted_to_start_terminal">&OMATERM_APP_NAME; requires
         \"Display over other apps\" permission to start terminal sessions from background on Android >= 10.
-        Grants it from Settings -> Apps -> &TERMUX_APP_NAME; -> Advanced</string>
+        Grants it from Settings -> Apps -> &OMATERM_APP_NAME; -> Advanced</string>
     <string name="error_termux_service_invalid_execution_command_runner">Invalid execution command runner to TermuxService: `%1$s`</string>
     <string name="error_termux_service_unsupported_execution_command_runner">Unsupported execution command runner to TermuxService: `%1$s`</string>
     <string name="error_termux_service_unsupported_execution_command_shell_create_mode">Unsupported execution command shell create mode to TermuxService: `%1$s`</string>
@@ -136,11 +172,11 @@
 
 
     <!-- Termux Settings -->
-    <string name="title_activity_termux_settings">&TERMUX_APP_NAME; Settings</string>
+    <string name="title_activity_termux_settings">&OMATERM_APP_NAME; Settings</string>
 
     <!-- Termux App Preferences -->
-    <string name="termux_preferences_title">&TERMUX_APP_NAME;</string>
-    <string name="termux_preferences_summary">Preferences for &TERMUX_APP_NAME; app</string>
+    <string name="termux_preferences_title">&OMATERM_APP_NAME;</string>
+    <string name="termux_preferences_summary">Preferences for &OMATERM_APP_NAME; app</string>
 
         <!-- Debugging Preferences -->
         <string name="termux_debugging_preferences_title">Debugging</string>
@@ -230,9 +266,9 @@
 
 
     <!-- About Preference -->
-    <string name="about_preference_title">About</string>
+    <string name="about_preference_title">About &OMATERM_APP_NAME;</string>
 
-    <!-- Donate Preference -->
-    <string name="donate_preference_title">Donate</string>
+    <!-- Donate Preference. Opens the donation page of the upstream project. -->
+    <string name="donate_preference_title">Donate to &TERMUX_APP_NAME;</string>
 
 </resources>

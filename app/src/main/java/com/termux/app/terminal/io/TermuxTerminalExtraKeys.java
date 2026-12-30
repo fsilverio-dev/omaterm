@@ -5,12 +5,15 @@ import android.view.Gravity;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.termux.app.TermuxActivity;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.app.terminal.TermuxTerminalViewClient;
 import com.termux.shared.logger.Logger;
+import com.termux.shared.termux.extrakeys.ExtraKeyButton;
 import com.termux.shared.termux.extrakeys.ExtraKeysConstants;
 import com.termux.shared.termux.extrakeys.ExtraKeysInfo;
 import com.termux.shared.termux.settings.properties.TermuxPropertyConstants;
@@ -62,7 +65,8 @@ public class TermuxTerminalExtraKeys extends TerminalExtraKeys {
                 extraKeysStyle = TermuxPropertyConstants.DEFAULT_IVALUE_EXTRA_KEYS_STYLE;
             }
 
-            mExtraKeysInfo = new ExtraKeysInfo(extrakeys, extraKeysStyle, ExtraKeysConstants.CONTROL_CHARS_ALIASES);
+            mExtraKeysInfo = createExtraKeysInfo(extrakeys, extraKeysStyle,
+                mActivity.getPreferences().shouldUseDefaultExtraKeysIfEmpty());
         } catch (JSONException e) {
             Logger.showToast(mActivity, "Could not load and set the \"" + TermuxPropertyConstants.KEY_EXTRA_KEYS + "\" property from the properties file: " + e.toString(), true);
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not load and set the \"" + TermuxPropertyConstants.KEY_EXTRA_KEYS + "\" property from the properties file: ", e);
@@ -75,6 +79,38 @@ public class TermuxTerminalExtraKeys extends TerminalExtraKeys {
                 mExtraKeysInfo = null;
             }
         }
+    }
+
+    /**
+     * Create the {@link ExtraKeysInfo} for the configured layout. The default layout is only used instead
+     * if {@code useDefaultIfEmpty} is set and the configured one has no keys, like {@code extra-keys = []}.
+     */
+    @NonNull
+    @VisibleForTesting
+    static ExtraKeysInfo createExtraKeysInfo(@NonNull String extraKeys, String style, boolean useDefaultIfEmpty) throws JSONException {
+        ExtraKeysInfo info = new ExtraKeysInfo(extraKeys, style, ExtraKeysConstants.CONTROL_CHARS_ALIASES);
+        if (useDefaultIfEmpty && !hasKeys(info))
+            info = new ExtraKeysInfo(TermuxPropertyConstants.DEFAULT_IVALUE_EXTRA_KEYS, style, ExtraKeysConstants.CONTROL_CHARS_ALIASES);
+        return info;
+    }
+
+    @VisibleForTesting
+    static boolean hasKeys(@Nullable ExtraKeysInfo info) {
+        if (info == null) return false;
+        for (ExtraKeyButton[] row : info.getMatrix()) {
+            if (row.length > 0) return true;
+        }
+        return false;
+    }
+
+    /** Whether there are any extra keys to show. */
+    public boolean hasKeys() {
+        return hasKeys(mExtraKeysInfo);
+    }
+
+    /** Load the extra keys again, after the preferences they depend on have changed. */
+    public void reload() {
+        setExtraKeys();
     }
 
     public ExtraKeysInfo getExtraKeysInfo() {
