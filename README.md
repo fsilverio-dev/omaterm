@@ -2,7 +2,7 @@
 
 **The planned W.A.T.T.S. Mobile terminal environment — an Omarchy-inspired Android fork of [Termux](https://github.com/termux/termux-app).**
 
-> **Status: pre-alpha — v0.0.1 upstream baseline accepted on an Android 16 x86_64 emulator; no public APK release or physical-device acceptance.** Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+> **Status: pre-alpha — v0.1.0 is being prepared as a source-only development pre-release.** Its implementation and emulator validation are complete; PR and CI validation are pending. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. There is no public APK release or physical-device acceptance. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
 OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal is to make WATTS CLI the primary experience once configured, with a regular local shell and SSH sessions always available. The canonical [WATTS repository](https://github.com/fsilverio-dev/watts) owns the shared CLI, runtime agent, inference-provider interface, knowledge, orchestration and authority; WATTS Desktop will also use that runtime. OmaTerm owns Android presentation, session launching and platform integration, not a duplicate agent or execution engine.
 
@@ -24,7 +24,7 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 | Milestone | Purpose | Status |
 | --- | --- | --- |
 | OMA-001 | Reproducible unmodified upstream APK and test baseline | Owner-accepted emulator baseline; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged |
-| OMA-002 | Everforest visual foundation | Next — [#3](https://github.com/fsilverio-dev/omaterm/issues/3); implementation not yet verified |
+| OMA-002 | Everforest visual foundation | [#3](https://github.com/fsilverio-dev/omaterm/issues/3) — implementation and emulator validation complete; PR and CI pending |
 | OMA-003 | WATTS, Terminal and SSH session launcher | Planned |
 | OMA-004 | Android-compatible shared WATTS CLI | Planned |
 | OMA-005 | On-demand local llama.cpp integration | Planned |
@@ -32,9 +32,17 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 | OMA-007 | Mobile–desktop runtime connectivity | Planned |
 | OMA-008 | Solitude, Ethereal, Tokyo Night | Planned |
 | OMA-009 | Voice and hands-free interaction | Planned |
-| OMA-010 | Evidence-based optimization and release preparation | Planned |
+| OMA-010 | Evidence-based optimization, update management and distribution review | Planned |
 
-**Completed baseline:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) closed on 2026-12-29 after owner-confirmed emulator acceptance. Next is the native Android Everforest visual identity, without changing the terminal engine.
+WATTS CLI remains responsible for AI inference, model management and agent orchestration.
+
+**Completed baseline:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) closed on 2026-12-29 after owner-confirmed emulator acceptance.
+
+**Current milestone:** OMA-002 — PR and CI validation of the Everforest source-only pre-release, v0.1.0. WATTS integration follows, starting with OMA-003.
+
+## Shortcut bar
+
+The bar below the terminal puts **WATTS** first, followed by **Shell**, **SSH**, **Sessions** and **More**. The WATTS CLI is not bundled or installed by OmaTerm. See [docs/shortcut-bar.md](docs/shortcut-bar.md) for its configuration, SSH hosts and extra keys.
 
 ## Architecture and upstream compatibility
 
@@ -44,9 +52,23 @@ For the initial visual fork, retain the `com.termux` application ID and existing
 
 OmaTerm builds and releases must disclose their relationship to upstream, preserve notices and GPL compliance, and must not use upstream's publicly shared test signing key for a trusted public distribution. Upstream's original repository documentation is archived here as **[docs/UPSTREAM-README.md](docs/UPSTREAM-README.md)** for reference; the authoritative current documentation remains upstream.
 
+## Welcome message
+
+OmaTerm creates `~/.termux/motd.sh` once, if nothing exists there, and the upstream login script shows it. The file is yours to edit or delete, and package-owned files are not changed. Run `touch ~/.hushlogin` to show no message, or move the file away to show the upstream one.
+
+In local Bash sessions, `clear` also shows a compact header. Use `command clear` for the standard behaviour. Other shells are not supported. See [docs/welcome-message.md](docs/welcome-message.md).
+
 ## Build status
 
-The intended upstream baseline is pinned at commit [`e61a5bec`](https://github.com/termux/termux-app/commit/e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d). On 2026-12-29, a local build from the `main` checkout reported `BUILD SUCCESSFUL` (1m 50s; 153 actionable tasks executed) with all four CPU architectures and a universal debug APK. The maintainer subsequently recorded the clean baseline checkout `261921ba8f7bcfa62e83c078e143c1fc98007c19`, now tagged [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1). See [baseline acceptance evidence](https://github.com/fsilverio-dev/omaterm/issues/1#issuecomment-8202333598). This is a source tag and local debug-build record, not a distributable release or a bit-for-bit reproducibility claim. Upstream's Gradle workflow uses Java 17 and builds debug APKs via:
+### OMA-002 (v0.1.0)
+
+The full Gradle test suite passes locally, including 66 app unit tests for each of the debug and release variants, and the debug APK builds and installs. PR and CI validation are pending.
+
+OmaTerm v0.1.0 is source only. Before any APK is distributed, the software keyboard must be validated on a physical device and the welcome message on a fresh installation, and independent APK signing and distribution must be set up. See the [validation record](ROADMAP.md#validation-record) for all open items. Debug builds, including CI artifacts, are signed with a public test key and are only for testing; see [docs/versioning.md](docs/versioning.md#public-test-key). The [benchmark results](docs/benchmark-v0.1.0.md) are preliminary, and do not support a performance claim. The app also keeps an upstream compatibility version, `0.118.0`, which is explained in [docs/versioning.md](docs/versioning.md).
+
+### OMA-001 baseline (v0.0.1)
+
+The upstream baseline is pinned at commit [`e61a5bec`](https://github.com/termux/termux-app/commit/e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d). On 2026-12-29, a local build from the `main` checkout reported `BUILD SUCCESSFUL` (1m 50s; 153 actionable tasks executed) with all four CPU architectures and a universal debug APK. The maintainer subsequently recorded the clean baseline checkout `261921ba8f7bcfa62e83c078e143c1fc98007c19`, now tagged [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1). See [baseline acceptance evidence](https://github.com/fsilverio-dev/omaterm/issues/1#issuecomment-8202333598). This is a source tag and local debug-build record, not a distributable release or a bit-for-bit reproducibility claim. Upstream's Gradle workflow uses Java 17 and builds debug APKs via:
 
 ```bash
 ./gradlew assembleDebug
@@ -62,7 +84,7 @@ The local output recorded these approximate on-disk sizes and SHA-256 hashes for
 | x86_64 | 37M | `cbc535d65839ee982f2100376d36e56e5fe033d5abd65ae9e2ecdad61f365267` |
 | universal | 120M | `f63897c546513fe395ea522940b2df15465ba7f813882c01d43754e6f563c957` |
 
-### Emulator runtime acceptance
+### OMA-001 emulator runtime acceptance
 
 The initial virtual-device setup blocker was resolved. On 2026-12-29 the maintainer recorded successful installation, bootstrap, keyboard input, package updates/installation, OpenSSH, Git and Nano on an Android 16 (API 36) x86_64 emulator. A live Tailscale SSH session to an Omarchy host displayed the WATTS interactive CLI; WATTS ran on the remote host, not natively on Android. The owner confirmed multiple sessions, switching, background persistence and rotation passed. See [OMA-001 acceptance](https://github.com/fsilverio-dev/omaterm/issues/1#issuecomment-8202333598).
 
@@ -84,6 +106,8 @@ These are preliminary emulator reference measurements, not physical ARM64-device
 
 ## Licensing and attribution
 
-OmaTerm is a derivative of [Termux](https://github.com/termux/termux-app), principally licensed under **GPLv3-only**. Upstream contains component-specific licensing exceptions, including Apache-2.0 code and `termux-shared` exceptions. See [LICENSE.md](LICENSE.md) and [termux-shared/LICENSE.md](termux-shared/LICENSE.md).
+OmaTerm is a derivative of [Termux](https://github.com/termux/termux-app), principally licensed under **GPLv3-only**. The full licence text is in [COPYING](COPYING). Upstream contains component-specific licensing exceptions, including Apache-2.0 code and `termux-shared` exceptions. See [LICENSE.md](LICENSE.md) and [termux-shared/LICENSE.md](termux-shared/LICENSE.md).
+
+The Everforest colour values come from [Omarchy](https://github.com/omacom/omarchy) ([MIT](docs/licenses/omarchy-MIT.txt)), whose theme is based on [Everforest](https://github.com/sainnhe/everforest) by sainnhe ([MIT](docs/licenses/everforest-MIT.txt)). Which Everforest file or version Omarchy took its values from is not known; see the [palette provenance](docs/everforest-palette.md#licence).
 
 The OmaTerm name and original project branding do not imply endorsement by Termux or Omarchy. Theme artwork and bundled fonts must be reviewed under their respective licenses before redistribution.

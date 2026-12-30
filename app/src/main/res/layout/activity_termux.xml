@@ -51,10 +51,10 @@
                     android:orientation="horizontal">
                     <ImageButton
                         android:id="@+id/settings_button"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:src="@drawable/ic_settings"
-                        android:background="@null"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/action_open_settings"
                         app:tint="?attr/termuxActivityDrawerImageTint" />
                 </LinearLayout>
@@ -67,6 +67,11 @@
                     android:layout_weight="1"
                     android:choiceMode="singleChoice"
                     android:longClickable="true" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="?android:attr/listDivider" />
 
                 <LinearLayout
                     style="?android:attr/buttonBarStyle"
@@ -99,15 +104,18 @@
             android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="37.5dp"
-            android:background="@color/black"
+            android:background="?attr/omatermColorBackground"
             android:layout_alignParentBottom="true" />
 
     </RelativeLayout>
+
+    <!-- Above the bottom space view, so that TermuxActivityRootView also keeps it above the soft keyboard. -->
+    <include layout="@layout/view_shortcut_bar" />
 
     <View
         android:id="@+id/activity_termux_bottom_space_view"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@android:color/transparent" />
+        android:background="?attr/omatermColorBackground" />
 
 </com.termux.app.terminal.TermuxActivityRootView>

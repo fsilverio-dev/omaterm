@@ -82,6 +82,14 @@ public class TermuxAppSharedPreferences extends AppSharedPreferences {
         return !currentValue;
     }
 
+    public boolean shouldUseDefaultExtraKeysIfEmpty() {
+        return SharedPreferenceUtils.getBoolean(mSharedPreferences, TERMUX_APP.KEY_USE_DEFAULT_EXTRA_KEYS_IF_EMPTY, TERMUX_APP.DEFAULT_VALUE_USE_DEFAULT_EXTRA_KEYS_IF_EMPTY);
+    }
+
+    public void setUseDefaultExtraKeysIfEmpty(boolean value) {
+        SharedPreferenceUtils.setBoolean(mSharedPreferences, TERMUX_APP.KEY_USE_DEFAULT_EXTRA_KEYS_IF_EMPTY, value, false);
+    }
+
 
 
     public boolean isTerminalMarginAdjustmentEnabled() {

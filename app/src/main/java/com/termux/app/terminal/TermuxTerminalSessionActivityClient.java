@@ -34,6 +34,7 @@ import com.termux.terminal.TextStyle;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
@@ -355,6 +356,14 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     }
 
     public void addNewSession(boolean isFailSafe, String sessionName) {
+        addNewSession(null, null, isFailSafe, sessionName);
+    }
+
+    /**
+     * Add a new session that runs {@code executablePath} directly with {@code arguments}, without a shell.
+     * The default shell is started if {@code executablePath} is {@code null}.
+     */
+    public void addNewSession(@Nullable String executablePath, @Nullable String[] arguments, boolean isFailSafe, @Nullable String sessionName) {
         TermuxService service = mActivity.getTermuxService();
         if (service == null) return;
 
@@ -371,7 +380,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 workingDirectory = currentSession.getCwd();
             }
 
-            TermuxSession newTermuxSession = service.createTermuxSession(null, null, null, workingDirectory, isFailSafe, sessionName);
+            TermuxSession newTermuxSession = service.createTermuxSession(executablePath, arguments, null, workingDirectory, isFailSafe, sessionName);
             if (newTermuxSession == null) return;
 
             TerminalSession newTerminalSession = newTermuxSession.getTerminalSession();
@@ -489,14 +498,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             File colorsFile = TermuxConstants.TERMUX_COLOR_PROPERTIES_FILE;
             File fontFile = TermuxConstants.TERMUX_FONT_FILE;
 
-            final Properties props = new Properties();
-            if (colorsFile.isFile()) {
-                try (InputStream in = new FileInputStream(colorsFile)) {
-                    props.load(in);
-                }
-            }
-
-            TerminalColors.COLOR_SCHEME.updateWith(props);
+            TerminalColors.COLOR_SCHEME.updateWith(loadColorProperties(mActivity, colorsFile));
             TerminalSession session = mActivity.getCurrentSession();
             if (session != null && session.getEmulator() != null) {
                 session.getEmulator().mColors.reset();
@@ -508,6 +510,31 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Error in checkForFontAndColors()", e);
         }
+    }
+
+    /** Load the default Everforest colors, overridden by any colors set in the user's {@code colorsFile}. */
+    @NonNull
+    static Properties loadColorProperties(@NonNull Context context, @NonNull File colorsFile) throws IOException {
+        final Properties props = new Properties();
+        try (InputStream in = context.getResources().openRawResource(R.raw.everforest_colors)) {
+            props.load(in);
+        }
+
+        if (colorsFile.isFile()) {
+            final Properties userProps = new Properties();
+            try (InputStream in = new FileInputStream(colorsFile)) {
+                userProps.load(in);
+            }
+
+            // The default cursor may not be visible on a custom background, so let
+            // TerminalColorScheme.setCursorColorForBackground() choose a contrasting one.
+            if (userProps.containsKey("background"))
+                props.remove("cursor");
+
+            props.putAll(userProps);
+        }
+
+        return props;
     }
 
     public void updateBackgroundColor() {

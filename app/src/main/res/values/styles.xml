@@ -1,17 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <style name="TermuxAlertDialogStyle" parent="@android:style/Theme.Material.Light.Dialog.Alert">
-        <!-- Seen in buttons on alert dialog: -->
-        <item name="android:colorAccent">#212121</item>
+    <style name="TermuxActivity.ShortcutBar.Item" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">55dp</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:paddingBottom">5dp</item>
+        <item name="android:drawablePadding">2dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textSize">11sp</item>
     </style>
 
-    <style name="TermuxActivity.Drawer.ButtonBarStyle.Light" parent="@style/Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textColor">@color/black</item>
+
+    <!-- Buttons of android.app.AlertDialog. The style that the platform uses is not public, and the parent is
+         the AppCompat equivalent with the same size and background. -->
+    <style name="Widget.OmaTerm.Button.Dialog.Framework" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textColor">?attr/omatermTextColorPrimary</item>
+    </style>
+    <style name="Widget.OmaTerm.Button.Dialog.Framework.Positive">
+        <item name="android:textColor">?attr/omatermTextColorAction</item>
     </style>
 
-    <style name="TermuxActivity.Drawer.ButtonBarStyle.Dark" parent="@style/Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textColor">@color/white</item>
+    <!-- Buttons of androidx.appcompat.app.AlertDialog. The parent is the default of its Material theme. -->
+    <style name="Widget.OmaTerm.Button.Dialog" parent="Widget.MaterialComponents.Button.TextButton.Dialog.Flush">
+        <item name="android:textColor">?attr/omatermTextColorPrimary</item>
+    </style>
+    <style name="Widget.OmaTerm.Button.Dialog.Positive">
+        <item name="android:textColor">?attr/omatermTextColorAction</item>
     </style>
 
 </resources>

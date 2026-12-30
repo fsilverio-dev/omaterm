@@ -1,3 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Everforest interface palette. Terminal colours are in res/raw/everforest_colors.properties.
+         Provenance and licence: docs/everforest-palette.md
+
+         Do not use these directly in layouts, drawables or code. Use the native theme attributes, or the
+         omaterm* attributes in attrs.xml, which Theme.OmaTerm.Everforest maps to these colours. The launcher
+         icon, TV banner and notification are exceptions, since the system shows them without the app theme. -->
+    <color name="everforest_background">#2d353b</color>
+    <color name="everforest_drawer">#21272c</color>
+    <color name="everforest_surface">#343f44</color>
+    <color name="everforest_selection">#3d484d</color>
+    <color name="everforest_separator">#475258</color>
+    <color name="everforest_foreground">#d3c6aa</color>
+    <color name="everforest_foreground_secondary">#9da9a0</color>
+    <color name="everforest_green">#a7c080</color>
+    <color name="everforest_accent">#7fbbb3</color>
+    <color name="everforest_error">#e67e80</color>
+
+    <!-- Translucent, so that they are visible on every surface above. -->
+    <color name="everforest_ripple">#33d3c6aa</color>
+    <color name="everforest_text_highlight">#407fbbb3</color>
+
+    <!-- Overrides termux-shared, whose translucent black is made for light backgrounds. -->
+    <color name="background_markdown_code_block">@color/everforest_surface</color>
 </resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same inset as the default Material dialog background, which keeps dialogs away from the screen edges. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:inset="16dp">
+    <shape android:shape="rectangle">
+        <corners android:radius="4dp" />
+        <solid android:color="?attr/omatermColorSurface" />
+        <stroke android:width="1dp" android:color="?attr/omatermColorBorder" />
+    </shape>
+</inset>

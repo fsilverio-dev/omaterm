@@ -1,49 +1,154 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
     <!--
-     https://material.io/develop/android/theming/dark
+     Maps the semantic omaterm* colours to the native theme attributes used by the framework, AppCompat and
+     Material widgets. Contains no colours itself, so that a new theme only has to define the omaterm* ones.
+
+     The parent is always the dark Material theme and there must be no values-night variant, since OmaTerm
+     themes look the same in the light and dark system modes.
     -->
+    <style name="Theme.OmaTerm.Base" parent="Theme.MaterialComponents">
+        <!-- Material colours. Text buttons use colorPrimary. -->
+        <item name="colorPrimary">?attr/omatermColorAction</item>
+        <item name="colorPrimaryVariant">?attr/omatermColorBackground</item>
+        <item name="colorOnPrimary">?attr/omatermColorBackground</item>
+        <item name="colorSecondary">?attr/omatermColorAction</item>
+        <item name="colorSecondaryVariant">?attr/omatermColorAction</item>
+        <item name="colorOnSecondary">?attr/omatermColorBackground</item>
+        <item name="colorSurface">?attr/omatermColorSurface</item>
+        <item name="colorOnSurface">?attr/omatermTextColorPrimary</item>
+        <item name="colorOnBackground">?attr/omatermTextColorPrimary</item>
+        <item name="colorError">?attr/omatermColorError</item>
+        <item name="colorOnError">?attr/omatermColorBackground</item>
+        <!-- Would otherwise lighten elevated surfaces. -->
+        <item name="elevationOverlayEnabled">false</item>
 
-    <!-- TermuxApp Light DarkActionBar theme. -->
-    <style name="Theme.TermuxApp.Light.DarkActionBar" parent="Theme.BaseActivity.Light.DarkActionBar"/>
-    <!-- TermuxApp Light NoActionBar theme. -->
-    <style name="Theme.TermuxApp.Light.NoActionBar" parent="Theme.BaseActivity.Light.NoActionBar"/>
+        <!-- Windows. windowBackground is also shown while the app is starting. -->
+        <item name="android:colorBackground">?attr/omatermColorBackground</item>
+        <item name="android:windowBackground">?attr/omatermColorBackground</item>
+        <!-- Android 12+ splash screen, which shows the launcher icon on this colour. -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">?attr/omatermColorBackground</item>
+        <item name="colorBackgroundFloating">?attr/omatermColorSurface</item>
 
-    <!-- TermuxApp DayNight DarkActionBar theme. -->
-    <style name="Theme.TermuxApp.DayNight.DarkActionBar" parent="Theme.BaseActivity.DayNight.DarkActionBar"/>
-    <!-- TermuxApp DayNight NoActionBar theme. -->
-    <style name="Theme.TermuxApp.DayNight.NoActionBar" parent="Theme.BaseActivity.DayNight.NoActionBar"/>
+        <!-- System bars and toolbars. Toolbars use colorPrimaryDark, see partial_primary_toolbar.xml. -->
+        <item name="colorPrimaryDark">?attr/omatermColorBackground</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">?attr/omatermColorBackground</item>
+        <item name="android:navigationBarColor">?attr/omatermColorBackground</item>
+        <item name="actionBarTheme">@style/ThemeOverlay.AppCompat.ActionBar</item>
+        <item name="actionBarPopupTheme">@null</item>
+
+        <!-- Text. -->
+        <item name="android:textColorPrimary">?attr/omatermTextColorPrimary</item>
+        <item name="android:textColorSecondary">?attr/omatermTextColorSecondary</item>
+        <item name="android:textColorTertiary">?attr/omatermTextColorSecondary</item>
+        <item name="android:textColorHint">?attr/omatermTextColorSecondary</item>
+        <item name="android:textColorHintInverse">?attr/omatermTextColorSecondary</item>
+        <item name="android:textColorHighlight">?attr/omatermColorTextHighlight</item>
+        <item name="android:textColorLink">?attr/omatermColorFocus</item>
+
+        <!-- Controls. AppCompat copies these to the framework attributes. The activated colour is used for the
+             text cursor, selection handles and the underline of focused text fields. -->
+        <item name="colorControlNormal">?attr/omatermTextColorSecondary</item>
+        <item name="colorControlActivated">?attr/omatermColorFocus</item>
+        <item name="colorControlHighlight">?attr/omatermColorRipple</item>
+
+        <item name="android:listDivider">@drawable/omaterm_divider</item>
+        <item name="android:dividerHorizontal">@drawable/omaterm_divider</item>
+
+        <!-- Popup, overflow and context menus. -->
+        <item name="popupMenuBackground">@drawable/omaterm_popup_background</item>
+
+        <!-- Dialogs. The app uses both android.app.AlertDialog, and the androidx one for preferences. -->
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.OmaTerm.Dialog.Alert.Framework</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.OmaTerm.Dialog.Alert</item>
+        <item name="textColorAlertDialogListItem">?attr/omatermTextColorPrimary</item>
+    </style>
+
+    <style name="Theme.OmaTerm.Everforest" parent="Theme.OmaTerm.Base">
+        <item name="omatermColorBackground">@color/everforest_background</item>
+        <item name="omatermColorDrawer">@color/everforest_drawer</item>
+        <item name="omatermColorSurface">@color/everforest_surface</item>
+        <item name="omatermColorSelected">@color/everforest_selection</item>
+        <item name="omatermColorBorder">@color/everforest_separator</item>
+        <item name="omatermColorAction">@color/everforest_green</item>
+        <item name="omatermColorFocus">@color/everforest_accent</item>
+        <item name="omatermColorError">@color/everforest_error</item>
+        <item name="omatermColorRipple">@color/everforest_ripple</item>
+        <item name="omatermColorTextHighlight">@color/everforest_text_highlight</item>
+        <item name="omatermTextColorPrimary">@color/everforest_text_primary</item>
+        <item name="omatermTextColorSecondary">@color/everforest_text_secondary</item>
+        <item name="omatermTextColorAction">@color/everforest_text_action</item>
+    </style>
+
+
+    <!--
+     Theme for android.app.AlertDialog and ProgressDialog. A framework dialog theme resets all framework
+     attributes to the Material defaults, so they need to be set again. The omaterm* attributes are
+     inherited from the theme of the activity.
+    -->
+    <style name="ThemeOverlay.OmaTerm.Dialog.Alert.Framework" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">?attr/omatermColorSurface</item>
+        <item name="android:windowBackground">@drawable/omaterm_dialog_background</item>
+
+        <!-- Set explicitly, instead of relying on the platform to derive the text colours from colorAccent. -->
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.OmaTerm.Button.Dialog.Framework.Positive</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.OmaTerm.Button.Dialog.Framework</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.OmaTerm.Button.Dialog.Framework</item>
+
+        <item name="android:colorAccent">?attr/omatermColorAction</item>
+        <item name="android:colorPrimary">?attr/omatermColorAction</item>
+        <item name="android:colorControlNormal">?attr/omatermTextColorSecondary</item>
+        <item name="android:colorControlActivated">?attr/omatermColorFocus</item>
+        <item name="android:colorControlHighlight">?attr/omatermColorRipple</item>
+
+        <item name="android:textColorPrimary">?attr/omatermTextColorPrimary</item>
+        <item name="android:textColorSecondary">?attr/omatermTextColorSecondary</item>
+        <item name="android:textColorAlertDialogListItem">?attr/omatermTextColorPrimary</item>
+        <item name="android:textColorHint">?attr/omatermTextColorSecondary</item>
+        <item name="android:textColorHintInverse">?attr/omatermTextColorSecondary</item>
+        <item name="android:textColorHighlight">?attr/omatermColorTextHighlight</item>
+        <item name="android:textColorLink">?attr/omatermColorFocus</item>
+    </style>
+
+    <!-- Theme overlay for androidx.appcompat.app.AlertDialog. Everything else is inherited from the activity. -->
+    <style name="ThemeOverlay.OmaTerm.Dialog.Alert" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/omaterm_dialog_background</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.OmaTerm.Button.Dialog.Positive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.OmaTerm.Button.Dialog</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.OmaTerm.Button.Dialog</item>
+    </style>
+
+
+    <!-- TermuxApp themes. This is where the OmaTerm theme used by all activities is chosen. -->
+    <style name="Theme.TermuxApp.DayNight.DarkActionBar" parent="Theme.OmaTerm.Everforest"/>
+    <style name="Theme.TermuxApp.DayNight.NoActionBar" parent="Theme.TermuxApp.DayNight.DarkActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
 
 
     <!-- TermuxActivity DayNight NoActionBar theme. -->
+    <!-- NOTE: Must have a dark parent since a light one hides the terminal scrollbar. -->
     <style name="Theme.TermuxActivity.DayNight.NoActionBar" parent="Theme.TermuxApp.DayNight.NoActionBar">
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/black</item>
-        <item name="colorPrimaryVariant">@color/black</item>
-
-        <item name="android:windowBackground">@color/black</item>
-
         <!-- Avoid action mode toolbar pushing down terminal content when
              selecting text on pre-6.0 (non-floating toolbar). -->
         <item name="android:windowActionModeOverlay">true</item>
-
-        <item name="android:windowTranslucentStatus">true</item>
-        <item name="android:windowTranslucentNavigation">true</item>
 
         <!-- https://developer.android.com/training/tv/start/start.html#transition-color -->
         <item name="android:windowAllowReturnTransitionOverlap">true</item>
         <item name="android:windowAllowEnterTransitionOverlap">true</item>
 
         <!-- Left drawer. -->
-        <item name="buttonBarButtonStyle">@style/TermuxActivity.Drawer.ButtonBarStyle.Light</item>
-        <item name="termuxActivityDrawerBackground">@color/white</item>
-        <item name="termuxActivityDrawerImageTint">@color/black</item>
+        <item name="termuxActivityDrawerBackground">?attr/omatermColorDrawer</item>
+        <item name="termuxActivityDrawerImageTint">?attr/omatermColorAction</item>
 
         <!-- Extra keys colors. -->
-        <item name="extraKeysButtonTextColor">@color/white</item>
-        <item name="extraKeysButtonActiveTextColor">@color/red_400</item>
-        <item name="extraKeysButtonBackgroundColor">@color/black</item>
-        <item name="extraKeysButtonActiveBackgroundColor">@color/grey_500</item>
+        <item name="extraKeysButtonTextColor">?attr/omatermTextColorPrimary</item>
+        <item name="extraKeysButtonActiveTextColor">?attr/omatermColorFocus</item>
+        <item name="extraKeysButtonBackgroundColor">?attr/omatermColorBackground</item>
+        <item name="extraKeysButtonActiveBackgroundColor">?attr/omatermColorSelected</item>
     </style>
 
 </resources>

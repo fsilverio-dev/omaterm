@@ -1,7 +1,7 @@
 package com.termux.shared.termux.settings.preferences;
 
 /*
- * Version: v0.16.0
+ * Version: v0.17.0
  *
  * Changelog
  *
@@ -69,6 +69,10 @@ package com.termux.shared.termux.settings.preferences;
  * - 0.16.0 (2022-06-11)
  *      - Added following to `TERMUX_APP`:
  *          `KEY_APP_SHELL_NUMBER_SINCE_BOOT` and `KEY_TERMINAL_SESSION_NUMBER_SINCE_BOOT`.
+ *
+ * - 0.17.0 (2026-12-30)
+ *      - Added following to `TERMUX_APP`:
+ *          `KEY_USE_DEFAULT_EXTRA_KEYS_IF_EMPTY` and `DEFAULT_VALUE_USE_DEFAULT_EXTRA_KEYS_IF_EMPTY`.
  */
 
 import com.termux.shared.shell.command.ExecutionCommand;
@@ -98,9 +102,17 @@ public final class TermuxPreferenceConstants {
 
         /**
          * Defines the key for whether to show terminal toolbar containing extra keys and text input field.
+         * OmaTerm hides it by default, since the shortcut bar is shown instead.
          */
         public static final String KEY_SHOW_TERMINAL_TOOLBAR = "show_extra_keys";
-        public static final boolean DEFAULT_VALUE_SHOW_TERMINAL_TOOLBAR = true;
+        public static final boolean DEFAULT_VALUE_SHOW_TERMINAL_TOOLBAR = false;
+
+        /**
+         * Defines the key for whether the default extra keys are used if the layout configured in
+         * {@code termux.properties} has no keys. A configured layout with keys is always used as is.
+         */
+        public static final String KEY_USE_DEFAULT_EXTRA_KEYS_IF_EMPTY = "use_default_extra_keys_if_empty";
+        public static final boolean DEFAULT_VALUE_USE_DEFAULT_EXTRA_KEYS_IF_EMPTY = false;
 
 
         /**
