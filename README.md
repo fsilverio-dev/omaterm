@@ -2,7 +2,7 @@
 
 **An Omarchy-inspired visual fork of [Termux](https://github.com/termux/termux-app) for Android.**
 
-> **Status: pre-alpha — local upstream-baseline debug build succeeded; runtime acceptance pending.** Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+> **Status: pre-alpha — v0.0.1 upstream baseline accepted on an Android 16 x86_64 emulator; no public APK release or physical-device acceptance.** Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
 OmaTerm aims to make the Android terminal feel consistent with [Omarchy](https://github.com/basecamp/omarchy), while retaining upstream Termux's reliability, shell functionality, package ecosystem, and standard SSH interoperability.
 
@@ -22,8 +22,8 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 
 | Milestone | Purpose | Status |
 | --- | --- | --- |
-| OMA-001 | Reproducible unmodified upstream APK and test baseline | In progress — local debug build succeeded; device validation pending |
-| OMA-002 | Everforest visual foundation | Planned |
+| OMA-001 | Reproducible unmodified upstream APK and test baseline | Owner-accepted emulator baseline; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged |
+| OMA-002 | Everforest visual foundation | Next — [#3](https://github.com/fsilverio-dev/omaterm/issues/3); implementation not yet verified |
 | OMA-003 | Solitude and reusable theme framework | Planned |
 | OMA-004 | Ethereal | Planned |
 | OMA-005 | Tokyo Night | Planned |
@@ -31,7 +31,7 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 | OMA-007 | Only approved, regression-tested optimizations | Planned |
 | OMA-008 | Signing, packaging and release review | Planned |
 
-**First milestone:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) — build and test Termux unchanged before any UI edits.
+**Completed baseline:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) closed on 2026-12-29 after owner-confirmed emulator acceptance. Next is the native Android Everforest visual identity, without changing the terminal engine.
 
 ## Architecture and upstream compatibility
 
@@ -43,7 +43,7 @@ OmaTerm builds and releases must disclose their relationship to upstream, preser
 
 ## Build status
 
-The intended upstream baseline is pinned at commit [`e61a5bec`](https://github.com/termux/termux-app/commit/e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d). On 2026-12-29, a local build from the `main` checkout reported `BUILD SUCCESSFUL` (1m 50s; 153 actionable tasks executed) with all four CPU architectures and a universal debug APK. The exact local source tree was not recorded in the build output, so this is preliminary build evidence, not a reproducibility or release claim. Upstream's Gradle workflow uses Java 17 and builds debug APKs via:
+The intended upstream baseline is pinned at commit [`e61a5bec`](https://github.com/termux/termux-app/commit/e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d). On 2026-12-29, a local build from the `main` checkout reported `BUILD SUCCESSFUL` (1m 50s; 153 actionable tasks executed) with all four CPU architectures and a universal debug APK. The maintainer subsequently recorded the clean baseline checkout `261921ba8f7bcfa62e83c078e143c1fc98007c19`, now tagged [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1). See [baseline acceptance evidence](https://github.com/fsilverio-dev/omaterm/issues/1#issuecomment-8202333598). This is a source tag and local debug-build record, not a distributable release or a bit-for-bit reproducibility claim. Upstream's Gradle workflow uses Java 17 and builds debug APKs via:
 
 ```bash
 ./gradlew assembleDebug
@@ -59,7 +59,16 @@ The local output recorded these approximate on-disk sizes and SHA-256 hashes for
 | x86_64 | 37M | `cbc535d65839ee982f2100376d36e56e5fe033d5abd65ae9e2ecdad61f365267` |
 | universal | 120M | `f63897c546513fe395ea522940b2df15465ba7f813882c01d43754e6f563c957` |
 
-**Remaining acceptance:** Android virtual device creation failed because `avdmanager` could not load `devices.xml` from the API 36 Google APIs x86_64 system image. The emulator did not launch, and no device installation, bootstrap, shell/package manager, session or SSH test has been demonstrated. SDK XML and Gradle deprecation warnings were also reported during the successful build. Resolve the emulator issue, record the exact checkout and run the OMA-001 test matrix before tagging v0.0.1 or starting the theme work. Do not treat compilation alone as runtime acceptance.
+### Emulator runtime acceptance
+
+The initial virtual-device setup blocker was resolved. On 2026-12-29 the maintainer recorded successful installation, bootstrap, keyboard input, package updates/installation, OpenSSH, Git and Nano on an Android 16 (API 36) x86_64 emulator. A live Tailscale SSH session to an Omarchy host displayed the WATTS interactive CLI; WATTS ran on the remote host, not natively on Android. The owner confirmed multiple sessions, switching, background persistence and rotation passed. See [OMA-001 acceptance](https://github.com/fsilverio-dev/omaterm/issues/1#issuecomment-8202333598).
+
+| Metric | Emulator baseline |
+| --- | --- |
+| Cold activity launch (`am start -W` TotalTime, three trials) | 1,541 / 1,241 / 1,319 ms; mean 1,367 ms, median 1,319 ms |
+| App memory (`dumpsys meminfo`, one sample) | 69,334 KiB PSS (67.71 MiB); 213,360 KiB RSS; swap 0 |
+
+These are preliminary emulator reference measurements, not physical ARM64-device benchmarks or whole-workflow memory/SSH latency measurements. The build reported SDK XML and Gradle deprecation warnings but completed successfully. Windows SSH and physical-device compatibility, distribution signing and migration remain unverified. Protect the working Termux installation; do not assume a locally signed `com.termux` APK can safely coexist with or replace it. No public APK distribution is claimed. Proposed performance budgets for OMA-002 still require owner approval.
 
 ## Development approach
 
