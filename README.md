@@ -1,18 +1,19 @@
 # OmaTerm
 
-**An Omarchy-inspired visual fork of [Termux](https://github.com/termux/termux-app) for Android.**
+**The planned W.A.T.T.S. Mobile terminal environment — an Omarchy-inspired Android fork of [Termux](https://github.com/termux/termux-app).**
 
 > **Status: pre-alpha — v0.0.1 upstream baseline accepted on an Android 16 x86_64 emulator; no public APK release or physical-device acceptance.** Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
-OmaTerm aims to make the Android terminal feel consistent with [Omarchy](https://github.com/basecamp/omarchy), while retaining upstream Termux's reliability, shell functionality, package ecosystem, and standard SSH interoperability.
+OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal is to make WATTS CLI the primary experience once configured, with a regular local shell and SSH sessions always available. The canonical [WATTS repository](https://github.com/fsilverio-dev/watts) owns the shared CLI, runtime agent, inference-provider interface, knowledge, orchestration and authority; WATTS Desktop will also use that runtime. OmaTerm owns Android presentation, session launching and platform integration, not a duplicate agent or execution engine.
 
 OmaTerm is an **independent community project**. It is not an official Termux or Omarchy release.
 
 ## Scope
 
 - **Visual-first:** Native Android UI styling, icons, spacing, extra-key appearance, terminal palettes, and session presentation.
-- **Four themes, implemented sequentially:** **Everforest → Solitude → Ethereal → Tokyo Night**. Source colours and assets must be verified against their official Omarchy theme repositories before implementation.
+- **Four themes, with Everforest first and the remaining three after the initial WATTS integration:** **Everforest → Solitude → Ethereal → Tokyo Night**. Source colours and assets must be verified against their official Omarchy theme repositories before implementation.
 - **Preserve the engine:** Avoid changes to terminal emulation, PTY handling, bootstrap installation, packages, Android lifecycle, security or SSH protocol behaviour.
+- **WATTS integration:** Native Android-compatible Python CLI first; local inference is optional, replaceable and started on demand. Keep model weights outside the APK. Do not assume desktop PyInstaller binaries run on Android. A missing model/runtime or unavailable remote host must not prevent normal terminal use.
 - **Connectivity:** Local Android shell and standards-based SSH connections to Omarchy/Arch Linux and Windows (OpenSSH), including over Tailscale. This is not a claim of platform-specific adapters.
 - **Performance:** Only consider functional cleanup after an upstream baseline and reproducible measurements. Never remove code merely because it is not Omarchy-specific; retain anything that protects compatibility or stability.
 
@@ -24,12 +25,14 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 | --- | --- | --- |
 | OMA-001 | Reproducible unmodified upstream APK and test baseline | Owner-accepted emulator baseline; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged |
 | OMA-002 | Everforest visual foundation | Next — [#3](https://github.com/fsilverio-dev/omaterm/issues/3); implementation not yet verified |
-| OMA-003 | Solitude and reusable theme framework | Planned |
-| OMA-004 | Ethereal | Planned |
-| OMA-005 | Tokyo Night | Planned |
-| OMA-006 | Evidence-based optimization audit | Planned |
-| OMA-007 | Only approved, regression-tested optimizations | Planned |
-| OMA-008 | Signing, packaging and release review | Planned |
+| OMA-003 | WATTS, Terminal and SSH session launcher | Planned |
+| OMA-004 | Android-compatible shared WATTS CLI | Planned |
+| OMA-005 | On-demand local llama.cpp integration | Planned |
+| OMA-006 | Shared instructions, knowledge and routing integration | Planned |
+| OMA-007 | Mobile–desktop runtime connectivity | Planned |
+| OMA-008 | Solitude, Ethereal, Tokyo Night | Planned |
+| OMA-009 | Voice and hands-free interaction | Planned |
+| OMA-010 | Evidence-based optimization and release preparation | Planned |
 
 **Completed baseline:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) closed on 2026-12-29 after owner-confirmed emulator acceptance. Next is the native Android Everforest visual identity, without changing the terminal engine.
 
