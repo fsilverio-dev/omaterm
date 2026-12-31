@@ -161,6 +161,34 @@ Update management:
 
 **Acceptance:** Demonstrated benefits and functional regression checks; a documented and tested installation/update/rollback and signing model, or an explicit decision not to publish an APK.
 
+### OMA-011 — Project-scoped ChatGPT companion
+
+**Status:** Planned, optional experiment; [OMA-011A, issue #8](https://github.com/fsilverio-dev/omaterm/issues/8). Independent of the existing release/update, WATTS CLI and editor work. No change to the current milestone order.
+
+**OMA-011A — Single-conversation Custom Tab:**
+
+- Add **More → ChatGPT** and **Settings → ChatGPT** using the existing Android UI; retain WATTS, Shell, SSH and Sessions.
+- Keep editable local project/conversation URL bookmarks, optionally associated with a project folder or explicitly selected remote host/path label. Remember the selected conversation per project; open only that conversation on demand.
+- Use the installed browser's Android Custom Tab and normal authenticated ChatGPT session. Theme the toolbar where supported, prevent duplicate launches, and return to the existing terminal session. Handle unsupported browsers, offline/sign-in failures and invalid URLs without disrupting terminal use.
+- No extra account, API billing, transcript database, background service, prefetch or credentials in OmaTerm. Use normal browser caching; only accept private authenticated HTTPS URLs on `chatgpt.com`. Do not scrape or inject scripts into the website.
+- Custom Tabs cannot selectively disable ChatGPT's own website features or impose a message/cache/RAM limit. Dots, Codex and Spaces are not OmaTerm integration targets.
+- On the Galaxy M51, compare incremental total PSS (including browser/renderer processes) for OmaTerm alone, OmaTerm with native ChatGPT, and OmaTerm with the Custom Tab. Compare cold/warm launch, responsiveness, session retention and background memory with the same conversation and workload. A 30% reduction versus native ChatGPT is an experimental target, not a verified claim.
+
+**Source review / approach:** [Upstream source inventory and implementation recommendation](docs/oma-011a-upstream-review.md). Use direct, API-21-compatible AndroidX Custom Tabs rather than the full Google helper library; the WebView projects are reference/comparator candidates only. Confirm the selected dependency and its transitive SDK requirements before implementation.
+
+**Acceptance:** Gradle regression/build and emulator smoke pass; a private existing conversation can be opened and used, bookmarks persist, returning to the terminal preserves its session, and M51 measurements document whether the experiment is worth retaining. A dedicated WebView is a separate follow-up only if justified by evidence. ChatGPT owns conversation data; WATTS retains runtime and orchestration responsibility.
+
+### OMA-012 — Optional mobile IDE profile (Neovim / LazyVim)
+
+**Status:** Planned; [issue #10 — implementation plan and source audit](https://github.com/fsilverio-dev/omaterm/issues/10). After OMA-010A; does not displace OMA-004 or change the existing milestone order. Independent of OMA-011A.
+
+- **OMA-012A — Local profile:** Add an opt-in `profiles/ide/` shell/Lua profile with package manifest, `oma-edit` wrapper, isolated `NVIM_APPNAME=omaterm-ide` config/state/data/cache, pinned LazyVim plugins and Everforest. Use native Termux Neovim, Git, ripgrep and fd; LazyGit/tmux optional. Reuse the GPLv3 [Oasis mobile plugin configuration](https://github.com/uhs-robert/oasis-termux/blob/main/home/neovim/.config/nvim/lua/plugins/mobile.lua) where appropriate; do not adopt its global installer. Disable automatic LSP/Mason, parser builds, external autocomplete, formatters/linters and UI effects by default; retain file navigation/search, basic Git and built-in editing features. Preserve notices, validate versions, retain recovery files and document rollback. No replacement of existing Neovim, shell, font, SSH or Termux property configuration.
+- **OMA-012B — Validate locally:** Compare plain Neovim, trimmed LazyVim and remote Neovim on the Galaxy M51. Measure incremental aggregate process-tree PSS, disk footprint, launch latency, offline use, keyboard input, rotation, recovery and session switching. Proposed targets (not results): no APK size increase or new Android dependencies in A, no required background services, under 100 MiB incremental PSS and under one second warm startup. Reduce scope or prefer remote editing if needed.
+- **OMA-012C — Native launcher:** Only after B, add **More → Editor** using existing direct-command terminal sessions, validated workspace selection and explicit missing-profile recovery. Resume running editor sessions by command/workspace identity rather than display name; reuse existing extra keys and avoid changing the core shortcut bar or terminal engine. Run Gradle regression and device smoke tests.
+- **OMA-012D — Remote workspace:** If justified, select an existing SSH host and project, launch the host's Neovim and optionally resume a remote tmux session. Keep remote files, language servers and builds on the host. Preserve host key verification; no new credentials or file synchronisation.
+
+**Acceptance:** Optional reversible profile works offline after installation, user configuration remains intact, and M51 performance and session reliability are recorded. Native launcher and remote mode are gated on practical value. No WebView/editor engine, Docker/proot, added Android permissions, mandatory AI/LSP, startup downloads or changes to PTY/bootstrap. WATTS remains the shared runtime and orchestration owner.
+
 ## Required verification matrix
 
 | Test | Baseline | Every theme | Optimization |
