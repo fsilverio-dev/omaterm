@@ -85,7 +85,7 @@ public class SettingsNavigationTest {
             Assert.assertTrue("Does nothing: " + preference.getKey(),
                 preference.getFragment() != null || "about".equals(preference.getKey()));
         }
-        Assert.assertEquals(Arrays.asList("termux", "themes", "watts", "ssh", "about"), keys);
+        Assert.assertEquals(Arrays.asList("termux", "themes", "watts", "ssh", "updates", "about"), keys);
     }
 
     @Test
@@ -140,7 +140,7 @@ public class SettingsNavigationTest {
         assertIcons("root", root);
         for (Preference preference : root) Assert.assertNotNull(preference.getKey(), preference.getIcon());
 
-        for (String key : new String[]{"termux", "themes", "watts", "ssh"}) {
+        for (String key : new String[]{"termux", "themes", "watts", "ssh", "updates"}) {
             Preference preference = getPage(activity).findPreference(key);
             Assert.assertNotNull(key, preference);
             click(activity, preference);

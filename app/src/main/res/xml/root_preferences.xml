@@ -60,6 +60,13 @@
         app:isPreferenceVisible="false"
         app:fragment="com.termux.app.fragments.settings.TermuxWidgetPreferencesFragment"/>
 
+    <Preference
+        app:key="updates"
+        app:icon="@drawable/ic_pref_update"
+        app:title="@string/updates_preferences_title"
+        app:summary="@string/updates_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.UpdatesPreferencesFragment"/>
+
     <!-- Also contains the donation link of the upstream project. -->
     <Preference
         app:key="about"

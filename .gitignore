@@ -19,6 +19,15 @@ local.properties
 
 # Signing files
 .signing/
+*.jks
+*.keystore
+*.p12
+*.pfx
+# The public Termux test key, for debug builds only
+!app/testkey_untrusted.jks
+
+# Python bytecode of the release tooling
+__pycache__/
 
 # Intellij
 .idea/

@@ -1,0 +1,216 @@
+name: Signed release
+
+# Only started manually, and never for pull requests. Without "publish" it only creates workflow artifacts.
+# Check docs/releasing.md for the required environments and secrets before using it.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a GitHub release after approval. Run this from the release tag'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signed-release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check the ref
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$PUBLISH" = "true" ] && [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "error: run the workflow from the release tag to publish"
+            exit 1
+          fi
+
+      # GitHub creates a missing environment without any protection, which would skip the approval.
+      - name: Check that publishing requires an approval
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers="$(gh api "repos/$GITHUB_REPOSITORY/environments/release-publish" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length')"
+          if ! [ "$reviewers" -gt 0 ]; then
+            echo "error: the release-publish environment has no required reviewers"
+            exit 1
+          fi
+
+      - name: Clone repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Test release checks
+        run: python3 -m unittest discover -s distribution -p 'test_*.py'
+
+      - name: Check versions and signing identity against published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          previous="$RUNNER_TEMP/previous"
+          if [ "$PUBLISH" = "true" ]; then
+            bash distribution/fetch-previous-manifests.sh "$previous" "$GITHUB_REF_NAME"
+            python3 -I distribution/release.py check --previous "$previous" --tag "$GITHUB_REF_NAME"
+          else
+            bash distribution/fetch-previous-manifests.sh "$previous"
+            python3 -I distribution/release.py check --previous "$previous"
+          fi
+
+      - name: Setup java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Execute tests
+        run: ./gradlew test
+
+  build:
+    needs: preflight
+    runs-on: ubuntu-latest
+    environment: release-signing # Has the signing secrets
+    strategy:
+      matrix:
+        package_variant: [ apt-android-7, apt-android-5 ]
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # No Gradle cache, since other workflows could write to it
+      - name: Setup java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Build signed APKs
+        env:
+          TERMUX_PACKAGE_VARIANT: ${{ matrix.package_variant }}
+          TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS: '1'
+          KEYSTORE_BASE64: ${{ secrets.OMATERM_RELEASE_KEYSTORE_BASE64 }}
+          OMATERM_RELEASE_STORE_PASSWORD: ${{ secrets.OMATERM_RELEASE_STORE_PASSWORD }}
+          OMATERM_RELEASE_KEY_ALIAS: ${{ secrets.OMATERM_RELEASE_KEY_ALIAS }}
+          OMATERM_RELEASE_KEY_PASSWORD: ${{ secrets.OMATERM_RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "error: the signing secrets are not set in the release-signing environment"
+            exit 1
+          fi
+          umask 077
+          export OMATERM_RELEASE_STORE_FILE="$RUNNER_TEMP/release-keystore"
+          trap 'rm -f "$OMATERM_RELEASE_STORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$OMATERM_RELEASE_STORE_FILE"
+          unset KEYSTORE_BASE64
+          ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Verify APKs
+        env:
+          PACKAGE_VARIANT: ${{ matrix.package_variant }}
+        run: |
+          python3 -I distribution/release.py stage --variant "$PACKAGE_VARIANT" \
+            --apks app/build/outputs/apk/release --output "$RUNNER_TEMP/staged"
+
+      - name: Attach verified APKs
+        uses: actions/upload-artifact@v6
+        with:
+          name: signed-apks-${{ matrix.package_variant }}
+          path: ${{ runner.temp }}/staged/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  bundle:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Download verified APKs
+        uses: actions/download-artifact@v6
+        with:
+          pattern: signed-apks-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/bundle
+
+      - name: Generate manifest and checksums
+        run: |
+          python3 -I distribution/release.py manifest --directory "$RUNNER_TEMP/bundle" --commit "$GITHUB_SHA"
+          cat "$RUNNER_TEMP/bundle/omaterm-release-manifest.json"
+
+      # Kept as long as GitHub waits for the approval, so that these files can be tested on a device first
+      - name: Attach release candidate
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-candidate
+          path: ${{ runner.temp }}/bundle/
+          if-no-files-found: error
+          retention-days: 35
+
+  publish:
+    needs: bundle
+    if: inputs.publish && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: release-publish # Requires an approval, checked by the preflight job
+    permissions:
+      contents: write
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Download release candidate
+        uses: actions/download-artifact@v6
+        with:
+          name: release-candidate
+          path: ${{ runner.temp }}/bundle
+
+      - name: Verify checksums
+        run: cd "$RUNNER_TEMP/bundle" && sha256sum --check --strict SHA256SUMS
+
+      # Repeated, since the tag or releases could have changed while waiting for the approval
+      - name: Check tag and published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag_commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq .sha)"
+          if [ "$tag_commit" != "$GITHUB_SHA" ]; then
+            echo "error: $GITHUB_REF_NAME is now $tag_commit, but the APKs were built from $GITHUB_SHA"
+            exit 1
+          fi
+          bash distribution/fetch-previous-manifests.sh "$RUNNER_TEMP/previous" "$GITHUB_REF_NAME"
+          python3 -I distribution/release.py check --previous "$RUNNER_TEMP/previous" --tag "$GITHUB_REF_NAME"
+
+      # A draft until all files are uploaded. If it fails, nothing is deleted automatically.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' \
+            "Pre-release. Read the [installation risks](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/releasing.md#installation-and-migration-risks) first: these APKs cannot update a Termux installation or an OmaTerm debug build." \
+            "" \
+            "- Android 7 or newer: \`android-7-and-newer\`" \
+            "- Android 5 or 6: \`android-5-and-6\`" \
+            > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease \
+            --title "OmaTerm $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP"/bundle/*
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

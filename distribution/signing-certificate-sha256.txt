@@ -1,0 +1,4 @@
+# SHA-256 fingerprint of the OmaTerm release signing certificate. This is public information.
+# Releases fail while it is UNSET. Do not change it after the first signed release: Android rejects
+# updates signed with another key. Check docs/releasing.md.
+e562de23c4f014d20461ced4175969fc1abf59c46227d223b95a2546dbd63d58

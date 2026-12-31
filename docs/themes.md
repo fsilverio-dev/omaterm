@@ -130,7 +130,7 @@ The owner accepted OMA-008A for v0.3.0 on 2026-12-30:
 - The debug APK was built and installed successfully.
 - Solitude, Ethereal and Tokyo Night were validated visually with the WATTS Cloud interface.
 
-The pull request and GitHub CI are **pending**.
+[PR #7](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, and v0.3.0 is tagged.
 
 **No result recorded** for these checks, which did not block the acceptance:
 

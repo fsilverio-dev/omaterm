@@ -378,6 +378,105 @@
 
 
 
+    <!-- Updates Preferences -->
+    <string name="updates_preferences_title">Updates</string>
+    <string name="updates_preferences_summary">Installed version, and new releases</string>
+
+        <string name="updates_installed_header">Installed</string>
+        <string name="updates_installed_title">&OMATERM_APP_NAME; %1$s</string>
+        <string name="updates_installed_summary">Android version code %1$d</string>
+        <string name="updates_bootstrap_title">Bootstrap variant and device ABI</string>
+        <string name="updates_bootstrap_summary">%1$s\n%2$s</string>
+        <string name="updates_certificate_title">Signing certificate (SHA-256)</string>
+        <string name="updates_certificate_release">%1$s\nRelease certificate of &OMATERM_APP_NAME;</string>
+        <string name="updates_certificate_other">%1$s\nNot the release certificate. Android does not accept a release as
+            an update of this build</string>
+        <string name="updates_certificate_unknown">Not known</string>
+
+        <string name="updates_source_header">Update source</string>
+        <string name="updates_source_title">Source</string>
+        <string-array name="updates_source_entries">
+            <item>Private server</item>
+            <item>GitHub</item>
+        </string-array>
+        <!-- The values of UpdateSettings.Source. -->
+        <string-array name="updates_source_values" translatable="false">
+            <item>private</item>
+            <item>github</item>
+        </string-array>
+        <string name="updates_private_url_title">Private server URL</string>
+        <string name="updates_private_url_not_set">Not set</string>
+        <string name="updates_private_url_message">The HTTPS address of the directory with latest.json. Leave empty to
+            remove it.</string>
+        <string name="error_updates_invalid_private_url">Not saved. Enter an address that starts with https://, without a
+            user name, password, query or special characters</string>
+
+        <string name="updates_new_header">New releases</string>
+        <string name="updates_check_title">Check for updates</string>
+        <string name="updates_check_summary_github">Only contacts GitHub when you tap this</string>
+        <string name="updates_check_summary_private">Only contacts your private server when you tap this</string>
+        <string name="updates_check_summary_not_configured">Set the URL of your private server first</string>
+        <string name="updates_checking">Checking…</string>
+        <string name="updates_up_to_date">No newer release for this device</string>
+        <string name="updates_up_to_date_rejected">No newer release that this version can read. Ignored releases with an
+            invalid or unsupported manifest: %1$d</string>
+        <string name="updates_error_title">Last attempt</string>
+        <string name="updates_error_retry_at">%1$s\nTry again after %2$s</string>
+
+        <string name="updates_available_title">&OMATERM_APP_NAME; %1$s is available</string>
+        <string name="updates_available_summary">Release, version code %1$d. Tap to read the release notes</string>
+        <string name="updates_available_summary_prerelease">Pre-release, version code %1$d. Tap to read the release notes</string>
+        <string name="updates_notes_title">&OMATERM_APP_NAME; %1$s release notes</string>
+        <string name="updates_notes_empty">This release has no notes.</string>
+
+        <string name="updates_download_title">Download</string>
+        <string name="updates_download_summary">%1$s, %2$s</string>
+        <string name="updates_download_not_possible">Not possible, since this build does not have the release certificate</string>
+        <string name="updates_downloading">Downloading</string>
+        <string name="updates_download_progress">%1$s of %2$s (%3$d%%)</string>
+        <string name="updates_verifying">Verifying</string>
+        <string name="updates_verifying_summary">Checking the checksum, certificate and version of the APK</string>
+        <string name="updates_cancel_title">Cancel</string>
+
+        <string name="updates_install_title">Install</string>
+        <string name="updates_install_summary">Verified. Android asks for confirmation</string>
+        <string name="updates_install_summary_permission">Verified. Android first asks you to allow &OMATERM_APP_NAME; to
+            install apps</string>
+        <string name="title_update_install">Install &OMATERM_APP_NAME; %1$s?</string>
+        <string name="msg_update_install">Android closes &OMATERM_APP_NAME; to update it, which ends all running sessions.
+            Your files, packages and settings are kept.\n\nSave your work first. A tested backup is recommended.</string>
+        <string name="action_update_install">Install</string>
+
+        <string name="update_error_offline">The update source cannot be reached. Check the internet or VPN connection</string>
+        <string name="update_error_timeout">The update source did not answer in time</string>
+        <string name="update_error_rate_limited">The update source does not accept more requests from this network for now</string>
+        <string name="update_error_server">The update source answered with an error</string>
+        <string name="update_error_network">The connection failed or was interrupted</string>
+        <string name="update_error_invalid_response">The update source sent an unexpected answer</string>
+        <string name="update_error_not_configured">The URL of the private server is not set</string>
+        <string name="update_error_missing_index">The private server has no latest.json at this URL</string>
+        <string name="update_error_invalid_index">The latest.json of the private server is invalid or not supported</string>
+        <string name="update_error_invalid_manifest">The manifest of the release is invalid or not supported</string>
+        <string name="update_error_storage">The download cannot be saved. Check the free storage space</string>
+        <string name="update_error_size">Deleted: the download does not have the expected size</string>
+        <string name="update_error_checksum">Deleted: the download does not have the expected checksum</string>
+        <string name="update_error_invalid_apk">Deleted: the APK is damaged, or its signature is not valid</string>
+        <string name="update_error_package">Deleted: the APK is for another app</string>
+        <string name="update_error_certificate">Deleted: the APK is not signed with the release certificate of the
+            installed app</string>
+        <string name="update_error_not_newer">Deleted: the APK is not newer than the installed version</string>
+        <string name="update_error_metadata">Deleted: the APK does not match its release</string>
+        <string name="update_error_variant">Deleted: the APK has another bootstrap variant</string>
+        <string name="update_error_installed_certificate">This build does not have the release certificate, so it cannot
+            be updated to a release</string>
+        <string name="update_error_permission">Not installed: &OMATERM_APP_NAME; is not allowed to install apps</string>
+        <string name="update_error_install_cancelled">Not installed: the installation was cancelled</string>
+        <string name="update_error_install_failed">Not installed: Android rejected or could not finish the installation</string>
+        <string name="update_error_no_installer">Not installed: no package installer was found</string>
+        <string name="update_error_unexpected">Unexpected error. The Android log has the details</string>
+
+
+
     <!-- About Preference -->
     <string name="about_preference_title">About &OMATERM_APP_NAME;</string>
     <string name="about_preference_summary">Version, licences and contributors</string>
