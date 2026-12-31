@@ -2,7 +2,7 @@
 
 **The planned W.A.T.T.S. Mobile terminal environment — an Omarchy-inspired Android fork of [Termux](https://github.com/termux/termux-app).**
 
-> **Status: pre-alpha — v0.1.0 is being prepared as a source-only development pre-release.** Its implementation and emulator validation are complete; PR and CI validation are pending. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. There is no public APK release or physical-device acceptance. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0, also source only, is implemented and owner-accepted, with its pull request and CI pending. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. There is no public APK release or physical-device acceptance. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
 OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal is to make WATTS CLI the primary experience once configured, with a regular local shell and SSH sessions always available. The canonical [WATTS repository](https://github.com/fsilverio-dev/watts) owns the shared CLI, runtime agent, inference-provider interface, knowledge, orchestration and authority; WATTS Desktop will also use that runtime. OmaTerm owns Android presentation, session launching and platform integration, not a duplicate agent or execution engine.
 
@@ -11,7 +11,7 @@ OmaTerm is an **independent community project**. It is not an official Termux or
 ## Scope
 
 - **Visual-first:** Native Android UI styling, icons, spacing, extra-key appearance, terminal palettes, and session presentation.
-- **Four themes, with Everforest first and the remaining three after the initial WATTS integration:** **Everforest → Solitude → Ethereal → Tokyo Night**. Source colours and assets must be verified against their official Omarchy theme repositories before implementation.
+- **Four themes, with Everforest first, Solitude next with native theme support (OMA-008A), and the other two later:** **Everforest → Solitude → Ethereal → Tokyo Night**. Source colours and assets must be verified against their official Omarchy theme repositories before implementation.
 - **Preserve the engine:** Avoid changes to terminal emulation, PTY handling, bootstrap installation, packages, Android lifecycle, security or SSH protocol behaviour.
 - **WATTS integration:** Native Android-compatible Python CLI first; local inference is optional, replaceable and started on demand. Keep model weights outside the APK. Do not assume desktop PyInstaller binaries run on Android. A missing model/runtime or unavailable remote host must not prevent normal terminal use.
 - **Connectivity:** Local Android shell and standards-based SSH connections to Omarchy/Arch Linux and Windows (OpenSSH), including over Tailscale. This is not a claim of platform-specific adapters.
@@ -24,25 +24,31 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 | Milestone | Purpose | Status |
 | --- | --- | --- |
 | OMA-001 | Reproducible unmodified upstream APK and test baseline | Owner-accepted emulator baseline; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged |
-| OMA-002 | Everforest visual foundation | [#3](https://github.com/fsilverio-dev/omaterm/issues/3) — implementation and emulator validation complete; PR and CI pending |
-| OMA-003 | WATTS, Terminal and SSH session launcher | Planned |
+| OMA-002 | Everforest visual foundation | Completed: [#4](https://github.com/fsilverio-dev/omaterm/pull/4) merged, four CI checks passed, [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) published as source only |
+| OMA-003 | WATTS Cloud/Local session launcher, WATTS and SSH settings | Implementation and owner acceptance complete for v0.2.0: [#5](https://github.com/fsilverio-dev/omaterm/issues/5). **PR and CI pending** |
 | OMA-004 | Android-compatible shared WATTS CLI | Planned |
 | OMA-005 | On-demand local llama.cpp integration | Planned |
 | OMA-006 | Shared instructions, knowledge and routing integration | Planned |
 | OMA-007 | Mobile–desktop runtime connectivity | Planned |
-| OMA-008 | Solitude, Ethereal, Tokyo Night | Planned |
+| OMA-008 | Native themes and Solitude (OMA-008A), later Ethereal and Tokyo Night | Planned; **OMA-008A is the next milestone** |
 | OMA-009 | Voice and hands-free interaction | Planned |
-| OMA-010 | Evidence-based optimization, update management and distribution review | Planned |
+| OMA-010 | Evidence-based optimization, update management and distribution review | Planned; OMA-010A, the signed APK updater, follows OMA-008A |
 
 WATTS CLI remains responsible for AI inference, model management and agent orchestration.
 
 **Completed baseline:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) closed on 2026-12-29 after owner-confirmed emulator acceptance.
 
-**Current milestone:** OMA-002 — PR and CI validation of the Everforest source-only pre-release, v0.1.0. WATTS integration follows, starting with OMA-003.
+**Completed:** OMA-002, the Everforest visual foundation, published as the source-only pre-release v0.1.0.
+
+**Accepted, PR and CI pending:** [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5), the WATTS Cloud/Local launcher and its settings, for the source-only v0.2.0.
+
+**Next milestone:** OMA-008A, native themes and Solitude. OMA-010A, the signed APK updater, follows it.
 
 ## Shortcut bar
 
-The bar below the terminal puts **WATTS** first, followed by **Shell**, **SSH**, **Sessions** and **More**. The WATTS CLI is not bundled or installed by OmaTerm. See [docs/shortcut-bar.md](docs/shortcut-bar.md) for its configuration, SSH hosts and extra keys.
+The bar below the terminal puts **WATTS** first, followed by **Shell**, **SSH**, **Sessions** and **More**.
+
+**WATTS** offers WATTS Cloud, which runs the WATTS CLI of a remote host over SSH, and WATTS Local, which runs one installed on the device. The choice can be remembered, and so can the host of **SSH**, separately from that of WATTS Cloud. Long press either shortcut to choose again. Hosts and executables are configured in **Settings → WATTS** and **Settings → SSH**. The WATTS CLI is not bundled or installed by OmaTerm, and passwords and keys are not stored. See [docs/shortcut-bar.md](docs/shortcut-bar.md) for the configuration, SSH hosts and extra keys.
 
 ## Architecture and upstream compatibility
 
@@ -60,9 +66,15 @@ In local Bash sessions, `clear` also shows a compact header. Use `command clear`
 
 ## Build status
 
+### OMA-003 (v0.2.0)
+
+The owner accepted the launcher after regression tests and emulator validation. WATTS Cloud connected to a ThinkPad running WATTS CLI v0.3.0.dev1. The pull request and CI are pending, and v0.2.0 is not tagged yet. See the [validation record](ROADMAP.md#validation-record).
+
+v0.2.0 is source only, like v0.1.0. The requirements below for distributing an APK still apply.
+
 ### OMA-002 (v0.1.0)
 
-The full Gradle test suite passes locally, including 66 app unit tests for each of the debug and release variants, and the debug APK builds and installs. PR and CI validation are pending.
+The full Gradle test suite passes locally, including 66 app unit tests for each of the debug and release variants, and the debug APK builds and installs. [PR #4](https://github.com/fsilverio-dev/omaterm/pull/4) is merged, and its four CI checks passed. An APK built from the v0.1.0 tag was tested successfully on an emulator.
 
 OmaTerm v0.1.0 is source only. Before any APK is distributed, the software keyboard must be validated on a physical device and the welcome message on a fresh installation, and independent APK signing and distribution must be set up. See the [validation record](ROADMAP.md#validation-record) for all open items. Debug builds, including CI artifacts, are signed with a public test key and are only for testing; see [docs/versioning.md](docs/versioning.md#public-test-key). The [benchmark results](docs/benchmark-v0.1.0.md) are preliminary, and do not support a performance claim. The app also keeps an upstream compatibility version, `0.118.0`, which is explained in [docs/versioning.md](docs/versioning.md).
 

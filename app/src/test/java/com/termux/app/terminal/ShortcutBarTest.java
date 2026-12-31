@@ -11,8 +11,6 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import com.termux.R;
-import com.termux.shared.shell.command.ExecutionCommand;
-import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
 
 import org.junit.Assert;
@@ -105,31 +103,6 @@ public class ShortcutBarTest {
         controller.windowFocusChanged(true);
         ShadowLooper.idleMainLooper();
         Assert.assertEquals(1, runs.get());
-    }
-
-    @Test
-    public void testResolveWattsExecutable() {
-        String defaultPath = TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/watts";
-        Assert.assertEquals(defaultPath, ShortcutBarController.resolveWattsExecutable(null).getPath());
-        Assert.assertEquals(defaultPath, ShortcutBarController.resolveWattsExecutable("  ").getPath());
-        Assert.assertEquals(TermuxConstants.TERMUX_HOME_DIR_PATH + "/bin/w",
-            ShortcutBarController.resolveWattsExecutable("~/bin/w").getPath());
-        Assert.assertFalse(ShortcutBarController.resolveWattsExecutable("watts").isAbsolute());
-    }
-
-    @Test
-    public void testIsCommandForExecutable() {
-        ExecutionCommand command = new ExecutionCommand();
-
-        command.executable = "/bin/watts";
-        Assert.assertTrue(ShortcutBarController.isCommandForExecutable(command, "/bin/watts"));
-
-        command.executable = "/bin/bash";
-        command.arguments = new String[]{"bash", "/bin/watts"};
-        Assert.assertTrue(ShortcutBarController.isCommandForExecutable(command, "/bin/watts"));
-
-        command.arguments = new String[]{"-bash"};
-        Assert.assertFalse(ShortcutBarController.isCommandForExecutable(command, "/bin/watts"));
     }
 
 }

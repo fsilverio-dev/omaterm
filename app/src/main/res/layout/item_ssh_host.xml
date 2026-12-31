@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/TermuxActivity.WattsLauncher.Item">
+
+    <ImageView
+        style="@style/TermuxActivity.WattsLauncher.Icon"
+        android:src="@drawable/ic_shortcut_ssh" />
+
+    <LinearLayout style="@style/TermuxActivity.WattsLauncher.Text">
+
+        <TextView
+            android:id="@+id/ssh_host_title"
+            style="@style/TermuxActivity.WattsLauncher.Title" />
+
+        <TextView
+            android:id="@+id/ssh_host_summary"
+            style="@style/TermuxActivity.WattsLauncher.Summary" />
+    </LinearLayout>
+
+</LinearLayout>

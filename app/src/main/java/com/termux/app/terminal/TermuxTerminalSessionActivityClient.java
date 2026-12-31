@@ -157,6 +157,8 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             // Verify that session was not removed before we got told about it finishing:
             if (index >= 0)
                 mActivity.showToast(toToastTitle(finishedSession) + " - exited", true);
+        } else if (mActivity.isVisible() && termuxSession != null) {
+            WattsLauncher.onCurrentSessionFinished(mActivity, termuxSession);
         }
 
         if (mActivity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {

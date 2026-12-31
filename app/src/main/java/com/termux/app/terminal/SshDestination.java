@@ -66,6 +66,23 @@ public final class SshDestination {
         return new SshDestination(matcher.group(1), host, port);
     }
 
+    /** Get the user, or {@code null} if ssh chooses it. */
+    @Nullable
+    public String getUser() {
+        return mUser;
+    }
+
+    @NonNull
+    public String getHost() {
+        return mHost;
+    }
+
+    /** Get the port, or {@code null} if ssh chooses it. */
+    @Nullable
+    public Integer getPort() {
+        return mPort;
+    }
+
     /** Get the arguments for the ssh executable. */
     @NonNull
     public String[] toArguments() {
@@ -78,6 +95,15 @@ public final class SshDestination {
         arguments.add("--");
         arguments.add(mUser == null ? mHost : mUser + "@" + mHost);
         return arguments.toArray(new String[0]);
+    }
+
+    /** Get the destination in the format accepted by {@link #parse(String)}. */
+    @NonNull
+    @Override
+    public String toString() {
+        return (mUser == null ? "" : mUser + "@") +
+            (mHost.contains(":") ? "[" + mHost + "]" : mHost) +
+            (mPort == null ? "" : ":" + mPort);
     }
 
     /**

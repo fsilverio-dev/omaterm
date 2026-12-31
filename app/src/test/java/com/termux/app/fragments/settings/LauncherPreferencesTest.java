@@ -1,0 +1,153 @@
+package com.termux.app.fragments.settings;
+
+import android.content.Context;
+import android.content.Intent;
+
+import androidx.fragment.app.Fragment;
+import androidx.preference.EditTextPreference;
+import androidx.preference.ListPreference;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceFragmentCompat;
+
+import com.termux.R;
+import com.termux.app.activities.SettingsActivity;
+import com.termux.app.terminal.LauncherSettings;
+import com.termux.app.terminal.LauncherSettings.LaunchMode;
+import com.termux.app.terminal.SshDestination;
+
+import org.junit.Assert;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.util.Arrays;
+
+@RunWith(RobolectricTestRunner.class)
+public class LauncherPreferencesTest {
+
+    private final Context mContext = RuntimeEnvironment.getApplication();
+    private final LauncherSettings mSettings = new LauncherSettings(mContext);
+
+    private SettingsActivity openWattsActivity() {
+        Intent intent = SettingsActivity.newInstance(mContext, SettingsActivity.PAGE_WATTS);
+        SettingsActivity activity = Robolectric.buildActivity(SettingsActivity.class, intent).setup().get();
+        ShadowLooper.idleMainLooper();
+        return activity;
+    }
+
+    private WattsPreferencesFragment openWatts() {
+        Fragment page = openWattsActivity().getSupportFragmentManager().findFragmentById(R.id.settings);
+        Assert.assertTrue(page instanceof WattsPreferencesFragment);
+        return (WattsPreferencesFragment) page;
+    }
+
+    private static <T extends Preference> T find(PreferenceFragmentCompat fragment, String key) {
+        T preference = fragment.findPreference(key);
+        Assert.assertNotNull(key, preference);
+        return preference;
+    }
+
+    @Test
+    public void testUnknownPageOpensRoot() {
+        // The activity is exported, so the intent must not be able to choose a class.
+        for (String page : new String[]{null, "", SshPreferencesFragment.class.getName()})
+            Assert.assertTrue(page, SettingsActivity.createPage(page) instanceof SettingsActivity.RootPreferencesFragment);
+    }
+
+    @Test
+    public void testLaunchModeAndReset() {
+        WattsPreferencesFragment fragment = openWatts();
+        ListPreference mode = find(fragment, WattsPreferencesFragment.KEY_LAUNCH_MODE);
+        Assert.assertEquals("ask", mode.getValue());
+        for (CharSequence value : mode.getEntryValues())
+            Assert.assertEquals(value.toString(), LaunchMode.of(value.toString()).getValue());
+        Assert.assertEquals(LaunchMode.values().length, mode.getEntryValues().length);
+
+        mode.setValue("cloud");
+        Assert.assertEquals(LaunchMode.CLOUD, mSettings.getLaunchMode());
+
+        find(fragment, WattsPreferencesFragment.KEY_RESET_LAUNCH_MODE).performClick();
+        Assert.assertEquals(LaunchMode.ASK, mSettings.getLaunchMode());
+        Assert.assertEquals("ask", mode.getValue());
+    }
+
+    @Test
+    public void testExecutables() {
+        WattsPreferencesFragment fragment = openWatts();
+        EditTextPreference remote = find(fragment, WattsPreferencesFragment.KEY_REMOTE_EXECUTABLE);
+        Assert.assertEquals("watts-cli", String.valueOf(remote.getSummary()));
+
+        remote.callChangeListener("watts; id");
+        Assert.assertEquals("watts-cli", mSettings.getRemoteExecutable());
+        remote.callChangeListener(" /usr/bin/watts ");
+        Assert.assertEquals("/usr/bin/watts", mSettings.getRemoteExecutable());
+        Assert.assertEquals("/usr/bin/watts", remote.getText());
+
+        EditTextPreference local = find(fragment, WattsPreferencesFragment.KEY_LOCAL_EXECUTABLE);
+        local.callChangeListener("watts");
+        Assert.assertNull(mSettings.getLocalExecutable());
+        local.callChangeListener("~/bin/watts");
+        Assert.assertEquals("~/bin/watts", mSettings.getLocalExecutable());
+        local.callChangeListener("");
+        Assert.assertNull(mSettings.getLocalExecutable());
+    }
+
+    @Test
+    public void testRemoteHost() {
+        ListPreference host = find(openWatts(), WattsPreferencesFragment.KEY_REMOTE_HOST);
+        Assert.assertEquals("", host.getValue());
+        Assert.assertNull(mSettings.getRemoteHost());
+
+        host.setValue("workstation");
+        Assert.assertEquals("workstation", String.valueOf(mSettings.getRemoteHost()));
+        Assert.assertEquals("workstation", String.valueOf(host.getSummary()));
+
+        host.setValue("");
+        Assert.assertNull(mSettings.getRemoteHost());
+    }
+
+    @Test
+    public void testDefaultSshHost() {
+        SshDestination laptop = SshDestination.parse("me@laptop:2222");
+        Assert.assertNotNull(laptop);
+        mSettings.addSavedHost(laptop);
+
+        SshPreferencesFragment fragment = new SshPreferencesFragment();
+        openWattsActivity().getSupportFragmentManager().beginTransaction().replace(R.id.settings, fragment).commitNow();
+        ListPreference host = find(fragment, SshPreferencesFragment.KEY_DEFAULT_HOST);
+        Assert.assertEquals("", host.getValue());
+        Assert.assertTrue(Arrays.asList(host.getEntryValues()).contains("me@laptop:2222"));
+
+        Assert.assertTrue(host.callChangeListener("me@laptop:2222"));
+        Assert.assertEquals("me@laptop:2222", String.valueOf(mSettings.getDefaultSshHost()));
+        Assert.assertNull("WATTS Cloud has its own host", mSettings.getRemoteHost());
+
+        Assert.assertTrue(host.callChangeListener(""));
+        Assert.assertNull(mSettings.getDefaultSshHost());
+    }
+
+    @Test
+    public void testSavedSshHosts() {
+        SshDestination host = SshDestination.parse("me@laptop");
+        Assert.assertNotNull(host);
+        mSettings.addSavedHost(host);
+
+        SettingsActivity activity = openWattsActivity();
+        SshPreferencesFragment fragment = new SshPreferencesFragment();
+        activity.getSupportFragmentManager().beginTransaction().replace(R.id.settings, fragment).commitNow();
+
+        PreferenceCategory saved = find(fragment, "ssh_saved_hosts");
+        Assert.assertEquals(1, saved.getPreferenceCount());
+        Assert.assertEquals("me@laptop", String.valueOf(saved.getPreference(0).getTitle()));
+        Assert.assertTrue(saved.getPreference(0).isSelectable());
+
+        PreferenceCategory config = find(fragment, "ssh_config_hosts");
+        for (int i = 0; i < config.getPreferenceCount(); i++)
+            Assert.assertFalse(config.getPreference(i).isSelectable());
+    }
+
+}

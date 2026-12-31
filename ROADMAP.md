@@ -3,7 +3,7 @@
 **Project:** [fsilverio-dev/omaterm](https://github.com/fsilverio-dev/omaterm)  
 **Source:** [termux/termux-app](https://github.com/termux/termux-app)  
 **Initial baseline:** `e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d`  
-**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) (v0.1.0, a source-only development pre-release) implementation and emulator validation complete; PR and CI validation pending.
+**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is implemented and owner-accepted for v0.2.0, with its pull request and CI pending. OMA-008A is the next milestone.
 
 ## Objective
 
@@ -14,7 +14,7 @@ Build the Android operating interface for W.A.T.T.S. using upstream Termux. WATT
 ## Constraints and non-goals
 
 1. **Visual-only first.** Never modify the PTY, emulator, shell, bootstrap or package repository implementation to implement a theme.
-2. **Four official Omarchy themes:** implement **Everforest**, then, after initial WATTS integration, **Solitude**, **Ethereal**, and **Tokyo Night**. Verify upstream theme definitions, licenses and typography; do not approximate palettes or copy proprietary assets.
+2. **Four official Omarchy themes:** implement **Everforest**, then **Solitude** with native theme support (OMA-008A), and later **Ethereal** and **Tokyo Night**. Verify upstream theme definitions, licenses and typography; do not approximate palettes or copy proprietary assets.
 3. **Stability before size.** Leave generic standard protocol support and lifecycle handling intact even when not platform-specific. No unproven removal of adapters or dependencies.
 4. **Package identity:** retain `com.termux` and its compiled `$PREFIX` for the prototype. This means an independently signed APK cannot be assumed to install alongside, or update, a pre-existing Termux APK.
 5. **Trust and privacy:** no analytics, accounts or background services added. Preserve upstream permissions until separately audited.
@@ -36,12 +36,12 @@ Build the Android operating interface for W.A.T.T.S. using upstream Termux. WATT
 
 **Acceptance:** Unmodified baseline APK works end to end; measurements recorded; no modifications to upstream runtime.
 
-### OMA-002 — Everforest visual foundation (v0.1.0)
+### OMA-002 — Everforest visual foundation (v0.1.0) — completed
 
-**Status:** Implementation and emulator validation complete, including the OMA-002D branding, OMA-002E welcome message and
-OMA-002F release adjustments. PR and CI validation are pending. v0.1.0 is a source-only development pre-release. The items in
-the [validation record](#validation-record) marked as APK gates do not block it, but must be closed before an APK is
-distributed.
+**Status:** Completed, including the OMA-002D branding, OMA-002E welcome message and OMA-002F release adjustments.
+[PR #4](https://github.com/fsilverio-dev/omaterm/pull/4) is merged and its four CI checks passed. v0.1.0 is published as a
+source-only development pre-release, and an APK built from the tag was tested successfully on an emulator. The items in the
+[validation record](#validation-record) marked as APK gates remain open, and must be closed before an APK is distributed.
 
 - Verify the official Omarchy Everforest palette and license.
 - Create original OmaTerm visual identity, app-level palette, dialogue/drawer/toolbar styling.
@@ -53,9 +53,24 @@ distributed.
 
 ### Responsibility boundary for WATTS milestones
 
-**WATTS CLI remains responsible for AI inference, model management and agent orchestration.** OmaTerm only installs, launches, connects to and reports on it. OMA-003 to OMA-010 are planned; the OMA-002 shortcut bar provides initial WATTS, Shell and SSH shortcuts.
+**WATTS CLI remains responsible for AI inference, model management and agent orchestration.** OmaTerm only installs, launches, connects to and reports on it. OMA-003 is implemented and accepted, and OMA-004 to OMA-010 are planned.
 
-### OMA-003 — Session launcher
+### OMA-003 — Session launcher (v0.2.0) — accepted, PR and CI pending
+
+**Status:** Implementation and owner acceptance are complete for [issue #5](https://github.com/fsilverio-dev/omaterm/issues/5),
+including OMA-003B and OMA-003C. The pull request and CI are pending, see the [validation record](#validation-record).
+v0.2.0 is a source-only development release, and the APK gates remain open. WATTS Cloud runs the CLI of a remote host over SSH, and
+WATTS Local runs one on the device. See [docs/shortcut-bar.md](docs/shortcut-bar.md#watts) for the behaviour and settings.
+
+**OMA-003B, settings interface:** the settings have the sections Terminal, WATTS, SSH and About, with icons that follow the
+theme. The upstream donation link is in About.
+
+**OMA-003C, launcher and SSH usability:** the default executable is `watts-cli` for WATTS Cloud and WATTS Local. The host
+list shows connection details, and SSH and WATTS Cloud each remember their own host.
+
+Later milestones add their own entry to the settings screen when they have something to configure: WATTS CLI updates
+(OMA-004), performance (OMA-005), themes (OMA-008), voice (OMA-009) and OmaTerm updates (OMA-010). There are no
+placeholders for them until then.
 
 - Build on the shortcut bar to provide WATTS, Terminal and SSH launch options through existing session APIs; preserve ordinary shell access.
 - Allow configuration of a local WATTS installation and remote host; if absent, explain and offer a normal shell.
@@ -97,6 +112,11 @@ distributed.
 
 ### OMA-008 — Remaining themes
 
+**OMA-008A, native themes and Solitude, is the next milestone**, ahead of OMA-010A and OMA-004. It covers the theme registry,
+persistent selection with a safe fallback, runtime switching, the **Themes** settings entry and the Solitude theme. The
+requirements found so far are in [docs/everforest-palette.md](docs/everforest-palette.md#runtime-theme-switching). The rest
+of OMA-008 adds Ethereal and Tokyo Night later.
+
 - Extract reusable theme tokens if not already done. Add Solitude, Ethereal and Tokyo Night in that order, verifying palettes and rights.
 - Add a theme settings screen with persistent selection and a safe fallback.
 - Regression-test all four themes and the default/fallback appearance.
@@ -110,6 +130,9 @@ distributed.
 **Acceptance:** Optional voice input; manual typing and normal terminal functionality unaffected.
 
 ### OMA-010 — Optimization, update management and distribution review
+
+**OMA-010A, the signed APK updater, follows OMA-008A.** It covers the independent signing key, and the update management and
+the parts of the distribution review below that signed updates need.
 
 Optimization:
 
@@ -156,7 +179,18 @@ Update management:
 | Upstream build baseline | OMA-001 | Completed |
 | Extra keys: showing, hiding and the default-keys fallback | OMA-002 | Validated successfully |
 | Debug APK | OMA-002 | Built and installed successfully |
-| Pull request and CI | OMA-002 | **Pending, release gate** |
+| Pull request and CI | OMA-002 | [#4](https://github.com/fsilverio-dev/omaterm/pull/4) merged, four CI checks passed |
+| APK built from the v0.1.0 tag | OMA-002 | Tested successfully on an emulator. Not distributed |
+| Owner acceptance | OMA-003 | Accepted on 2026-12-30, after regression tests and emulator validation |
+| App unit tests | OMA-003 | All 113 passed for each of the debug and release variants on 2026-12-30, before the version was changed to 0.2.0 |
+| App unit tests and debug build with version 0.2.0 | OMA-003 | **Pending** |
+| SSH to a remote host over Tailscale, and the interactive WATTS CLI there | OMA-003 | Validated by the owner with WATTS v0.3.0.dev1 at commit `76b4953`, for which 481 WATTS regression tests passed |
+| WATTS Cloud | OMA-003 | Accepted: connects to a ThinkPad with WATTS CLI v0.3.0.dev1 |
+| Default executable | OMA-003C | Accepted: corrected to `watts-cli` |
+| Saved WATTS and SSH hosts, remembered selections and long press | OMA-003C | Accepted |
+| Settings icons and navigation | OMA-003B | Accepted |
+| Checks not itemized in the acceptance: TalkBack, screens narrower than 360dp, WATTS Cloud connection errors, and WATTS Local with an installed CLI | OMA-003 | No separate result recorded. Not blocking the acceptance |
+| Pull request and CI | OMA-003 | **Pending** |
 | Software keyboard on the Android emulator | OMA-002 | Not conclusive: deferred to the physical-device check |
 | Keyboard on a physical device | OMA-002 | **Pending, APK gate** |
 | Launcher icon, startup window, TV banner and About screen | OMA-002D | Open, APK gate: check on Android 7 or older, 8–11, and 12 or newer |
@@ -164,7 +198,7 @@ Update management:
 | Welcome message, fresh installation | OMA-002E | **Pending, APK gate** |
 | Header after `clear` | OMA-002F | Compact header validated visually. All 16 tests in `OmaTermShellIntegrationTest` passed |
 | Full Gradle test suite | OMA-002 | Passed on 2026-12-30, including 66 app unit tests for each of the debug and release variants |
-| Release and CI workflows | OMA-002F | Unsafe release workflows removed and branch filters updated, see [docs/versioning.md](docs/versioning.md#v010-release-strategy) |
+| Release and CI workflows | OMA-002F | Unsafe release workflows removed and branch filters updated, see [docs/versioning.md](docs/versioning.md#release-strategy) |
 | Licence files | OMA-002 | GPLv3 text added as [COPYING](COPYING). Original MIT licences added for [Omarchy](docs/licenses/omarchy-MIT.txt) and [Everforest](docs/licenses/everforest-MIT.txt) |
 | Everforest palette provenance | OMA-002 | Not known which Everforest file or version Omarchy's values were taken from, see the [details](docs/everforest-palette.md#licence) |
 | Independent APK signing and distribution | OMA-010 | **Pending, APK gate** |
@@ -188,10 +222,11 @@ For interactive local Bash sessions, OmaTerm adds its own file to `$PREFIX/etc/p
 Package-owned files and user configuration are not changed. Other shells are not supported. See
 [docs/welcome-message.md](docs/welcome-message.md#header-after-clear).
 
-### Release strategy for v0.1.0
+### Release strategy for v0.1.0 and v0.2.0
 
-v0.1.0 is a development pre-release, published as source only, without APKs, since debug builds use a public test key and there is no independent
-signing key yet. See [docs/versioning.md](docs/versioning.md#v010-release-strategy).
+Both are development pre-releases with source only and no APKs, since debug builds use a public test key and there is no
+independent signing key yet. v0.1.0 is published, and v0.2.0 is not tagged yet. See
+[docs/versioning.md](docs/versioning.md#release-strategy).
 
 ## Working model
 
@@ -203,9 +238,9 @@ signing key yet. See [docs/versioning.md](docs/versioning.md#v010-release-strate
 
 ## Immediate next action
 
-Complete review and CI validation of the **OMA-002** pull request, [#4](https://github.com/fsilverio-dev/omaterm/pull/4). Keep
-runtime changes out of the theme milestone. Then publish v0.1.0 as a source-only development pre-release. Close the APK gates
-in the [validation record](#validation-record) before distributing an APK. Do not install a custom APK over an existing Termux.
+Run the unit tests and debug build with version 0.2.0, then open the **OMA-003** pull request for review and CI validation. After
+it is merged, v0.2.0 can be tagged as source only. Close the APK gates before distributing an APK. Do not install a custom APK
+over an existing Termux.
 
-Next is **OMA-003**, the session launcher. The remaining themes follow the initial WATTS Mobile integration in OMA-008. The
-v0.0.1 baseline remains immutable.
+Next is **OMA-008A**, native themes and Solitude. **OMA-010A**, the signed APK updater, follows it, and then **OMA-004**, the
+Android-compatible WATTS CLI. The milestone identifiers do not change, and are not the order of implementation. The v0.0.1 baseline and v0.1.0 tags remain immutable.

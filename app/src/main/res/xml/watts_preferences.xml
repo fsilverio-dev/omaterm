@@ -1,0 +1,64 @@
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- The icon space of the headers is reserved explicitly, since the default depends on the screen width. -->
+    <PreferenceCategory
+        app:key="watts_launch"
+        app:iconSpaceReserved="true"
+        app:title="@string/watts_launch_header">
+
+        <ListPreference
+            app:key="watts_launch_mode"
+            app:icon="@drawable/ic_shortcut_watts"
+            app:title="@string/watts_launch_mode_title"
+            app:entries="@array/watts_launch_mode_entries"
+            app:entryValues="@array/watts_launch_mode_values"
+            app:useSimpleSummaryProvider="true" />
+
+        <Preference
+            app:key="watts_reset_launch_mode"
+            app:icon="@drawable/ic_pref_reset"
+            app:title="@string/watts_reset_launch_mode_title"
+            app:summary="@string/watts_reset_launch_mode_summary"
+            app:persistent="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="watts_cloud"
+        app:iconSpaceReserved="true"
+        app:title="@string/watts_cloud">
+
+        <ListPreference
+            app:key="watts_remote_host"
+            app:icon="@drawable/ic_watts_cloud"
+            app:title="@string/watts_remote_host_title" />
+
+        <EditTextPreference
+            app:key="watts_remote_executable"
+            app:icon="@drawable/ic_shortcut_shell"
+            app:title="@string/watts_remote_executable_title"
+            app:dialogMessage="@string/watts_remote_executable_message" />
+
+        <Preference
+            app:key="watts_ssh_settings"
+            app:icon="@drawable/ic_shortcut_ssh"
+            app:title="@string/watts_manage_hosts_title"
+            app:persistent="false"
+            app:fragment="com.termux.app.fragments.settings.SshPreferencesFragment" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="watts_local"
+        app:iconSpaceReserved="true"
+        app:title="@string/watts_local">
+
+        <EditTextPreference
+            app:key="watts_local_executable"
+            app:icon="@drawable/ic_watts_local"
+            app:title="@string/watts_local_executable_title"
+            app:dialogMessage="@string/watts_local_executable_message" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>
