@@ -4,14 +4,14 @@ An OmaTerm APK has two versions. Both are set in `app/build.gradle`.
 
 | Version | Value | Set by | Purpose |
 | --- | --- | --- | --- |
-| OmaTerm release | `0.2.0` (tag `v0.2.0`, not created yet) | `omatermReleaseVersion` | Shown at the top of **Settings → About OmaTerm**, and used for release notes and tags |
+| OmaTerm release | `0.3.0` (tag `v0.3.0`, not created yet) | `omatermReleaseVersion` | Shown at the top of **Settings → About OmaTerm**, and used for release notes and tags |
 | Termux compatibility | `0.118.0`, code `118` | `versionName`, `versionCode` | The upstream version that packages and plugins see |
 
 ## Why the Android version stays at 0.118.0
 
 The app exports its Android `versionName` to every shell as `TERMUX_VERSION` and `TERMUX_APP__VERSION_NAME`, and its
 `versionCode` as `TERMUX_APP__VERSION_CODE`. Scripts, packages and plugins can compare these with upstream releases, so
-`0.2.0` would look like a very old Termux. A lower `versionCode` would also be an Android downgrade.
+`0.3.0` would look like a very old Termux. A lower `versionCode` would also be an Android downgrade.
 
 As a result, Android's own **App info** screen shows `0.118.0` and not the OmaTerm version. CI builds append the commit
 hash, like `0.118.0+abc1234`. APK file names also keep the upstream `termux-app_` format, which the workflows depend on.
@@ -30,11 +30,13 @@ The `TERMUX_APP_VERSION_NAME` environment variable still overrides `versionName`
 
 ## Release strategy
 
-v0.1.0 and v0.2.0 are **source-only development pre-releases**: a tag and release notes, without APKs. No workflow publishes
-a release.
+v0.1.0, v0.2.0 and v0.3.0 are **source-only development pre-releases**: a tag and release notes, without APKs. No workflow
+publishes a release. Signed APK releases are planned for OMA-010A, the next milestone.
 
 - **v0.1.0** (OMA-002) has been published. Its tag must not be moved.
-- **v0.2.0** (OMA-003) has not been tagged or published. Its pull request and CI are pending.
+- **v0.2.0** (OMA-003) has been tagged. Its tag must not be moved.
+- **v0.3.0** (OMA-008A) is implemented and accepted by the owner, but has not been tagged or published. Its pull request and
+  GitHub CI are pending.
 
 Two inherited workflows that run when a release is published were removed. They must not exist in a tagged commit, so do
 not restore them when merging from upstream:

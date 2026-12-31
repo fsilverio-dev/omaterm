@@ -8,6 +8,13 @@
         app:fragment="com.termux.app.fragments.settings.TermuxPreferencesFragment"/>
 
     <Preference
+        app:key="themes"
+        app:icon="@drawable/ic_pref_themes"
+        app:title="@string/themes_preferences_title"
+        app:summary="@string/themes_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.ThemesPreferencesFragment"/>
+
+    <Preference
         app:key="watts"
         app:icon="@drawable/ic_shortcut_watts"
         app:title="@string/watts_preferences_title"

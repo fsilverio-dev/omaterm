@@ -84,6 +84,59 @@
 
 
     <!--
+     The selectable themes other than Everforest. ThemeManager applies them over the theme of an activity, which is
+     based on Everforest, so each must set every omaterm* attribute and nothing else. They are listed in OmaTermTheme.
+    -->
+    <style name="ThemeOverlay.OmaTerm.Solitude" parent="">
+        <item name="omatermColorBackground">@color/solitude_background</item>
+        <item name="omatermColorDrawer">@color/solitude_drawer</item>
+        <item name="omatermColorSurface">@color/solitude_surface</item>
+        <item name="omatermColorSelected">@color/solitude_selection</item>
+        <item name="omatermColorBorder">@color/solitude_separator</item>
+        <item name="omatermColorAction">@color/solitude_action</item>
+        <item name="omatermColorFocus">@color/solitude_accent</item>
+        <item name="omatermColorError">@color/solitude_error</item>
+        <item name="omatermColorRipple">@color/solitude_ripple</item>
+        <item name="omatermColorTextHighlight">@color/solitude_text_highlight</item>
+        <item name="omatermTextColorPrimary">@color/solitude_text_primary</item>
+        <item name="omatermTextColorSecondary">@color/solitude_text_secondary</item>
+        <item name="omatermTextColorAction">@color/solitude_text_action</item>
+    </style>
+
+    <style name="ThemeOverlay.OmaTerm.Ethereal" parent="">
+        <item name="omatermColorBackground">@color/ethereal_background</item>
+        <item name="omatermColorDrawer">@color/ethereal_drawer</item>
+        <item name="omatermColorSurface">@color/ethereal_surface</item>
+        <item name="omatermColorSelected">@color/ethereal_selection</item>
+        <item name="omatermColorBorder">@color/ethereal_separator</item>
+        <item name="omatermColorAction">@color/ethereal_action</item>
+        <item name="omatermColorFocus">@color/ethereal_accent</item>
+        <item name="omatermColorError">@color/ethereal_error</item>
+        <item name="omatermColorRipple">@color/ethereal_ripple</item>
+        <item name="omatermColorTextHighlight">@color/ethereal_text_highlight</item>
+        <item name="omatermTextColorPrimary">@color/ethereal_text_primary</item>
+        <item name="omatermTextColorSecondary">@color/ethereal_text_secondary</item>
+        <item name="omatermTextColorAction">@color/ethereal_text_action</item>
+    </style>
+
+    <style name="ThemeOverlay.OmaTerm.TokyoNight" parent="">
+        <item name="omatermColorBackground">@color/tokyo_night_background</item>
+        <item name="omatermColorDrawer">@color/tokyo_night_drawer</item>
+        <item name="omatermColorSurface">@color/tokyo_night_surface</item>
+        <item name="omatermColorSelected">@color/tokyo_night_selection</item>
+        <item name="omatermColorBorder">@color/tokyo_night_separator</item>
+        <item name="omatermColorAction">@color/tokyo_night_action</item>
+        <item name="omatermColorFocus">@color/tokyo_night_accent</item>
+        <item name="omatermColorError">@color/tokyo_night_error</item>
+        <item name="omatermColorRipple">@color/tokyo_night_ripple</item>
+        <item name="omatermColorTextHighlight">@color/tokyo_night_text_highlight</item>
+        <item name="omatermTextColorPrimary">@color/tokyo_night_text_primary</item>
+        <item name="omatermTextColorSecondary">@color/tokyo_night_text_secondary</item>
+        <item name="omatermTextColorAction">@color/tokyo_night_text_action</item>
+    </style>
+
+
+    <!--
      Theme for android.app.AlertDialog and ProgressDialog. A framework dialog theme resets all framework
      attributes to the Material defaults, so they need to be set again. The omaterm* attributes are
      inherited from the theme of the activity.
@@ -121,7 +174,8 @@
     </style>
 
 
-    <!-- TermuxApp themes. This is where the OmaTerm theme used by all activities is chosen. -->
+    <!-- TermuxApp themes. Everforest is the default, and is also what the system shows while the app is starting.
+         ThemeManager applies the selected theme over these. -->
     <style name="Theme.TermuxApp.DayNight.DarkActionBar" parent="Theme.OmaTerm.Everforest"/>
     <style name="Theme.TermuxApp.DayNight.NoActionBar" parent="Theme.TermuxApp.DayNight.DarkActionBar">
         <item name="windowActionBar">false</item>

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Everforest interface palette. Terminal colours are in res/raw/everforest_colors.properties.
-         Provenance and licence: docs/everforest-palette.md
+    <!-- Interface palettes. Terminal colours are in res/raw/*_colors.properties. OmaTermTheme lists the themes.
+         Provenance and licence: docs/themes.md
 
          Do not use these directly in layouts, drawables or code. Use the native theme attributes, or the
-         omaterm* attributes in attrs.xml, which Theme.OmaTerm.Everforest maps to these colours. The launcher
-         icon, TV banner and notification are exceptions, since the system shows them without the app theme. -->
+         omaterm* attributes in attrs.xml, which the styles in themes.xml map to these colours. The launcher icon
+         and TV banner are exceptions, since the system shows them without the app theme. They stay Everforest. -->
     <color name="everforest_background">#2d353b</color>
     <color name="everforest_drawer">#21272c</color>
     <color name="everforest_surface">#343f44</color>
@@ -16,11 +16,48 @@
     <color name="everforest_green">#a7c080</color>
     <color name="everforest_accent">#7fbbb3</color>
     <color name="everforest_error">#e67e80</color>
-
     <!-- Translucent, so that they are visible on every surface above. -->
     <color name="everforest_ripple">#33d3c6aa</color>
     <color name="everforest_text_highlight">#407fbbb3</color>
 
-    <!-- Overrides termux-shared, whose translucent black is made for light backgrounds. -->
-    <color name="background_markdown_code_block">@color/everforest_surface</color>
+    <color name="solitude_background">#101315</color>
+    <color name="solitude_drawer">#0c0e10</color>
+    <color name="solitude_surface">#101315</color>
+    <color name="solitude_selection">#343d41</color>
+    <color name="solitude_separator">#4b4e55</color>
+    <color name="solitude_foreground">#cacccc</color>
+    <color name="solitude_foreground_secondary">#cbc2be</color>
+    <color name="solitude_action">#9fa5a9</color>
+    <color name="solitude_accent">#798186</color>
+    <!-- bright_red, since red is a dark grey that would not be noticed as an error. -->
+    <color name="solitude_error">#de6145</color>
+    <color name="solitude_ripple">#33cacccc</color>
+    <color name="solitude_text_highlight">#40798186</color>
+
+    <color name="ethereal_background">#060b1e</color>
+    <color name="ethereal_drawer">#040816</color>
+    <color name="ethereal_surface">#131a3a</color>
+    <color name="ethereal_selection">#252e56</color>
+    <color name="ethereal_separator">#6d7db6</color>
+    <color name="ethereal_foreground">#ffcead</color>
+    <color name="ethereal_foreground_secondary">#c9b8a6</color>
+    <color name="ethereal_action">#92a593</color>
+    <color name="ethereal_accent">#7d82d9</color>
+    <color name="ethereal_error">#ed5b5a</color>
+    <color name="ethereal_ripple">#33ffcead</color>
+    <color name="ethereal_text_highlight">#407d82d9</color>
+
+    <color name="tokyo_night_background">#1a1b26</color>
+    <color name="tokyo_night_drawer">#13141c</color>
+    <color name="tokyo_night_surface">#24283b</color>
+    <color name="tokyo_night_selection">#292e42</color>
+    <color name="tokyo_night_separator">#414868</color>
+    <!-- bright_foreground and foreground, since light_foreground is brighter than foreground in this palette. -->
+    <color name="tokyo_night_foreground">#c0caf5</color>
+    <color name="tokyo_night_foreground_secondary">#a9b1d6</color>
+    <color name="tokyo_night_action">#9ece6a</color>
+    <color name="tokyo_night_accent">#7aa2f7</color>
+    <color name="tokyo_night_error">#f7768e</color>
+    <color name="tokyo_night_ripple">#33c0caf5</color>
+    <color name="tokyo_night_text_highlight">#407aa2f7</color>
 </resources>

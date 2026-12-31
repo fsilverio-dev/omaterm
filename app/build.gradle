@@ -14,7 +14,7 @@ ext {
     // The OmaTerm release version, shown to users. This is separate from the versionName and versionCode
     // below, which are the upstream Termux version that packages and plugins depend on.
     // Check docs/versioning.md.
-    omatermReleaseVersion = "0.2.0"
+    omatermReleaseVersion = "0.3.0"
 }
 
 android {

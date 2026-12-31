@@ -278,6 +278,30 @@
 
 
 
+    <!-- Themes Preferences -->
+    <string name="themes_preferences_title">Themes</string>
+    <string name="themes_preferences_summary">Colours of the terminal and the app</string>
+
+        <string name="theme_everforest" translatable="false">Everforest</string>
+        <string name="theme_solitude" translatable="false">Solitude</string>
+        <string name="theme_ethereal" translatable="false">Ethereal</string>
+        <string name="theme_tokyo_night" translatable="false">Tokyo Night</string>
+
+        <string name="theme_current">Current</string>
+        <string name="theme_card_description">%1$s theme</string>
+        <string name="theme_card_description_current">%1$s theme, currently used</string>
+        <string name="theme_preview_title">Preview: %1$s</string>
+        <string name="msg_theme_preview">Applies to the terminal and the app. Running sessions continue.</string>
+        <string name="msg_theme_preview_current">This is the current theme.</string>
+        <string name="action_theme_apply">Apply</string>
+        <string name="theme_reset_title">Reset to Everforest</string>
+        <string name="theme_reset_summary">Use the default theme</string>
+        <string name="theme_user_colors_title">Custom terminal colours</string>
+        <string name="theme_user_colors_summary">~/.termux/colors.properties exists. Its colours take precedence over
+            those of the theme, and are not shown in the previews.</string>
+
+
+
     <!-- WATTS Preferences -->
     <string name="watts_preferences_title" translatable="false">WATTS</string>
     <string name="watts_preferences_summary">Launch mode, remote host and executables</string>

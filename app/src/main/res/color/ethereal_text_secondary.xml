@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <item android:state_enabled="false" android:alpha="0.6" android:color="@color/ethereal_foreground_secondary" tools:targetApi="m" />
+    <item android:color="@color/ethereal_foreground_secondary" />
+</selector>
