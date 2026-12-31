@@ -4,8 +4,8 @@ An OmaTerm APK has three versions. All are set in `app/build.gradle`.
 
 | Version | Value | Set by | Purpose |
 | --- | --- | --- | --- |
-| OmaTerm release | `0.5.0` (tag `v0.5.0`, not created yet) | `omatermReleaseVersion` | Shown at the top of **Settings → About OmaTerm**, and used for release notes and tags |
-| Android version code | `100002` | `omatermVersionCode` | Android and the updater use it to tell which release is newer |
+| OmaTerm release | `0.5.1` (tag pending) | `omatermReleaseVersion` | Shown at the top of **Settings → About OmaTerm**, and used for release notes and tags |
+| Android version code | `100003` | `omatermVersionCode` | Android and the updater use it to tell which release is newer |
 | Termux compatibility | `0.118.0` | `versionName` | The upstream version that packages and plugins see |
 
 ## Why the Android version name stays at 0.118.0

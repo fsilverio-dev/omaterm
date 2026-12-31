@@ -51,7 +51,7 @@ message again.
 In interactive local Bash sessions, `clear` also shows a compact header. The prompt below it is the normal one of the shell:
 
 ```text
->_ OmaTerm v0.5.0
+>_ OmaTerm v0.5.1
 
 ~ $
 ```

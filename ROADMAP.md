@@ -447,8 +447,7 @@ Native ChatGPT comparison remains pending.
 
 ### v0.5.1 — Usability corrections (OMA-013)
 
-**Status:** implemented on top of v0.5.0, **not built or tested yet**. The version is not changed yet. Run the full Gradle suite
-and validate it on the Galaxy M51 before the release.
+**Status:** implemented and committed as c622a41b. Owner-reported Gradle regression tests, debug build and 15 release tooling tests passed. Signed build, CI and M51 acceptance remain pending.
 
 | Finding | Result |
 | --- | --- |
@@ -489,58 +488,39 @@ Retain optional Neovim as a subsequent milestone.
 Voice and hands-free interaction remain last.
 APK distribution remains private.
 
-## Strategic direction — v1.0.0 and beyond
+## Strategic direction — private engineering tool
 
 Decision: 2026-12-31
 
-OmaTerm remains a private mobile engineering
-environment during development, with a potential
-commercial release after stabilization.
+OmaTerm remains a private Android engineering tool.
+Portfolio value and practical usability take priority.
 
-### Pre-v1.0.0 priorities
+### Immediate release plan
 
-- Complete OMA-013 usability improvements.
-- Improve persistent Assistant integration.
-- Validate GitHub-based signed APK distribution
-  using the existing GitHub update source.
-- Implement optional Neovim/LazyVim IDE support.
-- Implement local WATTS installation management
-  within the provider-independent CLI interface.
-- Complete optimization and hardening before v1.0.0.
+- v0.5.1: OMA-013 usability corrections.
+- OMA-011B: focused Assistant integration improvements.
+- v0.6.0: stable private-use release.
+- Development pause after physical-device acceptance.
+- Essential stability fixes only during the pause.
 
-### Optimization and hardening
+Retain existing signed APKs, the private Tailscale
+release server and the native updater.
 
-- RAM, CPU, battery and storage optimization.
-- Session lifecycle and settings persistence.
-- Update integrity and signing continuity.
-- Dependency and Android compatibility review.
-- Physical-device testing and regression coverage.
-- Licence and attribution audit.
+Use the Galaxy M51 as the reference device.
 
-### Commercial distribution
+### Deferred development
 
-Evaluate a paid Google Play release after
-successful stabilization and compatibility testing.
-
-Proposed introductory price: USD 4.99, one-time.
+- GitHub-based signed APK distribution.
+- Optional Neovim/LazyVim mobile IDE.
+- Additional CLI and Assistant providers.
+- Local WATTS installation and update management.
+- Comprehensive optimization and security hardening.
+- Stable v1.0.0 and potential community release.
 
 Preserve inherited open-source licensing.
-Official signed builds may be sold commercially
-without restricting GPL redistribution rights.
+No commercial release, Google Play or iOS targets.
+Public distribution requires owner approval.
 
-Evaluate Play-specific requirements, package
-identity, signing and store-managed updates.
+Voice and hands-free interaction remain post-v1.0.0.
 
-No public APK distribution until owner approval.
-
-### Post-v1.0.0
-
-- Voice and hands-free interaction.
-- Advanced orchestration.
-- Additional provider integrations.
-
-Voice is not a dependency or release gate
-for OmaTerm v1.0.0.
-
-These strategic priorities supersede earlier
-release ordering where they conflict.
+These priorities supersede earlier release ordering.
