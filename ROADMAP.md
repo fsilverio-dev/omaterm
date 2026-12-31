@@ -415,3 +415,68 @@ from v0.4.0. Validate all three stages on the Galaxy M51: **OMA-011A** ([#8](htt
 Public distribution is deferred: close the APK gates before following the [release procedure](docs/releasing.md#release-procedure).
 Do not install a custom APK over an existing Termux. The milestone identifiers do not change, and are not the order of
 implementation. The v0.0.1, v0.1.0, v0.2.0 and v0.3.0 tags remain immutable.
+
+## v0.5.0 device findings and next priorities
+
+Owner validation, 2026-12-31.
+
+### Completed
+- Signed v0.5.0 build and APK verification.
+- Native update on emulator.
+- Native update on Galaxy M51, successful on retry.
+- SSH connectivity.
+- Configurable navigation and reordering.
+- ChatGPT Custom Tab conversation access.
+
+### Outstanding
+- Installer progress stalled on first M51 attempt.
+- Stale v0.4.0 welcome banner on emulator.
+- Saved SSH host persistence.
+- WATTS Cloud working-directory failure.
+- Full device acceptance remains pending.
+
+### Preliminary M51 RAM observations
+- Idle: 2.6 GB.
+- OmaTerm and ChatGPT conversation: 3.1 GB.
+- Single terminal: 2.8 GB.
+- Local shell and SSH: 2.9 GB.
+- WATTS SSH only: 2.9 GB.
+
+Total device RAM observations, not attributed PSS.
+Native ChatGPT comparison remains pending.
+
+### v0.5.1 — Usability corrections
+- Resolve updater progress and persistence issues.
+- Correct generated welcome banner.
+- Diagnose WATTS Cloud directory failure.
+- Allow five configurable shortcuts plus pinned More.
+- Add close buttons to individual session rows.
+- Rename WATTS shortcut to CLI.
+- Rename ChatGPT shortcut to Assistant.
+- Preserve stable action IDs and stored preferences.
+
+### OMA-011B — Embedded Assistant experiment
+- Provider-independent Assistant architecture.
+- ChatGPT as first provider; others deferred.
+- Preserve the active conversation across navigation.
+- Minimal header: switch, title and refresh.
+- No project selected by default.
+- Five recent conversation titles initially.
+- Load more in increments of five.
+- Lazy-load project conversations on selection.
+- Validate supported authentication and retrieval.
+- Retain Custom Tabs as fallback.
+- No unsupported account integration.
+- Measure RAM and session continuity.
+
+### Future CLI providers
+- WATTS remains the first CLI provider.
+- Remember the selected provider.
+- Future Codex CLI, Claude Code and custom providers.
+- Preserve existing local and remote launch behavior.
+
+Defer WATTS Local installation and update management.
+No implementation of additional providers yet.
+Retain optional Neovim as a subsequent milestone.
+Voice and hands-free interaction remain last.
+APK distribution remains private.
