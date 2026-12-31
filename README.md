@@ -33,6 +33,7 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 | OMA-008 | Native theme engine with four themes (OMA-008A) | Implementation and owner acceptance complete for v0.3.0. **PR and GitHub CI pending** |
 | OMA-009 | Voice and hands-free interaction | Planned |
 | OMA-010 | Evidence-based optimization, update management and distribution review | Planned; **OMA-010A, signed APK releases and the native updater, is the next milestone** |
+| OMA-011 | Project-scoped ChatGPT Custom Tab experiment | Planned: [#8](https://github.com/fsilverio-dev/omaterm/issues/8); physical-device memory comparison required |
 
 WATTS CLI remains responsible for AI inference, model management and agent orchestration.
 
