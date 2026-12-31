@@ -15,6 +15,13 @@
         app:fragment="com.termux.app.fragments.settings.ThemesPreferencesFragment"/>
 
     <Preference
+        app:key="navigation"
+        app:icon="@drawable/ic_pref_navigation"
+        app:title="@string/navigation_preferences_title"
+        app:summary="@string/navigation_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.NavigationPreferencesFragment"/>
+
+    <Preference
         app:key="watts"
         app:icon="@drawable/ic_shortcut_watts"
         app:title="@string/watts_preferences_title"

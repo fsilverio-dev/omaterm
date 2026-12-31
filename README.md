@@ -49,7 +49,7 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 **Implemented, upgrade validation pending:** OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, for v0.4.0. See [docs/releasing.md](docs/releasing.md).
 
-**Implemented for v0.5.0, validation pending:** OMA-011A, project-scoped ChatGPT Custom Tab. **Still planned for v0.5.0:** [configurable navigation and terminal usability improvements](ROADMAP.md#v050-supporting-requirements). The release also validates the first in-app upgrade. The WATTS CLI milestones and the optional mobile IDE profile follow; voice and hands-free interaction is last.
+**Implemented for v0.5.0, validation pending:** OMA-011A, project-scoped ChatGPT Custom Tab, and [configurable navigation](docs/shortcut-bar.md#navigation-settings). **Still planned for v0.5.0:** [terminal usability improvements](ROADMAP.md#v050-supporting-requirements), including Copy transcript and Clear. The release also validates the first in-app upgrade. The WATTS CLI milestones and the optional mobile IDE profile follow; voice and hands-free interaction is last.
 
 ## Updates
 
@@ -61,7 +61,7 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 ## Shortcut bar
 
-The bar below the terminal puts **WATTS** first, followed by **Shell**, **SSH**, **Sessions** and **More**.
+The bar below the terminal puts **WATTS** first, followed by **Shell**, **SSH**, **Sessions** and **More**. **Settings → Navigation** chooses and orders the shortcuts, which can include ChatGPT, and the actions of the More menu. This is implemented for v0.5.0, and its build, tests and device validation are pending.
 
 **WATTS** offers WATTS Cloud, which runs the WATTS CLI of a remote host over SSH, and WATTS Local, which runs one installed on the device. The choice can be remembered, and so can the host of **SSH**, separately from that of WATTS Cloud. Long press either shortcut to choose again. Hosts and executables are configured in **Settings → WATTS** and **Settings → SSH**. The WATTS CLI is not bundled or installed by OmaTerm, and passwords and keys are not stored. See [docs/shortcut-bar.md](docs/shortcut-bar.md) for the configuration, SSH hosts and extra keys.
 

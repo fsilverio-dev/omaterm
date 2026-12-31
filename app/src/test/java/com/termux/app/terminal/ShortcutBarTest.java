@@ -6,6 +6,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -13,6 +14,9 @@ import android.widget.TextView;
 import androidx.appcompat.widget.PopupMenu;
 
 import com.termux.R;
+import com.termux.app.terminal.NavigationSettings.Menu;
+import com.termux.app.theme.OmaTermTheme;
+import com.termux.app.theme.ThemeManager;
 import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
 
 import org.junit.Assert;
@@ -24,6 +28,9 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @RunWith(RobolectricTestRunner.class)
@@ -61,10 +68,10 @@ public class ShortcutBarTest {
         Assert.assertEquals(0xff475258,
             ((ColorDrawable) bar.findViewById(R.id.shortcut_bar_separator).getBackground()).getColor());
 
-        ViewGroup items = bar.findViewById(R.id.shortcut_bar_items);
-        Assert.assertEquals(ITEM_IDS.length, items.getChildCount());
+        List<View> items = getVisibleItems(bar.findViewById(R.id.shortcut_bar_items));
+        Assert.assertEquals(ITEM_IDS.length, items.size());
         for (int i = 0; i < ITEM_IDS.length; i++) {
-            TextView item = (TextView) items.getChildAt(i);
+            TextView item = (TextView) items.get(i);
             Assert.assertEquals(ITEM_IDS[i], item.getId());
             Assert.assertEquals(width / ITEM_IDS.length, item.getMeasuredWidth());
             Assert.assertTrue(item.getMeasuredHeight() >= dpToPx(context, 48));
@@ -74,20 +81,64 @@ public class ShortcutBarTest {
         }
     }
 
+    private static List<View> getVisibleItems(ViewGroup items) {
+        List<View> visible = new ArrayList<>();
+        for (int i = 0; i < items.getChildCount(); i++)
+            if (items.getChildAt(i).getVisibility() == View.VISIBLE) visible.add(items.getChildAt(i));
+        return visible;
+    }
+
+    private static List<Integer> getVisibleIds(ViewGroup items) {
+        List<Integer> ids = new ArrayList<>();
+        for (View item : getVisibleItems(items)) ids.add(item.getId());
+        return ids;
+    }
+
     @Test
-    public void testMoreMenu() {
+    public void testConfiguredShortcuts() {
         Context context = new ContextThemeWrapper(RuntimeEnvironment.getApplication(),
             R.style.Theme_TermuxActivity_DayNight_NoActionBar);
-        PopupMenu menu = new PopupMenu(context, new View(context));
-        menu.inflate(R.menu.menu_shortcut_bar_more);
+        View bar = LayoutInflater.from(context).inflate(R.layout.view_shortcut_bar, null);
+        ViewGroup items = bar.findViewById(R.id.shortcut_bar_items);
+        NavigationSettings settings = new NavigationSettings(context);
 
-        int[] ids = {
-            R.id.shortcut_more_keyboard, R.id.shortcut_more_extra_keys, R.id.shortcut_more_paste,
-            R.id.shortcut_more_rename_session, R.id.shortcut_more_failsafe_session, R.id.shortcut_more_terminal_menu,
-            R.id.shortcut_more_chatgpt, R.id.shortcut_more_settings
-        };
-        Assert.assertEquals(ids.length, menu.getMenu().size());
-        for (int i = 0; i < ids.length; i++) Assert.assertEquals(ids[i], menu.getMenu().getItem(i).getItemId());
+        settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SHELL, false);
+        settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true);
+        settings.move(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true);
+        ShortcutBarController.updateShortcuts(items, settings.getItems(Menu.SHORTCUT_BAR));
+        Assert.assertEquals(Arrays.asList(R.id.shortcut_watts, R.id.shortcut_ssh, R.id.shortcut_chatgpt,
+            R.id.shortcut_sessions, R.id.shortcut_more), getVisibleIds(items));
+
+        settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.WATTS, false);
+        settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SSH, false);
+        settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SESSIONS, false);
+        ShortcutBarController.updateShortcuts(items, settings.getItems(Menu.SHORTCUT_BAR));
+        Assert.assertEquals(Arrays.asList(R.id.shortcut_chatgpt, R.id.shortcut_more), getVisibleIds(items));
+
+        settings.restoreDefaults();
+        ShortcutBarController.updateShortcuts(items, settings.getItems(Menu.SHORTCUT_BAR));
+        Assert.assertEquals(Arrays.asList(R.id.shortcut_watts, R.id.shortcut_shell, R.id.shortcut_ssh,
+            R.id.shortcut_sessions, R.id.shortcut_more), getVisibleIds(items));
+    }
+
+    @Test
+    public void testMoreMenu() {
+        for (OmaTermTheme theme : OmaTermTheme.values()) {
+            Context context = ThemeManager.createThemedContext(RuntimeEnvironment.getApplication(), theme);
+            PopupMenu popup = new PopupMenu(context, new View(context));
+            ShortcutBarController.addMenuItems(popup.getMenu(),
+                new NavigationSettings(context).getVisibleActions(Menu.MORE));
+
+            List<String> titles = new ArrayList<>();
+            for (int i = 0; i < popup.getMenu().size(); i++) {
+                MenuItem item = popup.getMenu().getItem(i);
+                titles.add(String.valueOf(item.getTitle()));
+                Assert.assertNotNull(theme + " " + item.getTitle(), item.getIcon());
+                Assert.assertEquals(dpToPx(context, 22), item.getIcon().getIntrinsicWidth());
+            }
+            Assert.assertEquals(Arrays.asList("Set session name", "Recovery session", "Show extra keys", "Keyboard",
+                "Paste", "ChatGPT", "Settings"), titles);
+        }
     }
 
     @Test

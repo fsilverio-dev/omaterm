@@ -130,10 +130,12 @@ open. See the [validation record](#validation-record) for the results and the ch
 
 ### v0.5.0 supporting requirements
 
-**Status:** Planned, not implemented. These support OMA-011A, which remains the major implementation of v0.5.0, and have no
+**Status:** Stage B, the navigation, is implemented, not validated. Stage C, the terminal requirements, is planned, except for
+the menu changes marked below. These support OMA-011A, which remains the major implementation of v0.5.0, and have no
 milestone identifier of their own. Deliver them as separate, narrowly scoped pull requests.
 
-**Navigation:**
+**Navigation (Stage B, implemented):** see [docs/shortcut-bar.md](docs/shortcut-bar.md#navigation-settings) for the behaviour
+and [validation status](docs/shortcut-bar.md#validation-status-of-the-navigation-settings).
 
 - Add **Settings → Navigation** to configure the bottom shortcut bar and the **More** menu.
 - Bottom shortcut bar: reorder, show and hide shortcuts. **More** is always visible and locked at the right.
@@ -144,7 +146,7 @@ milestone identifier of their own. Deliver them as separate, narrowly scoped pul
 - **Restore default configuration** resets the order and visibility of both.
 - Essential actions that are hidden remain accessible, at least through **Settings → Navigation**.
 
-Default order of the **More** menu:
+Default order of the **More** menu. Copy transcript and Clear are not shown until Stage C adds them at these positions:
 
 1. Set session name
 2. Recovery session, without the "(failsafe)" label. The behaviour does not change
@@ -153,10 +155,10 @@ Default order of the **More** menu:
 5. Copy transcript
 6. Paste
 7. Clear
-8. ChatGPT, once OMA-011A provides it
+8. ChatGPT
 9. Settings, locked
 
-**Terminal:**
+**Terminal (Stage C, planned):**
 
 - **Copy transcript** copies directly to the clipboard, including the available scrollback. Handle transcripts that exceed the
   clipboard limit of Android without a crash or silent truncation.
@@ -164,8 +166,9 @@ Default order of the **More** menu:
   also clears the scrollback, and how it behaves in full-screen programs.
 - HTTP and HTTPS links in the terminal are clickable and open in the default browser of the device. Build on the existing
   `terminal-onclick-url-open` support, and do not break text selection, the keyboard or mouse input of terminal programs.
-- Remove the redundant **Terminal menu** entry from **More**, and the legacy **Style** entry from the terminal menu.
-- Preserve the useful upstream terminal actions, like selecting a URL, sharing the transcript or selected text, autofill, reset,
+- Implemented in Stage B: remove the redundant **Terminal menu** entry from **More**, and the legacy **Style** entry from the
+  terminal menu.
+- Implemented in Stage B: preserve the useful upstream terminal actions, like selecting a URL, sharing the transcript or selected text, autofill, reset,
   ending the process and keeping the screen on. Each must remain reachable without **More → Terminal menu**.
 - Preserve the confirmations of destructive actions.
 
@@ -354,6 +357,8 @@ Update management:
 | Regression tests, lint and builds with the ChatGPT companion | OMA-011A | **Pending** |
 | Opening a private conversation and returning to the same terminal session, on a device | OMA-011A | **Pending** |
 | Memory of the Custom Tab compared with the native ChatGPT app, on the Galaxy M51 | OMA-011A | **Pending**: no benefit is claimed |
+| Navigation settings, automated: compilation, unit tests, lint and builds | v0.5.0 Stage B | **Pending**: tests written, not run |
+| Navigation settings, on a device: [remaining checks](docs/shortcut-bar.md#validation-status-of-the-navigation-settings) | v0.5.0 Stage B | **Pending** |
 | Startup, memory and APK size | OMA-002 | Recorded, not conclusive: see [docs/benchmark-v0.1.0.md](docs/benchmark-v0.1.0.md) |
 
 It is not known whether the software keyboard behaviour is caused by OmaTerm or by the emulator. On a physical device,
@@ -392,7 +397,8 @@ APKs publicly. See [docs/versioning.md](docs/versioning.md#release-strategy).
 ## Immediate next action
 
 Validate **OMA-011A** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)), the ChatGPT Custom Tab experiment, for v0.5.0, starting with
-the [dependency and builds](docs/chatgpt.md#validation-status). Then implement the
+the [dependency and builds](docs/chatgpt.md#validation-status), and the
+[navigation settings](docs/shortcut-bar.md#validation-status-of-the-navigation-settings). Then implement the remaining
 [supporting requirements](#v050-supporting-requirements). The owner then prepares v0.5.0 as a
 [private release](docs/releasing.md#private-distribution) and [tests the in-app upgrade](docs/releasing.md#testing-the-updater) from
 v0.4.0. Follow with the remaining [implementation order](#implementation-order); voice and hands-free interaction is last.

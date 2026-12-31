@@ -1,7 +1,8 @@
 # ChatGPT companion
 
 **More → ChatGPT** opens a private ChatGPT conversation over the terminal, in a Custom Tab of your browser. Close the tab,
-or go back, to return to the terminal session that you left. OmaTerm is not affiliated with OpenAI.
+or go back, to return to the terminal session that you left. It can also be a shortcut in the bar, see
+[navigation settings](shortcut-bar.md#navigation-settings). OmaTerm is not affiliated with OpenAI.
 
 ## Projects and conversations
 

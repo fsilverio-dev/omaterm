@@ -144,8 +144,7 @@
         any keys that you add to it later will be used.</string>
     <string name="action_use_default_extra_keys">Use default keys</string>
     <string name="action_paste">Paste</string>
-    <string name="action_new_failsafe_session">Recovery session (failsafe)</string>
-    <string name="action_terminal_menu">Terminal menu…</string>
+    <string name="action_new_failsafe_session">Recovery session</string>
 
 
 
@@ -166,13 +165,12 @@
     <string name="action_autofill_username">Autofill username</string>
     <string name="action_autofill_password">Autofill password</string>
 
-    <string name="action_reset_terminal">Reset</string>
+    <string name="action_reset_terminal">Reset terminal</string>
     <string name="msg_terminal_reset">Terminal reset</string>
 
     <string name="action_kill_process">Kill process (%d)</string>
     <string name="title_confirm_kill_process">Really kill this session?</string>
 
-    <string name="action_style_terminal">Style</string>
     <string name="action_toggle_keep_screen_on">Keep screen on</string>
     <string name="action_open_help">Help</string>
     <string name="action_open_settings">Settings</string>
@@ -180,9 +178,6 @@
     <string name="action_report_issue">Report Issue</string>
     <string name="msg_generating_report">Generating Report</string>
     <string name="msg_add_termux_debug_info">Add termux debug info to report?</string>
-
-    <string name="error_styling_not_installed">The &TERMUX_STYLING_APP_NAME; Plugin App is not installed.</string>
-    <string name="action_styling_install">Install</string>
 
 
 
@@ -316,6 +311,26 @@
         <string name="theme_user_colors_title">Custom terminal colours</string>
         <string name="theme_user_colors_summary">~/.termux/colors.properties exists. Its colours take precedence over
             those of the theme, and are not shown in the previews.</string>
+
+
+
+    <!-- Navigation Preferences -->
+    <string name="navigation_preferences_title">Navigation</string>
+    <string name="navigation_preferences_summary">Shortcut bar and More menu</string>
+
+        <string name="navigation_shortcut_bar_header">Shortcut bar</string>
+        <string name="navigation_more_menu_header">More menu</string>
+        <string name="navigation_move_up">Move %1$s up</string>
+        <string name="navigation_move_down">Move %1$s down</string>
+        <string name="navigation_locked_more_summary">Always shown on the right</string>
+        <string name="navigation_locked_settings_summary">Always shown at the end</string>
+        <string name="navigation_bar_full_summary">Hide another shortcut to show it</string>
+        <string name="navigation_last_shortcut_summary">At least one shortcut is shown</string>
+        <string name="navigation_required_summary">Shown, since it is not in the shortcut bar</string>
+        <string name="navigation_autofill_summary">Only shown if autofill is enabled in Android</string>
+        <string name="navigation_kill_process">Kill process</string>
+        <string name="navigation_reset_title">Restore defaults</string>
+        <string name="navigation_reset_summary">Order and visibility of both menus</string>
 
 
 

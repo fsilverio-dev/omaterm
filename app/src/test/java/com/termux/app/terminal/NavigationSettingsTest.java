@@ -1,0 +1,239 @@
+package com.termux.app.terminal;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.termux.app.terminal.NavigationSettings.Item;
+import com.termux.app.terminal.NavigationSettings.Menu;
+
+import org.junit.Assert;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Checks the defaults, changes, persistence and recovery of the navigation configuration. */
+@RunWith(RobolectricTestRunner.class)
+public class NavigationSettingsTest {
+
+    private static final List<NavigationAction> DEFAULT_BAR = Arrays.asList(NavigationAction.WATTS,
+        NavigationAction.SHELL, NavigationAction.SSH, NavigationAction.SESSIONS);
+    private static final List<NavigationAction> DEFAULT_MORE = Arrays.asList(NavigationAction.RENAME_SESSION,
+        NavigationAction.RECOVERY_SESSION, NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD,
+        NavigationAction.PASTE, NavigationAction.CHATGPT, NavigationAction.SETTINGS);
+
+    private final Context mContext = RuntimeEnvironment.getApplication();
+    private final NavigationSettings mSettings = new NavigationSettings(mContext);
+
+    private SharedPreferences getPreferences() {
+        return mContext.getSharedPreferences(NavigationSettings.PREFERENCES_NAME, Context.MODE_PRIVATE);
+    }
+
+    private void store(Menu menu, String value) {
+        getPreferences().edit().putString(menu.getKey(), value).commit();
+    }
+
+    private List<NavigationAction> getBar() {
+        return mSettings.getVisibleActions(Menu.SHORTCUT_BAR);
+    }
+
+    private List<NavigationAction> getMore() {
+        return mSettings.getVisibleActions(Menu.MORE);
+    }
+
+    private void assertDefaults(String message) {
+        Assert.assertEquals(message, DEFAULT_BAR, getBar());
+        Assert.assertEquals(message, DEFAULT_MORE, getMore());
+        Assert.assertTrue(message, mSettings.isDefault());
+    }
+
+    @Test
+    public void testIdsAreUnique() {
+        Set<String> ids = new HashSet<>();
+        for (NavigationAction action : NavigationAction.values()) {
+            Assert.assertTrue(action.getId(), ids.add(action.getId()));
+            Assert.assertTrue(action.getId(), action.getId().matches("[a-z_]+"));
+            Assert.assertSame(action, NavigationAction.of(action.getId()));
+        }
+        Assert.assertNull(NavigationAction.of(null));
+        Assert.assertNull(NavigationAction.of("removed_action"));
+    }
+
+    @Test
+    public void testDefaults() {
+        assertDefaults("fresh");
+        Assert.assertTrue(getPreferences().getAll().isEmpty());
+    }
+
+    @Test
+    public void testEveryActionIsConfigurableOrLocked() {
+        EnumSet<NavigationAction> actions = EnumSet.of(NavigationAction.SETTINGS);
+        for (Item item : mSettings.getItems(Menu.MORE)) actions.add(item.action);
+        Assert.assertEquals(EnumSet.allOf(NavigationAction.class), actions);
+    }
+
+    @Test
+    public void testReorderAndPersist() {
+        Assert.assertTrue(mSettings.move(Menu.SHORTCUT_BAR, NavigationAction.SSH, true));
+        Assert.assertTrue(mSettings.move(Menu.MORE, NavigationAction.RENAME_SESSION, false));
+        Assert.assertFalse(mSettings.isDefault());
+
+        // Another instance, like after a restart.
+        NavigationSettings settings = new NavigationSettings(mContext);
+        Assert.assertEquals(Arrays.asList(NavigationAction.WATTS, NavigationAction.SSH, NavigationAction.SHELL,
+            NavigationAction.SESSIONS), settings.getVisibleActions(Menu.SHORTCUT_BAR));
+        Assert.assertEquals(Arrays.asList(NavigationAction.RECOVERY_SESSION, NavigationAction.RENAME_SESSION),
+            settings.getVisibleActions(Menu.MORE).subList(0, 2));
+    }
+
+    @Test
+    public void testMoveStopsAtTheEnds() {
+        Assert.assertFalse(mSettings.move(Menu.SHORTCUT_BAR, NavigationAction.WATTS, true));
+        Assert.assertFalse(mSettings.move(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
+        assertDefaults("not moved");
+    }
+
+    @Test
+    public void testMenusAreIndependent() {
+        Assert.assertTrue(mSettings.setVisible(Menu.MORE, NavigationAction.PASTE, false));
+        Assert.assertEquals(DEFAULT_BAR, getBar());
+        Assert.assertFalse(getPreferences().contains(Menu.SHORTCUT_BAR.getKey()));
+
+        String more = getPreferences().getString(Menu.MORE.getKey(), null);
+        Assert.assertNotNull(more);
+        Assert.assertTrue(mSettings.move(Menu.SHORTCUT_BAR, NavigationAction.WATTS, false));
+        Assert.assertEquals(more, getPreferences().getString(Menu.MORE.getKey(), null));
+    }
+
+    @Test
+    public void testSettingsIsLocked() {
+        Assert.assertFalse(mSettings.canToggle(Menu.MORE, NavigationAction.SETTINGS));
+        Assert.assertFalse(mSettings.setVisible(Menu.MORE, NavigationAction.SETTINGS, false));
+        Assert.assertFalse(mSettings.move(Menu.MORE, NavigationAction.SETTINGS, true));
+
+        // Not even by a stored configuration.
+        store(Menu.MORE, "settings:0,paste:1");
+        List<NavigationAction> more = getMore();
+        Assert.assertEquals(more.size() - 1, more.indexOf(NavigationAction.SETTINGS));
+
+        // Also if everything else is hidden.
+        for (Item item : mSettings.getItems(Menu.MORE)) mSettings.setVisible(Menu.MORE, item.action, false);
+        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.SETTINGS), getMore());
+    }
+
+    @Test
+    public void testBarHasOneToFourShortcuts() {
+        Assert.assertFalse("Full", mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SHELL, false));
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
+        Assert.assertEquals(Arrays.asList(NavigationAction.WATTS, NavigationAction.SSH, NavigationAction.SESSIONS,
+            NavigationAction.CHATGPT), getBar());
+
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.WATTS, false));
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SSH, false));
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SESSIONS, false));
+        Assert.assertFalse("Last one", mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
+    }
+
+    @Test
+    public void testHiddenShortcutsStayInMore() {
+        // Also not in the bar by default, so it cannot be hidden from the More menu.
+        Assert.assertFalse(mSettings.setVisible(Menu.MORE, NavigationAction.CHATGPT, false));
+
+        for (NavigationAction shortcut : DEFAULT_BAR) {
+            Assert.assertFalse(getMore().contains(shortcut));
+            Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, shortcut, false));
+            Assert.assertTrue(shortcut.getId(), getMore().contains(shortcut));
+            Assert.assertFalse(mSettings.canToggle(Menu.MORE, shortcut));
+
+            // It must not stay in the More menu after it is back in the bar.
+            Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, shortcut, true));
+            Assert.assertFalse(shortcut.getId(), getMore().contains(shortcut));
+        }
+        assertDefaults("all shown again");
+    }
+
+    @Test
+    public void testInvalidConfigurationsAreRecovered() {
+        for (String value : new String[]{"", ",", ":", "garbage", "watts", "removed_action:1", "watts:2,paste:yes",
+            ":1,:0", "\n"}) {
+            store(Menu.SHORTCUT_BAR, value);
+            store(Menu.MORE, value);
+            assertDefaults(value);
+        }
+
+        store(Menu.SHORTCUT_BAR, "watts:0,shell:0,ssh:0,sessions:0,chatgpt:0");
+        Assert.assertEquals("Nothing visible", DEFAULT_BAR, getBar());
+
+        store(Menu.SHORTCUT_BAR, "chatgpt:1,sessions:1,ssh:1,shell:1,watts:1");
+        Assert.assertEquals("Too many", Arrays.asList(NavigationAction.CHATGPT, NavigationAction.SESSIONS,
+            NavigationAction.SSH, NavigationAction.SHELL), getBar());
+    }
+
+    @Test
+    public void testPreferenceWithWrongTypeIsIgnored() {
+        getPreferences().edit().putInt(Menu.SHORTCUT_BAR.getKey(), 1).putBoolean(Menu.MORE.getKey(), true).commit();
+        assertDefaults("wrong type");
+
+        Assert.assertTrue(mSettings.move(Menu.SHORTCUT_BAR, NavigationAction.WATTS, false));
+        Assert.assertEquals(NavigationAction.SHELL, getBar().get(0));
+    }
+
+    @Test
+    public void testValidPartsOfInvalidConfigurationAreKept() {
+        store(Menu.SHORTCUT_BAR, "ssh:1,removed_action:1,watts:1,ssh:0,paste:1,sessions:0,shell:1,chatgpt:0");
+        Assert.assertEquals(Arrays.asList(NavigationAction.SSH, NavigationAction.WATTS, NavigationAction.SHELL), getBar());
+    }
+
+    /** Like Copy transcript and Clear, which a later version adds before and after Paste. */
+    @Test
+    public void testMissingActionsGetTheirDefaultPosition() {
+        List<String> entries = new ArrayList<>();
+        for (Item item : mSettings.getItems(Menu.MORE))
+            if (item.action != NavigationAction.PASTE)
+                entries.add(item.action.getId() + (item.isVisible ? ":1" : ":0"));
+        // Swap the first two, so that it is not the default.
+        entries.add(0, entries.remove(1));
+        store(Menu.MORE, String.join(",", entries));
+
+        List<NavigationAction> more = getMore();
+        Assert.assertEquals(NavigationAction.RECOVERY_SESSION, more.get(0));
+        Assert.assertEquals(more.indexOf(NavigationAction.KEYBOARD) + 1, more.indexOf(NavigationAction.PASTE));
+    }
+
+    @Test
+    public void testRestoreDefaults() {
+        mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SHELL, false);
+        mSettings.move(Menu.MORE, NavigationAction.PASTE, true);
+        mSettings.setVisible(Menu.MORE, NavigationAction.HELP, true);
+        Assert.assertFalse(mSettings.isDefault());
+
+        mSettings.restoreDefaults();
+        assertDefaults("restored");
+        Assert.assertTrue(getPreferences().getAll().isEmpty());
+    }
+
+    @Test
+    public void testLauncherSettingsAreNotChanged() {
+        LauncherSettings launcher = new LauncherSettings(mContext);
+        SshDestination host = SshDestination.parse("me@laptop");
+        Assert.assertNotNull(host);
+        launcher.addSavedHost(host);
+        launcher.setDefaultSshHost(host);
+        launcher.setLaunchMode(LauncherSettings.LaunchMode.CLOUD);
+
+        mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SSH, false);
+        mSettings.restoreDefaults();
+
+        Assert.assertEquals(host.toString(), String.valueOf(launcher.getDefaultSshHost()));
+        Assert.assertEquals(LauncherSettings.LaunchMode.CLOUD, launcher.getLaunchMode());
+    }
+
+}

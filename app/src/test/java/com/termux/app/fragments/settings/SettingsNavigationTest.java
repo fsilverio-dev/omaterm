@@ -85,7 +85,8 @@ public class SettingsNavigationTest {
             Assert.assertTrue("Does nothing: " + preference.getKey(),
                 preference.getFragment() != null || "about".equals(preference.getKey()));
         }
-        Assert.assertEquals(Arrays.asList("termux", "themes", "watts", "ssh", "chatgpt", "updates", "about"), keys);
+        Assert.assertEquals(Arrays.asList("termux", "themes", "navigation", "watts", "ssh", "chatgpt", "updates",
+            "about"), keys);
     }
 
     @Test
@@ -140,7 +141,7 @@ public class SettingsNavigationTest {
         assertIcons("root", root);
         for (Preference preference : root) Assert.assertNotNull(preference.getKey(), preference.getIcon());
 
-        for (String key : new String[]{"termux", "themes", "watts", "ssh", "chatgpt", "updates"}) {
+        for (String key : new String[]{"termux", "themes", "navigation", "watts", "ssh", "chatgpt", "updates"}) {
             Preference preference = getPage(activity).findPreference(key);
             Assert.assertNotNull(key, preference);
             click(activity, preference);
@@ -175,7 +176,7 @@ public class SettingsNavigationTest {
     public void testIconColorsAreSemantic() throws Exception {
         // Gradle runs unit tests in the module directory.
         File[] files = new File("src/main/res/drawable").listFiles((dir, name) ->
-            name.startsWith("ic_pref_") || name.startsWith("ic_shortcut_") || name.startsWith("ic_watts_"));
+            name.startsWith("ic_pref_") || name.startsWith("ic_action_") || name.startsWith("ic_shortcut_") || name.startsWith("ic_watts_"));
         Assert.assertNotNull(files);
         Assert.assertTrue(files.length > 0);
 
