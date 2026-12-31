@@ -29,6 +29,13 @@
         app:fragment="com.termux.app.fragments.settings.SshPreferencesFragment"/>
 
     <Preference
+        app:key="chatgpt"
+        app:icon="@drawable/ic_shortcut_chatgpt"
+        app:title="@string/chatgpt"
+        app:summary="@string/chatgpt_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.ChatGptPreferencesFragment"/>
+
+    <Preference
         app:key="termux_api"
         app:icon="@drawable/ic_pref_plugin"
         app:title="@string/termux_api_preferences_title"

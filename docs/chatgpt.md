@@ -1,0 +1,90 @@
+# ChatGPT companion
+
+**More → ChatGPT** opens a private ChatGPT conversation over the terminal, in a Custom Tab of your browser. Close the tab,
+or go back, to return to the terminal session that you left. OmaTerm is not affiliated with OpenAI.
+
+## Projects and conversations
+
+Add them in **Settings → ChatGPT**, or with **Manage** in the picker. Nothing is found or added automatically.
+
+| Field | Meaning |
+| --- | --- |
+| Project name | Any text. It can be changed, and does not need to be unique |
+| Location | Optional: a folder on this device, or a remote label such as `host:path`. **Only shown as text**: OmaTerm does not open, check or connect to it |
+| Project link | Optional: the private page of a ChatGPT project |
+| Conversations | A name and a private link for each |
+
+The picker lists the last opened conversation first, as **Continue**. Each project also marks the one that was last opened.
+Opening a project page does not change this. If a remembered conversation is removed, nothing takes its place.
+
+**Edit project** and each conversation have a **Remove** button, and **Remove all projects** resets everything. This only
+removes the links in OmaTerm, and nothing in ChatGPT or the browser.
+
+### Accepted links
+
+Copy the link from the address bar of your browser:
+
+- `https://chatgpt.com/c/<id>`
+- `https://chatgpt.com/g/g-p-<id>/c/<id>`, for a conversation of a project, or of a GPT with `g-<id>`
+- `https://chatgpt.com/g/g-p-<id>/project`, only for the project link
+
+Only HTTPS and exactly `chatgpt.com` are accepted, without a user name or port. Public `/share/` links and all other pages
+are rejected. The query and fragment are removed, since a query can contain a prompt. Links are checked when they are saved
+and again when they are opened. This does not limit where the browser goes afterwards, like for signing in.
+
+## Browser
+
+The default browser is used if it supports Custom Tabs, or else another installed one that does. If there is none, or it
+cannot be started, OmaTerm offers to open an ordinary browser window, and does so only if you confirm.
+
+The browser owns the sign-in, cookies, cache and page. OmaTerm sets the colours of the toolbar and navigation bar to those of
+the selected theme, as far as the browser supports it. It does not read or change the page, connect to the browser service,
+or load anything before you open a link. There are no new permissions.
+
+## Storage and privacy
+
+The names and links are in the private `omaterm_chatgpt` preferences of the app. They are not encrypted separately, not
+logged, and not included in Android backups. No conversation content, passwords or tokens are stored.
+
+## Limitations
+
+- If the default browser does not support Custom Tabs, another browser is used, in which you may not be signed in.
+- ChatGPT can change the format of its links, and OmaTerm would then have to be updated. Links with percent-encoded
+  characters are not accepted.
+- Only one tab is opened at a time from OmaTerm. This does not cover tabs that the browser already has.
+- Starting OmaTerm from the launcher while a tab is open can close the tab, since Android returns to the terminal. The
+  conversation is still in ChatGPT.
+- Android can end background apps if memory is low. The tab does not protect the terminal from this.
+- Offline and sign-in errors are shown by the browser.
+- The page does not follow the theme.
+
+## Implementation
+
+- **`ChatGptBookmarks`** stores the projects, with stable IDs, and **`ChatGptUrl`** validates links.
+- **`ChatGptLauncher`** finds the browser and creates the intents. **`LaunchGuard`** ignores further launches until the user
+  returns, or for 5 seconds if the browser does not cover the terminal.
+- The tab is started from the terminal activity, in the same task. Sessions belong to `TermuxService` and are not touched.
+- The dialogs are fragments, so they and their input are kept when an activity is recreated.
+
+### Dependency
+
+`androidx.browser:browser:1.9.0`, for the Custom Tabs intent and for finding a browser. 1.10.0 requires `minSdk` 23, and
+OmaTerm keeps `minSdk` 21 and `targetSdk` 28. **1.9.0 has not been resolved or built with OmaTerm yet**, see below.
+
+A `<queries>` element is not needed for `targetSdk` 28. It must be added for `targetSdk` 30 or newer, or else browsers are
+not found.
+
+## Validation status
+
+**Pending**, no results recorded:
+
+- Resolution and compatibility of the dependency: `minSdk` and `compileSdk` of the AAR, transitive versions, duplicate
+  classes, the merged manifest and the APK size.
+- Unit tests, lint, and debug and release builds.
+- Opening, using and closing a private conversation on a device, with a running shell, SSH and WATTS session, and with
+  unsent input.
+- Rotation and theme changes, with the picker, a dialog or a tab open.
+- Without a browser, and with one that does not support Custom Tabs.
+- TalkBack, keyboard navigation, narrow and wide screens, and all four themes.
+- **Memory on the Galaxy M51**, compared with the native ChatGPT app. **No performance or memory benefit is claimed.** See
+  the [evaluation plan](oma-011a-upstream-review.md#implementation-boundary-and-acceptance).

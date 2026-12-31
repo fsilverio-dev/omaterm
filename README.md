@@ -27,7 +27,7 @@ The detailed [implementation order](ROADMAP.md#implementation-order), verificati
 | OMA-002 | Everforest visual foundation | Completed: [#4](https://github.com/fsilverio-dev/omaterm/pull/4) merged, four CI checks passed, [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) published as source only |
 | OMA-003 | WATTS Cloud/Local session launcher, WATTS and SSH settings | Completed for v0.2.0: [#5](https://github.com/fsilverio-dev/omaterm/issues/5), [#6](https://github.com/fsilverio-dev/omaterm/pull/6) merged |
 | OMA-008 | Native theme engine with four themes (OMA-008A) | Completed: [#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged, GitHub CI passed, v0.3.0 tagged |
-| OMA-011 | Project-scoped ChatGPT Custom Tab experiment | **Next implementation, for v0.5.0:** [#8](https://github.com/fsilverio-dev/omaterm/issues/8), with [navigation and terminal usability](ROADMAP.md#v050-supporting-requirements); physical-device memory comparison required |
+| OMA-011 | Project-scoped ChatGPT Custom Tab experiment | **Implemented for v0.5.0, not validated:** [#8](https://github.com/fsilverio-dev/omaterm/issues/8), to be released with [navigation and terminal usability](ROADMAP.md#v050-supporting-requirements); physical-device memory comparison required |
 | OMA-010A | Signed APK (OMA-010A1), native updater (OMA-010A2) and private distribution (OMA-010A3) | Implemented for v0.4.0, and installed on a physical device. The in-app upgrade from v0.4.0 to v0.5.0 is pending |
 | OMA-004 | Android-compatible shared WATTS CLI | Planned |
 | OMA-005 | On-demand local llama.cpp integration | Planned |
@@ -49,7 +49,7 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 **Implemented, upgrade validation pending:** OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, for v0.4.0. See [docs/releasing.md](docs/releasing.md).
 
-**Next implementation, for v0.5.0:** OMA-011A, project-scoped ChatGPT Custom Tab, with [configurable navigation and terminal usability improvements](ROADMAP.md#v050-supporting-requirements). The release also validates the first in-app upgrade. The WATTS CLI milestones and the optional mobile IDE profile follow; voice and hands-free interaction is last.
+**Implemented for v0.5.0, validation pending:** OMA-011A, project-scoped ChatGPT Custom Tab. **Still planned for v0.5.0:** [configurable navigation and terminal usability improvements](ROADMAP.md#v050-supporting-requirements). The release also validates the first in-app upgrade. The WATTS CLI milestones and the optional mobile IDE profile follow; voice and hands-free interaction is last.
 
 ## Updates
 
@@ -64,6 +64,10 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 The bar below the terminal puts **WATTS** first, followed by **Shell**, **SSH**, **Sessions** and **More**.
 
 **WATTS** offers WATTS Cloud, which runs the WATTS CLI of a remote host over SSH, and WATTS Local, which runs one installed on the device. The choice can be remembered, and so can the host of **SSH**, separately from that of WATTS Cloud. Long press either shortcut to choose again. Hosts and executables are configured in **Settings → WATTS** and **Settings → SSH**. The WATTS CLI is not bundled or installed by OmaTerm, and passwords and keys are not stored. See [docs/shortcut-bar.md](docs/shortcut-bar.md) for the configuration, SSH hosts and extra keys.
+
+## ChatGPT companion
+
+**More → ChatGPT** opens a private ChatGPT conversation in a Custom Tab of your browser, and closing it returns to the terminal session. Projects and links are entered in **Settings → ChatGPT** and stored only on the device. The browser handles the sign-in, and there is no API key or embedded client. This is implemented for v0.5.0, and its build and device validation are pending. See [docs/chatgpt.md](docs/chatgpt.md) for the accepted links and limitations.
 
 ## Architecture and upstream compatibility
 

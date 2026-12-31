@@ -3,7 +3,7 @@
 **Project:** [fsilverio-dev/omaterm](https://github.com/fsilverio-dev/omaterm)  
 **Source:** [termux/termux-app](https://github.com/termux/termux-app)  
 **Initial baseline:** `e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d`  
-**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. [OMA-008A](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, its GitHub CI passed, and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0) is tagged as a source-only development pre-release. OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, are implemented for v0.4.0, whose signed APK is installed on a physical device. The first in-app upgrade is pending. Distribution is private, and public APK distribution is deferred. **OMA-011A (ChatGPT Custom Tab) is the next implementation priority, for v0.5.0.**
+**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. [OMA-008A](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, its GitHub CI passed, and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0) is tagged as a source-only development pre-release. OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, are implemented for v0.4.0, whose signed APK is installed on a physical device. The first in-app upgrade is pending. Distribution is private, and public APK distribution is deferred. **OMA-011A (ChatGPT Custom Tab) is implemented for v0.5.0, and its validation is pending.**
 
 ## Objective
 
@@ -24,7 +24,7 @@ Build the Android operating interface for W.A.T.T.S. using upstream Termux. WATT
 
 Milestone identifiers remain stable for existing issues, pull requests and references; they are not the implementation order. The current priority is:
 
-1. **OMA-011A — ChatGPT Custom Tab** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)): next major implementation, for v0.5.0; validate the lightweight browser-owned companion. The same release includes the [supporting navigation, terminal and update requirements](#v050-supporting-requirements).
+1. **OMA-011A — ChatGPT Custom Tab** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)): implemented for v0.5.0; validate the browser-owned companion. The same release includes the [supporting navigation, terminal and update requirements](#v050-supporting-requirements).
 2. OMA-010A — Signed APK and native update management are implemented for v0.4.0. Validate the first in-app upgrade from v0.4.0 to v0.5.0; the remaining release and physical-device acceptance gates remain in force.
 3. OMA-004 — Android-compatible shared WATTS CLI.
 4. OMA-005 — Optional local llama.cpp backend integration.
@@ -113,7 +113,7 @@ open. See the [validation record](#validation-record) for the results and the ch
 
 ### OMA-011 — Project-scoped ChatGPT companion
 
-**Status:** Approved next implementation priority; [OMA-011A, issue #8](https://github.com/fsilverio-dev/omaterm/issues/8). The Custom Tab remains an optional, independent experiment; the existing release/update, WATTS CLI and editor acceptance requirements are unchanged.
+**Status:** OMA-011A is implemented for v0.5.0, not accepted: the dependency resolution, build, tests and device checks are pending, see [docs/chatgpt.md](docs/chatgpt.md#validation-status). [OMA-011A, issue #8](https://github.com/fsilverio-dev/omaterm/issues/8). The Custom Tab remains an optional, independent experiment; the existing release/update, WATTS CLI and editor acceptance requirements are unchanged.
 
 **OMA-011A — Single-conversation Custom Tab:**
 
@@ -350,6 +350,10 @@ Update management:
 | Private distribution: check, download and verification from the private server on a device | OMA-010A3 | **Pending** |
 | Update from one signed release to the next with the native updater, keeping `$HOME`, `$PREFIX` and settings | OMA-010A2 | **Pending, untested**: validate when upgrading from v0.4.0 to v0.5.0, see the [steps](docs/releasing.md#testing-the-updater) and the [settings to check](#v050-supporting-requirements) |
 | Final distribution approval | OMA-010A1 | **Deferred, APK gate**: no public distribution for now |
+| AndroidX Browser 1.9.0: resolution, SDK requirements, merged manifest and APK size | OMA-011A | **Pending** |
+| Regression tests, lint and builds with the ChatGPT companion | OMA-011A | **Pending** |
+| Opening a private conversation and returning to the same terminal session, on a device | OMA-011A | **Pending** |
+| Memory of the Custom Tab compared with the native ChatGPT app, on the Galaxy M51 | OMA-011A | **Pending**: no benefit is claimed |
 | Startup, memory and APK size | OMA-002 | Recorded, not conclusive: see [docs/benchmark-v0.1.0.md](docs/benchmark-v0.1.0.md) |
 
 It is not known whether the software keyboard behaviour is caused by OmaTerm or by the emulator. On a physical device,
@@ -387,10 +391,8 @@ APKs publicly. See [docs/versioning.md](docs/versioning.md#release-strategy).
 
 ## Immediate next action
 
-Finish the review of **OMA-010A1**, **OMA-010A2** and **OMA-010A3** for v0.4.0, and get their GitHub CI checks to pass.
-
-Then begin **OMA-011A** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)), the ChatGPT Custom Tab experiment, for v0.5.0, using the
-[upstream source review](docs/oma-011a-upstream-review.md), together with the
+Validate **OMA-011A** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)), the ChatGPT Custom Tab experiment, for v0.5.0, starting with
+the [dependency and builds](docs/chatgpt.md#validation-status). Then implement the
 [supporting requirements](#v050-supporting-requirements). The owner then prepares v0.5.0 as a
 [private release](docs/releasing.md#private-distribution) and [tests the in-app upgrade](docs/releasing.md#testing-the-updater) from
 v0.4.0. Follow with the remaining [implementation order](#implementation-order); voice and hands-free interaction is last.

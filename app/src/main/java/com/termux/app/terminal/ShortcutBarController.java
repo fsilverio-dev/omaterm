@@ -15,6 +15,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import com.termux.R;
 import com.termux.app.TermuxActivity;
 import com.termux.app.activities.SettingsActivity;
+import com.termux.app.chatgpt.ChatGptPickerDialogFragment;
 import com.termux.shared.activity.ActivityUtils;
 
 /**
@@ -98,6 +99,8 @@ public final class ShortcutBarController {
             mActivity.getTermuxTerminalSessionClient().addNewSession(true, null);
         } else if (id == R.id.shortcut_more_terminal_menu) {
             mActivity.getTerminalView().post(() -> mActivity.getTerminalView().showContextMenu());
+        } else if (id == R.id.shortcut_more_chatgpt) {
+            ChatGptPickerDialogFragment.show(mActivity);
         } else if (id == R.id.shortcut_more_settings) {
             ActivityUtils.startActivity(mActivity, new Intent(mActivity, SettingsActivity.class));
         } else {

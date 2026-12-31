@@ -10,6 +10,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.appcompat.widget.PopupMenu;
+
 import com.termux.R;
 import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
 
@@ -70,6 +72,22 @@ public class ShortcutBarTest {
             Assert.assertNotNull(item.getCompoundDrawables()[1]);
             Assert.assertTrue(item.isClickable());
         }
+    }
+
+    @Test
+    public void testMoreMenu() {
+        Context context = new ContextThemeWrapper(RuntimeEnvironment.getApplication(),
+            R.style.Theme_TermuxActivity_DayNight_NoActionBar);
+        PopupMenu menu = new PopupMenu(context, new View(context));
+        menu.inflate(R.menu.menu_shortcut_bar_more);
+
+        int[] ids = {
+            R.id.shortcut_more_keyboard, R.id.shortcut_more_extra_keys, R.id.shortcut_more_paste,
+            R.id.shortcut_more_rename_session, R.id.shortcut_more_failsafe_session, R.id.shortcut_more_terminal_menu,
+            R.id.shortcut_more_chatgpt, R.id.shortcut_more_settings
+        };
+        Assert.assertEquals(ids.length, menu.getMenu().size());
+        for (int i = 0; i < ids.length; i++) Assert.assertEquals(ids[i], menu.getMenu().getItem(i).getItemId());
     }
 
     @Test

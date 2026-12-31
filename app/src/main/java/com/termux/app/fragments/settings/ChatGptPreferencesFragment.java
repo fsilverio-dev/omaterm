@@ -1,0 +1,115 @@
+package com.termux.app.fragments.settings;
+
+import android.content.Context;
+import android.os.Bundle;
+
+import androidx.annotation.DrawableRes;
+import androidx.annotation.Keep;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.FragmentManager;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceGroup;
+import androidx.preference.PreferenceScreen;
+
+import com.termux.R;
+import com.termux.app.chatgpt.ChatGptBookmarks;
+import com.termux.app.chatgpt.ChatGptConversation;
+import com.termux.app.chatgpt.ChatGptProject;
+import com.termux.app.chatgpt.ChatGptProject.LocationType;
+
+import java.util.List;
+
+/** Manages the ChatGPT bookmarks. They are opened from the terminal, with More > ChatGPT. */
+@Keep
+public class ChatGptPreferencesFragment extends PreferenceFragmentCompat {
+
+    static final String KEY_ADD_PROJECT = "chatgpt_add_project";
+    static final String KEY_RESET = "chatgpt_reset";
+    /** Followed by the id of the project or conversation. */
+    static final String KEY_PROJECT_PREFIX = "chatgpt_project_";
+    static final String KEY_CONVERSATION_PREFIX = "chatgpt_conversation_";
+    static final String KEY_ADD_CONVERSATION_PREFIX = "chatgpt_add_conversation_";
+
+    private static final String RESULT_CHANGED = "chatgpt_changed";
+
+    /** Should be called by the dialogs. A recreated fragment also gets the result. */
+    static void notifyChanged(@NonNull FragmentManager fragmentManager) {
+        fragmentManager.setFragmentResult(RESULT_CHANGED, new Bundle());
+    }
+
+    @Override
+    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+        setPreferenceScreen(getPreferenceManager().createPreferenceScreen(getPreferenceManager().getContext()));
+        refresh();
+        getParentFragmentManager().setFragmentResultListener(RESULT_CHANGED, this, (key, result) -> refresh());
+    }
+
+    private void refresh() {
+        PreferenceScreen screen = getPreferenceScreen();
+        screen.removeAll();
+
+        List<ChatGptProject> projects = new ChatGptBookmarks(requireContext()).getProjects();
+        for (ChatGptProject project : projects) addProject(screen, project);
+
+        add(screen, KEY_ADD_PROJECT, R.drawable.ic_pref_add, getString(R.string.chatgpt_add_project),
+            getString(R.string.chatgpt_add_project_summary),
+            () -> ChatGptEditDialogFragment.showProject(getParentFragmentManager(), null));
+        add(screen, KEY_RESET, R.drawable.ic_pref_reset, getString(R.string.chatgpt_reset),
+            getString(R.string.chatgpt_reset_summary),
+            () -> ChatGptRemoveDialogFragment.show(getParentFragmentManager(), null, null))
+            .setEnabled(!projects.isEmpty());
+    }
+
+    private void addProject(@NonNull PreferenceScreen screen, @NonNull ChatGptProject project) {
+        PreferenceCategory category = new PreferenceCategory(screen.getContext());
+        category.setPersistent(false);
+        category.setIconSpaceReserved(true);
+        category.setTitle(project.name);
+        // Must be added first, since a group needs the preference manager.
+        screen.addPreference(category);
+
+        add(category, KEY_PROJECT_PREFIX + project.id, R.drawable.ic_pref_project,
+            getString(R.string.chatgpt_edit_project), getLocation(project),
+            () -> ChatGptEditDialogFragment.showProject(getParentFragmentManager(), project.id));
+
+        ChatGptConversation remembered = project.getRememberedConversation();
+        for (ChatGptConversation conversation : project.conversations) {
+            add(category, KEY_CONVERSATION_PREFIX + conversation.id, R.drawable.ic_shortcut_chatgpt, conversation.name,
+                conversation == remembered ? getString(R.string.chatgpt_last_opened) : null,
+                () -> ChatGptEditDialogFragment.showConversation(getParentFragmentManager(), project.id, conversation.id));
+        }
+
+        add(category, KEY_ADD_CONVERSATION_PREFIX + project.id, R.drawable.ic_pref_add,
+            getString(R.string.chatgpt_add_conversation), null,
+            () -> ChatGptEditDialogFragment.showConversation(getParentFragmentManager(), project.id, null));
+    }
+
+    @NonNull
+    private String getLocation(@NonNull ChatGptProject project) {
+        if (project.locationType == LocationType.NONE) return getString(R.string.chatgpt_location_none);
+        return getString(project.locationType == LocationType.LOCAL ? R.string.chatgpt_location_local_summary :
+            R.string.chatgpt_location_remote_summary, project.location);
+    }
+
+    @NonNull
+    private static Preference add(@NonNull PreferenceGroup group, @NonNull String key, @DrawableRes int icon,
+                                  @NonNull String title, @Nullable String summary, @NonNull Runnable action) {
+        Context context = group.getContext();
+        Preference preference = new Preference(context);
+        preference.setKey(key);
+        preference.setPersistent(false);
+        preference.setIcon(icon);
+        preference.setTitle(title);
+        preference.setSummary(summary);
+        preference.setOnPreferenceClickListener(p -> {
+            action.run();
+            return true;
+        });
+        group.addPreference(preference);
+        return preference;
+    }
+
+}

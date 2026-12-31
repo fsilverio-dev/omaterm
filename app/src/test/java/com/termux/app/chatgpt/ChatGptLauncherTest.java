@@ -1,0 +1,307 @@
+package com.termux.app.chatgpt;
+
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.browser.customtabs.CustomTabsIntent;
+import androidx.browser.customtabs.CustomTabsService;
+import androidx.fragment.app.DialogFragment;
+
+import com.termux.R;
+import com.termux.app.activities.SettingsActivity;
+import com.termux.app.chatgpt.ChatGptProject.LocationType;
+import com.termux.app.theme.OmaTermTheme;
+import com.termux.app.theme.ThemeManager;
+
+import org.junit.After;
+import org.junit.Assert;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowPackageManager;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Tests the picker, the intents, and what happens without a suitable browser and for repeated taps. */
+@RunWith(RobolectricTestRunner.class)
+public class ChatGptLauncherTest {
+
+    private static final String BROWSER = "org.example.browser";
+    private static final String PROJECT_URL = "https://chatgpt.com/g/g-p-0123abcd/project";
+    private static final String URL = "https://chatgpt.com/c/00000000-0000-4000-8000-000000000001";
+
+    /** Records the started activities, or fails like Android does if none is found. */
+    public static class TestActivity extends AppCompatActivity {
+        final List<Intent> mStarted = new ArrayList<>();
+        boolean mFails;
+
+        @Override
+        protected void onCreate(Bundle savedInstanceState) {
+            setTheme(R.style.Theme_TermuxActivity_DayNight_NoActionBar);
+            super.onCreate(savedInstanceState);
+        }
+
+        @Override
+        public void startActivity(Intent intent) {
+            if (mFails) throw new ActivityNotFoundException();
+            mStarted.add(intent);
+        }
+    }
+
+    private final Context mContext = RuntimeEnvironment.getApplication();
+    private final ChatGptBookmarks mBookmarks = new ChatGptBookmarks(mContext);
+    private ActivityController<TestActivity> mController;
+    private TestActivity mActivity;
+    private String mProjectId;
+    private String mConversationId;
+
+    @Before
+    public void setUp() {
+        ChatGptLauncher.resetForTests();
+        mController = Robolectric.buildActivity(TestActivity.class).setup();
+        mActivity = mController.get();
+
+        Assert.assertTrue(mBookmarks.saveProject(null, "Demo", LocationType.REMOTE, "host:demo", PROJECT_URL));
+        mProjectId = mBookmarks.getProjects().get(0).id;
+        Assert.assertTrue(mBookmarks.saveConversation(mProjectId, null, "Plan", URL));
+        mConversationId = mBookmarks.getProjects().get(0).conversations.get(0).id;
+    }
+
+    @After
+    public void tearDown() {
+        ChatGptLauncher.resetForTests();
+    }
+
+    private void installBrowser(String packageName, boolean supportsCustomTabs) throws Exception {
+        ShadowPackageManager packageManager = Shadows.shadowOf(mContext.getPackageManager());
+        ComponentName activity = new ComponentName(packageName, packageName + ".MainActivity");
+        packageManager.addActivityIfNotPresent(activity).exported = true;
+        IntentFilter filter = new IntentFilter(Intent.ACTION_VIEW);
+        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        filter.addCategory(Intent.CATEGORY_BROWSABLE);
+        filter.addDataScheme("http");
+        filter.addDataScheme("https");
+        packageManager.addIntentFilterForActivity(activity, filter);
+
+        if (!supportsCustomTabs) return;
+        ComponentName service = new ComponentName(packageName, packageName + ".CustomTabsService");
+        packageManager.addServiceIfNotPresent(service).exported = true;
+        packageManager.addIntentFilterForService(service,
+            new IntentFilter(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION));
+    }
+
+    private <T extends DialogFragment> T findDialog(String tag) {
+        ShadowLooper.idleMainLooper();
+        @SuppressWarnings("unchecked")
+        T dialog = (T) mActivity.getSupportFragmentManager().findFragmentByTag(tag);
+        return dialog;
+    }
+
+    private AlertDialog getDialog(String tag) {
+        DialogFragment fragment = findDialog(tag);
+        Assert.assertNotNull(tag, fragment);
+        return (AlertDialog) fragment.requireDialog();
+    }
+
+    private static void click(AlertDialog dialog, int button) {
+        dialog.getButton(button).performClick();
+        ShadowLooper.idleMainLooper();
+    }
+
+    private void open() {
+        ChatGptLauncher.open(mActivity, mProjectId, mConversationId);
+        ShadowLooper.idleMainLooper();
+    }
+
+    @Test
+    public void testCustomTabIntent() {
+        for (OmaTermTheme theme : OmaTermTheme.values()) {
+            ThemeManager.selectTheme(mContext, theme);
+            Intent intent = ChatGptLauncher.createCustomTabIntent(mContext, URL, BROWSER);
+            Assert.assertEquals(Intent.ACTION_VIEW, intent.getAction());
+            Assert.assertEquals(URL, intent.getDataString());
+            Assert.assertEquals(BROWSER, intent.getPackage());
+            Assert.assertTrue("Makes it a Custom Tab", intent.hasExtra(CustomTabsIntent.EXTRA_SESSION));
+            Assert.assertEquals(theme.getId(), ThemeManager.getSelectedThemeColor(mContext, R.attr.omatermColorBackground),
+                intent.getIntExtra(CustomTabsIntent.EXTRA_TOOLBAR_COLOR, 0));
+            Assert.assertEquals("Stays in the task of the terminal", 0, intent.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+    }
+
+    @Test
+    public void testBrowserIntent() {
+        Intent intent = ChatGptLauncher.createBrowserIntent(URL);
+        Assert.assertEquals(Intent.ACTION_VIEW, intent.getAction());
+        Assert.assertEquals(URL, intent.getDataString());
+        Assert.assertNotNull("Must not open the ChatGPT app", intent.getSelector());
+        Assert.assertFalse(intent.hasExtra(CustomTabsIntent.EXTRA_SESSION));
+    }
+
+    @Test
+    public void testFindCustomTabsBrowser() throws Exception {
+        Assert.assertFalse(ChatGptLauncher.hasBrowser(mContext));
+        Assert.assertNull(ChatGptLauncher.findCustomTabsBrowser(mContext));
+
+        installBrowser("org.example.simple", false);
+        Assert.assertTrue(ChatGptLauncher.hasBrowser(mContext));
+        Assert.assertNull(ChatGptLauncher.findCustomTabsBrowser(mContext));
+
+        installBrowser(BROWSER, true);
+        Assert.assertEquals(BROWSER, ChatGptLauncher.findCustomTabsBrowser(mContext));
+    }
+
+    @Test
+    public void testPickerOpensAndRemembersConversation() throws Exception {
+        installBrowser(BROWSER, true);
+        ChatGptPickerDialogFragment.show(mActivity);
+        // Without a last conversation: the header, project page and conversation.
+        ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        Assert.assertEquals(3, list.getChildCount());
+        Assert.assertEquals("Remote: host:demo",
+            ((TextView) list.findViewById(R.id.chatgpt_project_summary)).getText().toString());
+        View row = list.getChildAt(2);
+        Assert.assertEquals("Plan", ((TextView) row.findViewById(R.id.chatgpt_link_title)).getText().toString());
+
+        row.performClick();
+        row.performClick();
+        Assert.assertNull(findDialog(ChatGptPickerDialogFragment.TAG));
+        Assert.assertEquals("Opened once", 1, mActivity.mStarted.size());
+        Assert.assertEquals(URL, mActivity.mStarted.get(0).getDataString());
+        Assert.assertNotNull(mBookmarks.getLastProject());
+
+        // The last conversation is first after returning.
+        mController.pause().resume();
+        ChatGptPickerDialogFragment.show(mActivity);
+        list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        Assert.assertEquals(4, list.getChildCount());
+        list.getChildAt(0).performClick();
+        Assert.assertEquals(2, mActivity.mStarted.size());
+        Assert.assertEquals(URL, mActivity.mStarted.get(1).getDataString());
+    }
+
+    @Test
+    public void testProjectPageIsNotRemembered() throws Exception {
+        installBrowser(BROWSER, true);
+        ChatGptLauncher.open(mActivity, mProjectId, null);
+        Assert.assertEquals(PROJECT_URL, mActivity.mStarted.get(0).getDataString());
+        Assert.assertNull(mBookmarks.getLastProject());
+    }
+
+    @Test
+    public void testEmptyPickerOpensSettings() {
+        mBookmarks.reset();
+        ChatGptPickerDialogFragment.show(mActivity);
+        ChatGptPickerDialogFragment.show(mActivity);
+        AlertDialog dialog = getDialog(ChatGptPickerDialogFragment.TAG);
+        View empty = dialog.findViewById(R.id.chatgpt_empty);
+        Assert.assertNotNull(empty);
+        Assert.assertEquals(View.VISIBLE, empty.getVisibility());
+
+        click(dialog, DialogInterface.BUTTON_NEUTRAL);
+        Assert.assertEquals(1, mActivity.mStarted.size());
+        ComponentName component = mActivity.mStarted.get(0).getComponent();
+        Assert.assertNotNull(component);
+        Assert.assertEquals(SettingsActivity.class.getName(), component.getClassName());
+    }
+
+    @Test
+    public void testPickerSurvivesRecreation() {
+        ChatGptPickerDialogFragment.show(mActivity);
+        mController.recreate();
+        mActivity = mController.get();
+        ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        Assert.assertEquals(3, list.getChildCount());
+    }
+
+    @Test
+    public void testRepeatedLaunches() throws Exception {
+        installBrowser(BROWSER, true);
+        open();
+        open();
+        mController.pause();
+        ShadowLooper.idleMainLooper();
+        ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(LaunchGuard.TIMEOUT_MILLIS * 2));
+        open();
+        Assert.assertEquals("The tab is still shown", 1, mActivity.mStarted.size());
+
+        mController.resume();
+        open();
+        Assert.assertEquals(2, mActivity.mStarted.size());
+    }
+
+    @Test
+    public void testLaunchThatNeverCoversTheActivity() throws Exception {
+        installBrowser(BROWSER, true);
+        open();
+        ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(LaunchGuard.TIMEOUT_MILLIS + 1));
+        open();
+        Assert.assertEquals(2, mActivity.mStarted.size());
+    }
+
+    @Test
+    public void testNoBrowser() {
+        open();
+        AlertDialog dialog = getDialog(ChatGptFallbackDialogFragment.TAG);
+        click(dialog, DialogInterface.BUTTON_POSITIVE);
+        Assert.assertTrue(mActivity.mStarted.isEmpty());
+        Assert.assertFalse(mActivity.isFinishing());
+        Assert.assertFalse("Can be tried again", ChatGptLauncher.isLaunching());
+    }
+
+    @Test
+    public void testBrowserWithoutCustomTabsNeedsConfirmation() throws Exception {
+        installBrowser(BROWSER, false);
+        open();
+        Assert.assertTrue(mActivity.mStarted.isEmpty());
+        click(getDialog(ChatGptFallbackDialogFragment.TAG), DialogInterface.BUTTON_NEGATIVE);
+        Assert.assertTrue(mActivity.mStarted.isEmpty());
+
+        open();
+        click(getDialog(ChatGptFallbackDialogFragment.TAG), DialogInterface.BUTTON_POSITIVE);
+        Assert.assertEquals(1, mActivity.mStarted.size());
+        Assert.assertEquals(URL, mActivity.mStarted.get(0).getDataString());
+        Assert.assertNotNull(mActivity.mStarted.get(0).getSelector());
+    }
+
+    /** Like when the browser is removed or disabled after it was found. */
+    @Test
+    public void testFailedLaunch() throws Exception {
+        installBrowser(BROWSER, true);
+        mActivity.mFails = true;
+        open();
+        AlertDialog dialog = getDialog(ChatGptFallbackDialogFragment.TAG);
+        Assert.assertFalse(ChatGptLauncher.isLaunching());
+
+        // The fallback can fail too.
+        click(dialog, DialogInterface.BUTTON_POSITIVE);
+        Assert.assertFalse(ChatGptLauncher.isLaunching());
+    }
+
+    @Test
+    public void testRemovedBookmarkIsNotOpened() throws Exception {
+        installBrowser(BROWSER, true);
+        mBookmarks.removeConversation(mProjectId, mConversationId);
+        open();
+        Assert.assertTrue(mActivity.mStarted.isEmpty());
+        Assert.assertNull(findDialog(ChatGptFallbackDialogFragment.TAG));
+    }
+
+}

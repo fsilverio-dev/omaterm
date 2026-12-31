@@ -15,6 +15,7 @@ import androidx.preference.PreferenceFragmentCompat;
 
 import com.termux.R;
 import com.termux.app.OmaTermInfo;
+import com.termux.app.fragments.settings.ChatGptPreferencesFragment;
 import com.termux.app.fragments.settings.SshPreferencesFragment;
 import com.termux.app.fragments.settings.WattsPreferencesFragment;
 import com.termux.shared.activities.ReportActivity;
@@ -38,6 +39,7 @@ public class SettingsActivity extends AppCompatActivity {
     private static final String EXTRA_PAGE = "com.termux.app.settings.page";
     public static final String PAGE_WATTS = "watts";
     public static final String PAGE_SSH = "ssh";
+    public static final String PAGE_CHATGPT = "chatgpt";
 
     @NonNull
     public static Intent newInstance(@NonNull Context context, @NonNull String page) {
@@ -50,6 +52,7 @@ public class SettingsActivity extends AppCompatActivity {
     public static Fragment createPage(@Nullable String page) {
         if (PAGE_WATTS.equals(page)) return new WattsPreferencesFragment();
         if (PAGE_SSH.equals(page)) return new SshPreferencesFragment();
+        if (PAGE_CHATGPT.equals(page)) return new ChatGptPreferencesFragment();
         return new RootPreferencesFragment();
     }
 

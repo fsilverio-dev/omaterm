@@ -20,6 +20,9 @@
         android:id="@+id/shortcut_more_terminal_menu"
         android:title="@string/action_terminal_menu" />
     <item
+        android:id="@+id/shortcut_more_chatgpt"
+        android:title="@string/chatgpt" />
+    <item
         android:id="@+id/shortcut_more_settings"
         android:title="@string/action_open_settings" />
 </menu>

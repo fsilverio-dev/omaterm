@@ -8,7 +8,7 @@ The shortcut bar is shown below the terminal and stays above the software keyboa
 | Shell | Starts a normal terminal session |
 | SSH | Connects to the remembered host, or asks for one. Long press to choose again if a host was remembered |
 | Sessions | Opens or closes the session drawer |
-| More | Keyboard, extra keys, paste, session name, recovery session, terminal menu, settings |
+| More | Keyboard, extra keys, paste, session name, recovery session, terminal menu, [ChatGPT](chatgpt.md), settings |
 
 ## WATTS
 
