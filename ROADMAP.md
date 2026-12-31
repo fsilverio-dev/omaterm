@@ -174,6 +174,8 @@ Update management:
 - Custom Tabs cannot selectively disable ChatGPT's own website features or impose a message/cache/RAM limit. Dots, Codex and Spaces are not OmaTerm integration targets.
 - On the Galaxy M51, compare incremental total PSS (including browser/renderer processes) for OmaTerm alone, OmaTerm with native ChatGPT, and OmaTerm with the Custom Tab. Compare cold/warm launch, responsiveness, session retention and background memory with the same conversation and workload. A 30% reduction versus native ChatGPT is an experimental target, not a verified claim.
 
+**Source review / approach:** [Upstream source inventory and implementation recommendation](docs/oma-011a-upstream-review.md). Use direct, API-21-compatible AndroidX Custom Tabs rather than the full Google helper library; the WebView projects are reference/comparator candidates only. Confirm the selected dependency and its transitive SDK requirements before implementation.
+
 **Acceptance:** Gradle regression/build and emulator smoke pass; a private existing conversation can be opened and used, bookmarks persist, returning to the terminal preserves its session, and M51 measurements document whether the experiment is worth retaining. A dedicated WebView is a separate follow-up only if justified by evidence. ChatGPT owns conversation data; WATTS retains runtime and orchestration responsibility.
 
 ## Required verification matrix
