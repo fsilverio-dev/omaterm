@@ -51,6 +51,9 @@ public final class ChatGptLauncher {
 
     /** Open the conversation that was last opened, or else the start page, which does not need a bookmark. */
     public static void openLastOrHome(@NonNull FragmentActivity activity) {
+        EmbeddedAssistant embedded = getEmbedded(activity);
+        if (embedded != null && embedded.showLoaded()) return;
+
         ChatGptProject project = new ChatGptBookmarks(activity).getLastProject();
         ChatGptConversation conversation = project == null ? null : project.getRememberedConversation();
         if (conversation != null && ChatGptUrl.parseConversation(conversation.url) != null)
@@ -76,6 +79,26 @@ public final class ChatGptLauncher {
         if (projectId != null && conversationId != null)
             new ChatGptBookmarks(activity).rememberConversation(projectId, conversationId);
 
+        EmbeddedAssistant embedded = getEmbedded(activity);
+        if (embedded != null && embedded.open(url, projectId, conversationId)) return;
+        openTab(activity, projectId, conversationId);
+    }
+
+    @Nullable
+    private static EmbeddedAssistant getEmbedded(@NonNull FragmentActivity activity) {
+        if (!(activity instanceof EmbeddedAssistant.Host) || !EmbeddedAssistant.isEnabled(activity)) return null;
+        return ((EmbeddedAssistant.Host) activity).getEmbeddedAssistant();
+    }
+
+    /** Like {@link #open}, but always in a Custom Tab. */
+    static void openTab(@NonNull FragmentActivity activity, @Nullable String projectId, @Nullable String conversationId) {
+        if (isLaunching()) return;
+
+        String url = getUrl(activity, projectId, conversationId);
+        if (url == null) {
+            showUnavailable(activity);
+            return;
+        }
         String browser = findCustomTabsBrowser(activity);
         if (browser == null || !start(activity, createCustomTabIntent(activity, url, browser)))
             ChatGptFallbackDialogFragment.show(activity, projectId, conversationId);

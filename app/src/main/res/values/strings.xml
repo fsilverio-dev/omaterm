@@ -108,7 +108,17 @@
         start with ~/ or $PREFIX/.</string>
 
     <string name="title_ssh_not_installed">SSH client not installed</string>
-    <string name="msg_ssh_not_installed">Install it from a shell session with:\n\npkg install openssh</string>
+    <string name="msg_ssh_not_installed">SSH and WATTS Cloud need OpenSSH. Install downloads it in a new terminal session with:\n\n%1$s openssh\n\nThis needs a network connection. Answer any question there, and then try again.</string>
+    <string name="msg_ssh_no_package_manager">The package manager (pkg) is missing or cannot be run, so OpenSSH cannot be installed from here. Nothing was changed. Open a failsafe session (long press New session) to inspect or back up your files before repairing the installation.</string>
+    <string name="action_ssh_install">Install</string>
+    <string name="assistant_embedded_title">Embedded view (experimental)</string>
+    <string name="assistant_embedded_summary">Show ChatGPT above the shortcut bar. Sign-in may not work, and Google sign-in does not. Its sign-in is separate from your browser</string>
+    <string name="assistant_action_terminal">Terminal</string>
+    <string name="assistant_action_switch">Switch</string>
+    <string name="assistant_action_refresh">Refresh</string>
+    <string name="assistant_action_browser">Browser</string>
+    <string name="assistant_error">ChatGPT could not be loaded. Refresh, or use Browser.</string>
+    <string name="chatgpt_load_more">Load more</string>
     <string name="title_ssh_select_host">Connect to SSH host</string>
     <string name="title_ssh_enter_host">SSH host: [user@]host[:port]</string>
     <string name="action_ssh_enter_host">Enter host…</string>

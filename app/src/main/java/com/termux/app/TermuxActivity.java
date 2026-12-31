@@ -27,6 +27,7 @@ import android.widget.Toast;
 
 import com.termux.R;
 import com.termux.app.api.file.FileReceiverActivity;
+import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.app.terminal.ShortcutBarController;
 import com.termux.app.terminal.TermuxActivityRootView;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
@@ -78,7 +79,16 @@ import java.util.Arrays;
  * </ul>
  * about memory leaks.
  */
-public final class TermuxActivity extends AppCompatActivity implements ServiceConnection {
+public final class TermuxActivity extends AppCompatActivity implements ServiceConnection, EmbeddedAssistant.Host {
+
+    /** The optional embedded view of the Assistant. */
+    private EmbeddedAssistant mEmbeddedAssistant;
+
+    @Nullable
+    @Override
+    public EmbeddedAssistant getEmbeddedAssistant() {
+        return mEmbeddedAssistant;
+    }
 
     /**
      * The connection to the {@link TermuxService}. Requested in {@link #onCreate(Bundle)} with a call to
@@ -269,6 +279,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         registerForContextMenu(mTerminalView);
 
+        mEmbeddedAssistant = new EmbeddedAssistant(this, findViewById(R.id.assistant_container),
+            findViewById(R.id.drawer_layout), findViewById(R.id.terminal_toolbar_view_pager));
+        mEmbeddedAssistant.restoreState(savedInstanceState);
+
         FileReceiverActivity.updateFileReceiverActivityComponentsState(this);
 
         try {
@@ -312,6 +326,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             mTermuxTerminalViewClient.onStart();
 
         mShortcutBarController.onStart();
+        mEmbeddedAssistant.onStart();
 
         if (mPreferences.isTerminalMarginAdjustmentEnabled())
             addTermuxActivityRootViewGlobalLayoutListener();
@@ -350,6 +365,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         mIsVisible = false;
 
+        mEmbeddedAssistant.onStop();
+
         if (mTermuxTerminalSessionActivityClient != null)
             mTermuxTerminalSessionActivityClient.onStop();
 
@@ -369,6 +386,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         Logger.logDebug(LOG_TAG, "onDestroy");
 
         if (mIsInvalidState) return;
+
+        mEmbeddedAssistant.destroy();
 
         if (mTermuxService != null) {
             // Do not leave service and session clients with references to activity.
@@ -396,6 +415,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         super.onSaveInstanceState(savedInstanceState);
         saveTerminalToolbarTextInput(savedInstanceState);
+        if (mEmbeddedAssistant != null) mEmbeddedAssistant.saveState(savedInstanceState);
         savedInstanceState.putBoolean(ARG_ACTIVITY_RECREATED, true);
     }
 
@@ -674,6 +694,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     @SuppressLint("RtlHardcoded")
     @Override
     public void onBackPressed() {
+        if (mEmbeddedAssistant != null && mEmbeddedAssistant.onBackPressed()) return;
+
         if (getDrawer().isDrawerOpen(Gravity.LEFT)) {
             getDrawer().closeDrawers();
         } else {

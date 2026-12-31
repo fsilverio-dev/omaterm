@@ -524,3 +524,143 @@ Public distribution requires owner approval.
 Voice and hands-free interaction remain post-v1.0.0.
 
 These priorities supersede earlier release ordering.
+
+
+## Owner UI refinement and release priorities
+
+These requirements supersede conflicting earlier
+implementation priorities.
+
+### OMA-014 — Workspace and terminal UX
+
+Target: v0.6.0.
+
+- Shell opens the most recently used local shell.
+- Create a shell only when no local shell exists
+  and the user selects Shell.
+- Default names: Shell [0], Shell [1], etc.
+- Preserve explicit user-defined session names.
+- Session icons identify local shell, SSH and CLI.
+- Closing the final session does not exit OmaTerm.
+- Show an empty workspace when no sessions remain.
+- Preserve running-process termination confirmations.
+- Remove redundant session sidebar settings control.
+- Replace sidebar footer with Terminal settings.
+- Retain explicit new-session creation via a plus button.
+- Do not show the keyboard automatically at startup.
+- Show keyboard on terminal interaction.
+- Add a slim, theme-aware workspace header:
+  logo, OmaTerm version and active workspace name.
+- Keep original lightning bolt icon for CLI.
+- Enable Assistant in the default shortcut bar.
+- Preserve existing user navigation preferences.
+- More remains pinned at the right.
+- Maximum five configurable shortcuts plus More.
+- Update stock welcome message to include Assistant.
+- Include IDE in the welcome message when implemented.
+- Preserve user-modified welcome messages.
+
+### OMA-011B — Assistant and SSH acceptance
+
+- Validate the optional embedded Assistant.
+- Preserve terminal sessions when switching views.
+- Retain browser-backed Custom Tabs as fallback.
+- Support only authorized provider authentication.
+- Do not extract authentication cookies or tokens.
+- Do not use unsupported private conversation APIs.
+- No project selected by default.
+- Five conversation titles initially.
+- Load more in batches of five.
+- Load project conversations only when selected.
+- Clearly distinguish local bookmarks from live history.
+- Validate missing-OpenSSH installation assistance
+  for SSH and remote CLI.
+- No silent or repeated package installation.
+
+### v0.6.0 — Stable private-use release
+
+Complete OMA-011B and OMA-014.
+
+Validate on emulator and physical Galaxy M51:
+- Full Gradle regression suite.
+- Release tooling tests and GitHub CI.
+- Signed APK installation and native upgrade.
+- Settings, HOME and PREFIX persistence.
+- Terminal and SSH session continuity.
+- Theme and navigation behaviour.
+- Assistant authentication and browser fallback.
+- Session closing, keyboard and workspace navigation.
+- Memory consumption and app responsiveness.
+
+Retain the existing private Tailscale server,
+signed APK distribution and native updater.
+
+Pause feature development after owner acceptance.
+Essential stability fixes only during the pause.
+
+### OMA-015 — Local Assistant and onboarding
+
+Proposed after v0.6.0, pending native runtime validation.
+
+- Local-first Assistant, independent of CLI providers.
+- Evaluate Liquid AI LFM as default model candidate.
+- Reuse validated lightweight inference runtimes.
+- Optional provider connection during first launch.
+- Allow skipping external account connections.
+- Default to local Assistant when available.
+- Graceful operation without a downloaded model.
+- Optional startup model warming.
+- Never block terminal access on model initialization.
+- Permit model unloading to reclaim memory.
+- No mandatory large model bundled into the APK.
+
+### OMA-016 — GitHub release updates
+
+- Reuse the existing GitHub release source.
+- Preserve signing and manifest verification.
+- Retain private server until replacement is validated.
+- No public APK distribution without owner approval.
+
+### OMA-012 — IDE navigation integration
+
+- Optional Neovim/LazyVim development profiles.
+- Add IDE shortcut after implementation.
+- Hide SSH from the default bar once IDE is available.
+- SSH remains configurable and accessible.
+- Preserve all existing user navigation choices.
+
+### OMA-017 — Performance centre
+
+Settings > Performance.
+
+- CPU, memory and storage diagnostics.
+- Local inference benchmarking.
+- Prompt processing and generation speed.
+- Time to first token and model loading time.
+- Configurable inference threads and context size.
+- Balanced, performance and low-memory profiles.
+- Model load/unload and warm-start controls.
+- Benchmark history and diagnostic reporting.
+- Use Galaxy M51 as reference hardware.
+- Distinguish total device RAM from application PSS.
+- Reuse previous Liquid AI and llama.cpp experiments.
+- Avoid unnecessary continuous monitoring.
+
+### OMA-018 — Optimization and hardening
+
+After local CLI installation management and
+core Assistant/IDE functionality are operational.
+
+- RAM, CPU, battery and storage optimization.
+- Session lifecycle and settings persistence.
+- Dependency and Android compatibility review.
+- Update integrity and signing continuity.
+- Licensing and attribution audit.
+- Physical-device stability and regression testing.
+
+Target: stable v1.0.0.
+
+OmaTerm remains a private engineering tool.
+Community release may be considered after maturity.
+No commercialization, Play Store or iOS requirements.
+Voice and hands-free interaction remain post-v1.0.0.

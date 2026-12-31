@@ -13,12 +13,14 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceScreen;
+import androidx.preference.SwitchPreferenceCompat;
 
 import com.termux.R;
 import com.termux.app.chatgpt.ChatGptBookmarks;
 import com.termux.app.chatgpt.ChatGptConversation;
 import com.termux.app.chatgpt.ChatGptProject;
 import com.termux.app.chatgpt.ChatGptProject.LocationType;
+import com.termux.app.chatgpt.EmbeddedAssistant;
 
 import java.util.List;
 
@@ -26,6 +28,7 @@ import java.util.List;
 @Keep
 public class ChatGptPreferencesFragment extends PreferenceFragmentCompat {
 
+    static final String KEY_EMBEDDED = "chatgpt_embedded";
     static final String KEY_ADD_PROJECT = "chatgpt_add_project";
     static final String KEY_RESET = "chatgpt_reset";
     /** Followed by the id of the project or conversation. */
@@ -50,6 +53,19 @@ public class ChatGptPreferencesFragment extends PreferenceFragmentCompat {
     private void refresh() {
         PreferenceScreen screen = getPreferenceScreen();
         screen.removeAll();
+
+        SwitchPreferenceCompat embedded = new SwitchPreferenceCompat(screen.getContext());
+        embedded.setKey(KEY_EMBEDDED);
+        embedded.setPersistent(false);
+        embedded.setIconSpaceReserved(true);
+        embedded.setTitle(R.string.assistant_embedded_title);
+        embedded.setSummary(R.string.assistant_embedded_summary);
+        embedded.setChecked(EmbeddedAssistant.isEnabled(requireContext()));
+        embedded.setOnPreferenceChangeListener((preference, value) -> {
+            EmbeddedAssistant.setEnabled(requireContext(), (Boolean) value);
+            return true;
+        });
+        screen.addPreference(embedded);
 
         List<ChatGptProject> projects = new ChatGptBookmarks(requireContext()).getProjects();
         for (ChatGptProject project : projects) addProject(screen, project);

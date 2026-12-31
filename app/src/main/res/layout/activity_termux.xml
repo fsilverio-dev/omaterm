@@ -107,6 +107,13 @@
             android:background="?attr/omatermColorBackground"
             android:layout_alignParentBottom="true" />
 
+        <!-- The optional embedded Assistant. It covers the terminal, but not the shortcut bar. -->
+        <FrameLayout
+            android:id="@+id/assistant_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
     </RelativeLayout>
 
     <!-- Above the bottom space view, so that TermuxActivityRootView also keeps it above the soft keyboard. -->

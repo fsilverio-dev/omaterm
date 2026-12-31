@@ -44,6 +44,12 @@ public final class WattsCommand {
         mArguments = arguments;
     }
 
+    /** Any other command, to find its session again with {@link #matches}. */
+    @NonNull
+    static WattsCommand of(@NonNull File executable, @NonNull String... arguments) {
+        return new WattsCommand(executable.getPath(), arguments);
+    }
+
     @NonNull
     static WattsCommand local(@NonNull File executable) {
         return new WattsCommand(executable.getPath());

@@ -37,15 +37,11 @@ public final class SshHostPicker {
 
     private SshHostPicker() {}
 
-    /** Returns whether {@code sshExecutable} can be run, and otherwise explains how to install it. */
+    /** Returns whether {@code sshExecutable} can be run, and otherwise offers to install it. */
     static boolean checkInstalled(@NonNull Activity activity, @NonNull File sshExecutable) {
         if (WattsCommand.isRunnable(sshExecutable)) return true;
 
-        new AlertDialog.Builder(activity)
-            .setTitle(R.string.title_ssh_not_installed)
-            .setMessage(R.string.msg_ssh_not_installed)
-            .setPositiveButton(android.R.string.ok, null)
-            .show();
+        OpenSshInstall.offer(activity, sshExecutable, command -> OpenSshInstall.runInSession(activity, command));
         return false;
     }
 

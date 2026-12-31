@@ -173,8 +173,11 @@ public class ChatGptLauncherTest {
     public void testPickerOpensAndRemembersConversation() throws Exception {
         installBrowser(BROWSER, true);
         ChatGptPickerDialogFragment.show(mActivity);
-        // Without a last conversation: the start page, header, project page and conversation.
+        // Without a selected project: the start page and header.
         ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        Assert.assertEquals(2, list.getChildCount());
+        list.getChildAt(1).performClick();
+        // Then also the project page and conversation.
         Assert.assertEquals(4, list.getChildCount());
         Assert.assertEquals("Remote: host:demo",
             ((TextView) list.findViewById(R.id.chatgpt_project_summary)).getText().toString());
@@ -192,7 +195,7 @@ public class ChatGptLauncherTest {
         mController.pause().resume();
         ChatGptPickerDialogFragment.show(mActivity);
         list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
-        Assert.assertEquals(5, list.getChildCount());
+        Assert.assertEquals(3, list.getChildCount());
         list.getChildAt(1).performClick();
         Assert.assertEquals(2, mActivity.mStarted.size());
         Assert.assertEquals(URL, mActivity.mStarted.get(1).getDataString());
@@ -273,10 +276,29 @@ public class ChatGptLauncherTest {
     @Test
     public void testPickerSurvivesRecreation() {
         ChatGptPickerDialogFragment.show(mActivity);
+        ((ViewGroup) getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list))
+            .getChildAt(1).performClick();
         mController.recreate();
         mActivity = mController.get();
         ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
         Assert.assertEquals(4, list.getChildCount());
+    }
+
+    @Test
+    public void testPickerLoadsMoreConversationsByFive() {
+        for (int i = 2; i <= 12; i++)
+            Assert.assertTrue(mBookmarks.saveConversation(mProjectId, null, "Plan " + i, URL));
+        ChatGptPickerDialogFragment.show(mActivity);
+        ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        Assert.assertEquals("No project is selected", 2, list.getChildCount());
+
+        // Start page, header, project page, five conversations and Load more.
+        list.getChildAt(1).performClick();
+        Assert.assertEquals(9, list.getChildCount());
+        list.getChildAt(8).performClick();
+        Assert.assertEquals(14, list.getChildCount());
+        list.getChildAt(13).performClick();
+        Assert.assertEquals("All twelve, without Load more", 15, list.getChildCount());
     }
 
     @Test

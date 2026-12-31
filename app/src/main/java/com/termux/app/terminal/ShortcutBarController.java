@@ -21,11 +21,13 @@ import com.termux.app.activities.HelpActivity;
 import com.termux.app.activities.SettingsActivity;
 import com.termux.app.chatgpt.ChatGptLauncher;
 import com.termux.app.chatgpt.ChatGptPickerDialogFragment;
+import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.shared.activity.ActivityUtils;
 import com.termux.terminal.TerminalSession;
 
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,6 +38,9 @@ import java.util.Set;
  * session and view clients.
  */
 public final class ShortcutBarController {
+
+    private static final Set<NavigationAction> KEEPS_ASSISTANT = EnumSet.of(NavigationAction.CHATGPT,
+        NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.KEEP_SCREEN_ON);
 
     private final TermuxActivity mActivity;
     private final NavigationSettings mNavigationSettings;
@@ -106,9 +111,16 @@ public final class ShortcutBarController {
     @VisibleForTesting
     public void run(@NonNull NavigationAction action) {
         Runnable handler = mHandlers.get(action);
-        if (handler != null) handler.run();
+        if (handler == null) return;
+        // Other actions are about the terminal, so it must be visible.
+        if (!KEEPS_ASSISTANT.contains(action)) hideAssistant();
+        handler.run();
     }
 
+    private void hideAssistant() {
+        EmbeddedAssistant assistant = mActivity.getEmbeddedAssistant();
+        if (assistant != null) assistant.hide();
+    }
 
 
     /** Should be called when mActivity.onCreate() is called, after its clients have been set. */
@@ -117,10 +129,12 @@ public final class ShortcutBarController {
             mActivity.findViewById(getShortcutViewId(item.action)).setOnClickListener(v -> run(item.action));
 
         mActivity.findViewById(R.id.shortcut_watts).setOnLongClickListener(v -> {
+            hideAssistant();
             mWattsLauncher.choose();
             return true;
         });
         mActivity.findViewById(R.id.shortcut_ssh).setOnLongClickListener(v -> {
+            hideAssistant();
             mSshLauncher.choose();
             return true;
         });

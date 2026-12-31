@@ -42,6 +42,24 @@ Only HTTPS and exactly `chatgpt.com` are accepted, without a user name or port. 
 are rejected. The query and fragment are removed, since a query can contain a prompt. Links are checked when they are saved
 and again when they are opened. This does not limit where the browser goes afterwards, like for signing in.
 
+## Embedded view (experimental)
+
+Off by default: **Settings → Assistant → Embedded view**. **Assistant** then shows ChatGPT in a WebView above the shortcut
+bar, with **Terminal**, **Switch** (the picker), **Refresh** and **Browser** (the Custom Tab). Terminal actions of the bar
+and More menu also return to the terminal. The page stays loaded until the activity is destroyed.
+
+**Feasibility is not verified.** It is unknown whether ChatGPT sign-in works in it on any device. Google refuses OAuth in
+embedded views, and OmaTerm does not work around that. The view has its own cookies, so it does not share the sign-in of
+the browser. File upload, downloads and voice are not supported.
+
+Only `chatgpt.com` and `openai.com` pages stay in the view. Other links open in the browser. OmaTerm does not read or change
+the page, inject scripts, add a bridge or change the user agent. To remove the sign-in, clear the app's data only if you
+have backed up the terminal files, since that removes them too; signing out in ChatGPT is the safe way.
+
+## The picker
+
+No project is selected at first. Tapping a project lists its saved conversations, five at a time, with **Load more**.
+
 ## Browser
 
 The default browser is used if it supports Custom Tabs, or else another installed one that does. If there is none, or it
@@ -86,7 +104,8 @@ not found.
 
 ## Future conversation selector
 
-Requirements for a later selector, which is **not implemented**. It is part of [OMA-011B](../ROADMAP.md#oma-011b--embedded-assistant-experiment):
+Requirements for a later selector with conversations from ChatGPT, which is **not implemented**. The picker pages saved
+links only. It is part of [OMA-011B](../ROADMAP.md#oma-011b--embedded-assistant-experiment):
 
 - No project is selected by default.
 - It shows five conversation titles at first, and loads more in batches of five.
