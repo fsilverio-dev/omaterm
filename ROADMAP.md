@@ -3,7 +3,7 @@
 **Project:** [fsilverio-dev/omaterm](https://github.com/fsilverio-dev/omaterm)  
 **Source:** [termux/termux-app](https://github.com/termux/termux-app)  
 **Initial baseline:** `e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d`  
-**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. OMA-008A is implemented and owner-accepted for v0.3.0, a source-only pre-release that is not tagged yet; its pull request and GitHub CI are pending. OMA-010A is the next milestone.
+**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. [OMA-008A](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, its GitHub CI passed, and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0) is tagged as a source-only development pre-release. **OMA-011A (ChatGPT Custom Tab) is the next implementation priority.**
 
 ## Objective
 
@@ -19,6 +19,22 @@ Build the Android operating interface for W.A.T.T.S. using upstream Termux. WATT
 4. **Package identity:** retain `com.termux` and its compiled `$PREFIX` for the prototype. This means an independently signed APK cannot be assumed to install alongside, or update, a pre-existing Termux APK.
 5. **Trust and privacy:** no analytics, accounts or background services added. Preserve upstream permissions until separately audited.
 6. **Maintenance:** track upstream and cherry-pick/merge security fixes after testing. Keep changes small and reviewable.
+
+## Implementation order
+
+Milestone identifiers remain stable for existing issues, pull requests and references; they are not the implementation order. The current priority is:
+
+1. **OMA-011A — ChatGPT Custom Tab** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)): next implementation; validate the lightweight browser-owned companion.
+2. OMA-010A — Finish signed APK and native update management; release and physical-device acceptance gates remain in force.
+3. OMA-004 — Android-compatible shared WATTS CLI.
+4. OMA-005 — Optional local llama.cpp backend integration.
+5. OMA-006 — Knowledge-assisted routing through WATTS.
+6. OMA-007 — Mobile–desktop connectivity.
+7. OMA-012 — Optional Neovim/LazyVim mobile IDE profile ([#10](https://github.com/fsilverio-dev/omaterm/issues/10)).
+8. Remaining OMA-010 — Evidence-based optimization and distribution review.
+9. **OMA-009 — Voice and hands-free interaction:** last, after the preceding milestones.
+
+Completed milestones OMA-001, OMA-002, OMA-003 and OMA-008A remain completed. No runtime or release acceptance requirement is removed by this reprioritization.
 
 ## Milestones
 
@@ -53,7 +69,7 @@ source-only development pre-release, and an APK built from the tag was tested su
 
 ### Responsibility boundary for WATTS milestones
 
-**WATTS CLI remains responsible for AI inference, model management and agent orchestration.** OmaTerm only installs, launches, connects to and reports on it. OMA-003 and OMA-008A are implemented and accepted, and the other milestones from OMA-004 to OMA-010 are planned.
+**WATTS CLI remains responsible for AI inference, model management and agent orchestration.** OmaTerm only installs, launches, connects to and reports on it. OMA-003 and OMA-008A are implemented and accepted. See the [implementation order](#implementation-order) for the current priorities of the remaining milestones.
 
 ### OMA-003 — Session launcher (v0.2.0) — completed
 
@@ -78,6 +94,68 @@ placeholders for them until then.
 - Do not auto-install packages, start inference, or run an unconfirmed remote command.
 
 **Acceptance:** Existing sessions are preserved; explicit launch choices and failure recovery work.
+
+### OMA-008 — Native themes (v0.3.0) — completed
+
+**Status:** Implementation and owner acceptance of OMA-008A are complete, with all four themes instead of only Solitude as
+planned before. [PR #7](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, GitHub CI passed and v0.3.0 is tagged as a source-only development pre-release. The APK gates remain
+open. See the [validation record](#validation-record) for the results and the checks without one, and
+[docs/themes.md](docs/themes.md) for the palettes, design, limitations and
+[acceptance criteria](docs/themes.md#acceptance-criteria).
+
+- One registry with stable IDs, a stored selection, and Everforest for unknown IDs.
+- **Settings → Themes** with previews, Apply and Cancel, and a reset to Everforest.
+- The terminal and interface change at runtime, and running sessions continue.
+- `~/.termux/colors.properties` takes precedence for each colour, and is never written.
+- Before an APK is distributed, research the origin and rights of the Solitude, Ethereal and Tokyo Night palettes.
+
+**Acceptance:** Four persistent, selectable themes with no interruption of sessions or terminal regression.
+
+### OMA-011 — Project-scoped ChatGPT companion
+
+**Status:** Approved next implementation priority; [OMA-011A, issue #8](https://github.com/fsilverio-dev/omaterm/issues/8). The Custom Tab remains an optional, independent experiment; the existing release/update, WATTS CLI and editor acceptance requirements are unchanged.
+
+**OMA-011A — Single-conversation Custom Tab:**
+
+- Add **More → ChatGPT** and **Settings → ChatGPT** using the existing Android UI; retain WATTS, Shell, SSH and Sessions.
+- Keep editable local project/conversation URL bookmarks, optionally associated with a project folder or explicitly selected remote host/path label. Remember the selected conversation per project; open only that conversation on demand.
+- Use the installed browser's Android Custom Tab and normal authenticated ChatGPT session. Theme the toolbar where supported, prevent duplicate launches, and return to the existing terminal session. Handle unsupported browsers, offline/sign-in failures and invalid URLs without disrupting terminal use.
+- No extra account, API billing, transcript database, background service, prefetch or credentials in OmaTerm. Use normal browser caching; only accept private authenticated HTTPS URLs on `chatgpt.com`. Do not scrape or inject scripts into the website.
+- Custom Tabs cannot selectively disable ChatGPT's own website features or impose a message/cache/RAM limit. Dots, Codex and Spaces are not OmaTerm integration targets.
+- On the Galaxy M51, compare incremental total PSS (including browser/renderer processes) for OmaTerm alone, OmaTerm with native ChatGPT, and OmaTerm with the Custom Tab. Compare cold/warm launch, responsiveness, session retention and background memory with the same conversation and workload. A 30% reduction versus native ChatGPT is an experimental target, not a verified claim.
+
+**Source review / approach:** [Upstream source inventory and implementation recommendation](docs/oma-011a-upstream-review.md). Use direct, API-21-compatible AndroidX Custom Tabs rather than the full Google helper library; the WebView projects are reference/comparator candidates only. Confirm the selected dependency and its transitive SDK requirements before implementation.
+
+**Acceptance:** Gradle regression/build and emulator smoke pass; a private existing conversation can be opened and used, bookmarks persist, returning to the terminal preserves its session, and M51 measurements document whether the experiment is worth retaining. A dedicated WebView is a separate follow-up only if justified by evidence. ChatGPT owns conversation data; WATTS retains runtime and orchestration responsibility.
+
+### OMA-010 — Optimization, update management and distribution review
+
+**OMA-010A, signed APK releases and the native updater, follows OMA-011A.** The remaining optimization and distribution review follows OMA-012, before voice. It covers the independent signing key, and the update management and
+the parts of the distribution review below that signed updates need.
+
+Optimization:
+
+- Audit resources, code paths, optional integrations, SDK compatibility and dependencies. Categorize as: clearly unused; investigation needed; stability/security critical.
+- Measure APK size, startup, RAM, input latency, battery and build complexity. Compare against OMA-001 and all four themes.
+- Present potential removals with explicit benefit, risk and verification plan. Implement only independently reversible, measured improvements with no material regression.
+- **No removal just to reduce line count.** Existing cross-platform behaviour remains unless verified irrelevant and safe.
+- Define any hardware optimization profiles as opt-in, with a safe default for unknown devices.
+
+Distribution review, required before publishing an APK or offering app updates:
+
+- Decide whether distributing a `com.termux` fork is practical given signing and plugin constraints.
+- Use an independently managed signing key for public builds; do not use upstream's publicly known test key.
+- Preserve Termux GPL notices, license exceptions, security updates and package compatibility; check Omarchy theme/font licenses.
+- Document backup, restore, APK source authenticity and update path.
+- Test on supported Android versions and at least one physical device.
+- If distribution risk remains high, publish theme/configuration assets rather than a misleading drop-in APK.
+
+Update management:
+
+- Check for OmaTerm releases, show release notes and hand over to the Android package installer only with user consent.
+- Verify the authenticity of an update before offering to install it.
+
+**Acceptance:** Demonstrated benefits and functional regression checks; a documented and tested installation/update/rollback and signing model, or an explicit decision not to publish an APK.
 
 ### OMA-004 — Android-compatible WATTS CLI
 
@@ -110,77 +188,9 @@ placeholders for them until then.
 
 **Acceptance:** Explicit host selection and recoverable connectivity; no silent fallback or credential duplication. Remote WATTS works with Omarchy/Arch Linux and, where available, Windows/OpenSSH.
 
-### OMA-008 — Native themes (v0.3.0) — accepted, GitHub CI pending
-
-**Status:** Implementation and owner acceptance of OMA-008A are complete, with all four themes instead of only Solitude as
-planned before. The pull request and GitHub CI are pending. v0.3.0 is a source-only pre-release, and the APK gates remain
-open. See the [validation record](#validation-record) for the results and the checks without one, and
-[docs/themes.md](docs/themes.md) for the palettes, design, limitations and
-[acceptance criteria](docs/themes.md#acceptance-criteria).
-
-- One registry with stable IDs, a stored selection, and Everforest for unknown IDs.
-- **Settings → Themes** with previews, Apply and Cancel, and a reset to Everforest.
-- The terminal and interface change at runtime, and running sessions continue.
-- `~/.termux/colors.properties` takes precedence for each colour, and is never written.
-- Before an APK is distributed, research the origin and rights of the Solitude, Ethereal and Tokyo Night palettes.
-
-**Acceptance:** Four persistent, selectable themes with no interruption of sessions or terminal regression.
-
-### OMA-009 — Voice and hands-free interaction
-
-- Add mobile voice input only after shared runtime integration is reliable; keep deliberate confirmation for consequential actions.
-
-**Acceptance:** Optional voice input; manual typing and normal terminal functionality unaffected.
-
-### OMA-010 — Optimization, update management and distribution review
-
-**OMA-010A, signed APK releases and the native updater, is the next milestone.** It covers the independent signing key, and the update management and
-the parts of the distribution review below that signed updates need.
-
-Optimization:
-
-- Audit resources, code paths, optional integrations, SDK compatibility and dependencies. Categorize as: clearly unused; investigation needed; stability/security critical.
-- Measure APK size, startup, RAM, input latency, battery and build complexity. Compare against OMA-001 and all four themes.
-- Present potential removals with explicit benefit, risk and verification plan. Implement only independently reversible, measured improvements with no material regression.
-- **No removal just to reduce line count.** Existing cross-platform behaviour remains unless verified irrelevant and safe.
-- Define any hardware optimization profiles as opt-in, with a safe default for unknown devices.
-
-Distribution review, required before publishing an APK or offering app updates:
-
-- Decide whether distributing a `com.termux` fork is practical given signing and plugin constraints.
-- Use an independently managed signing key for public builds; do not use upstream's publicly known test key.
-- Preserve Termux GPL notices, license exceptions, security updates and package compatibility; check Omarchy theme/font licenses.
-- Document backup, restore, APK source authenticity and update path.
-- Test on supported Android versions and at least one physical device.
-- If distribution risk remains high, publish theme/configuration assets rather than a misleading drop-in APK.
-
-Update management:
-
-- Check for OmaTerm releases, show release notes and hand over to the Android package installer only with user consent.
-- Verify the authenticity of an update before offering to install it.
-
-**Acceptance:** Demonstrated benefits and functional regression checks; a documented and tested installation/update/rollback and signing model, or an explicit decision not to publish an APK.
-
-### OMA-011 — Project-scoped ChatGPT companion
-
-**Status:** Planned, optional experiment; [OMA-011A, issue #8](https://github.com/fsilverio-dev/omaterm/issues/8). Independent of the existing release/update, WATTS CLI and editor work. No change to the current milestone order.
-
-**OMA-011A — Single-conversation Custom Tab:**
-
-- Add **More → ChatGPT** and **Settings → ChatGPT** using the existing Android UI; retain WATTS, Shell, SSH and Sessions.
-- Keep editable local project/conversation URL bookmarks, optionally associated with a project folder or explicitly selected remote host/path label. Remember the selected conversation per project; open only that conversation on demand.
-- Use the installed browser's Android Custom Tab and normal authenticated ChatGPT session. Theme the toolbar where supported, prevent duplicate launches, and return to the existing terminal session. Handle unsupported browsers, offline/sign-in failures and invalid URLs without disrupting terminal use.
-- No extra account, API billing, transcript database, background service, prefetch or credentials in OmaTerm. Use normal browser caching; only accept private authenticated HTTPS URLs on `chatgpt.com`. Do not scrape or inject scripts into the website.
-- Custom Tabs cannot selectively disable ChatGPT's own website features or impose a message/cache/RAM limit. Dots, Codex and Spaces are not OmaTerm integration targets.
-- On the Galaxy M51, compare incremental total PSS (including browser/renderer processes) for OmaTerm alone, OmaTerm with native ChatGPT, and OmaTerm with the Custom Tab. Compare cold/warm launch, responsiveness, session retention and background memory with the same conversation and workload. A 30% reduction versus native ChatGPT is an experimental target, not a verified claim.
-
-**Source review / approach:** [Upstream source inventory and implementation recommendation](docs/oma-011a-upstream-review.md). Use direct, API-21-compatible AndroidX Custom Tabs rather than the full Google helper library; the WebView projects are reference/comparator candidates only. Confirm the selected dependency and its transitive SDK requirements before implementation.
-
-**Acceptance:** Gradle regression/build and emulator smoke pass; a private existing conversation can be opened and used, bookmarks persist, returning to the terminal preserves its session, and M51 measurements document whether the experiment is worth retaining. A dedicated WebView is a separate follow-up only if justified by evidence. ChatGPT owns conversation data; WATTS retains runtime and orchestration responsibility.
-
 ### OMA-012 — Optional mobile IDE profile (Neovim / LazyVim)
 
-**Status:** Planned; [issue #10 — implementation plan and source audit](https://github.com/fsilverio-dev/omaterm/issues/10). After OMA-010A; does not displace OMA-004 or change the existing milestone order. Independent of OMA-011A.
+**Status:** Planned; [issue #10 — implementation plan and source audit](https://github.com/fsilverio-dev/omaterm/issues/10). After OMA-011A, OMA-010A and the shared WATTS integration milestones; independent of the ChatGPT companion.
 
 - **OMA-012A — Local profile:** Add an opt-in `profiles/ide/` shell/Lua profile with package manifest, `oma-edit` wrapper, isolated `NVIM_APPNAME=omaterm-ide` config/state/data/cache, pinned LazyVim plugins and Everforest. Use native Termux Neovim, Git, ripgrep and fd; LazyGit/tmux optional. Reuse the GPLv3 [Oasis mobile plugin configuration](https://github.com/uhs-robert/oasis-termux/blob/main/home/neovim/.config/nvim/lua/plugins/mobile.lua) where appropriate; do not adopt its global installer. Disable automatic LSP/Mason, parser builds, external autocomplete, formatters/linters and UI effects by default; retain file navigation/search, basic Git and built-in editing features. Preserve notices, validate versions, retain recovery files and document rollback. No replacement of existing Neovim, shell, font, SSH or Termux property configuration.
 - **OMA-012B — Validate locally:** Compare plain Neovim, trimmed LazyVim and remote Neovim on the Galaxy M51. Measure incremental aggregate process-tree PSS, disk footprint, launch latency, offline use, keyboard input, rotation, recovery and session switching. Proposed targets (not results): no APK size increase or new Android dependencies in A, no required background services, under 100 MiB incremental PSS and under one second warm startup. Reduce scope or prefer remote editing if needed.
@@ -188,6 +198,14 @@ Update management:
 - **OMA-012D — Remote workspace:** If justified, select an existing SSH host and project, launch the host's Neovim and optionally resume a remote tmux session. Keep remote files, language servers and builds on the host. Preserve host key verification; no new credentials or file synchronisation.
 
 **Acceptance:** Optional reversible profile works offline after installation, user configuration remains intact, and M51 performance and session reliability are recorded. Native launcher and remote mode are gated on practical value. No WebView/editor engine, Docker/proot, added Android permissions, mandatory AI/LSP, startup downloads or changes to PTY/bootstrap. WATTS remains the shared runtime and orchestration owner.
+
+### OMA-009 — Voice and hands-free interaction — last
+
+**Status:** Planned last, after all preceding implementation priorities and reliable shared-runtime integration.
+
+- Add mobile voice input only after shared runtime integration is reliable; keep deliberate confirmation for consequential actions.
+
+**Acceptance:** Optional voice input; manual typing and normal terminal functionality unaffected.
 
 ## Required verification matrix
 
@@ -232,7 +250,7 @@ Update management:
 | Themes on a physical device | OMA-008A | No result recorded. Not blocking the acceptance |
 | Android 5 or 6, and `night-mode` set to `true` and `false` | OMA-008A | No result recorded. Not blocking the acceptance |
 | Origin and rights of the Solitude, Ethereal and Tokyo Night palettes | OMA-008A | **Pending, APK gate**. The values are from Omarchy 4.6.3-1, see the [details](docs/themes.md#licence) |
-| Pull request and GitHub CI | OMA-008A | **Pending** |
+| Pull request and GitHub CI | OMA-008A | [#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged; [exact-head CI passed](https://github.com/fsilverio-dev/omaterm/actions/runs/52872662495) |
 | Software keyboard on the Android emulator | OMA-002 | Not conclusive: deferred to the physical-device check |
 | Keyboard on a physical device | OMA-002 | **Pending, APK gate** |
 | Launcher icon, startup window, TV banner and About screen | OMA-002D | Open, APK gate: check on Android 7 or older, 8–11, and 12 or newer |
@@ -266,8 +284,7 @@ Package-owned files and user configuration are not changed. Other shells are not
 
 ### Release strategy for v0.1.0 to v0.3.0
 
-All are development pre-releases with source only and no APKs, since debug builds use a public test key and there is no
-independent signing key yet. v0.1.0 is published, v0.2.0 is tagged, and v0.3.0 is not tagged yet. See
+All are development pre-releases with source only and no APKs. Debug builds use a public test key, so a validated independent signing and distribution process is required before offering APKs. v0.1.0, v0.2.0 and v0.3.0 are tagged. See
 [docs/versioning.md](docs/versioning.md#release-strategy).
 
 ## Working model
@@ -280,8 +297,6 @@ independent signing key yet. v0.1.0 is published, v0.2.0 is tagged, and v0.3.0 i
 
 ## Immediate next action
 
-Open the **OMA-008A** pull request and get its GitHub CI checks to pass, before merging it and tagging v0.3.0 as a source-only
-pre-release. Close the APK gates before distributing an APK. Do not install a custom APK over an existing Termux.
+Begin **OMA-011A** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)), the ChatGPT Custom Tab experiment, using the [upstream source review](docs/oma-011a-upstream-review.md). Follow with OMA-010A and the remaining [implementation order](#implementation-order); voice and hands-free interaction is last.
 
-Next is **OMA-010A**, signed APK releases and the native updater, and then **OMA-004**, the Android-compatible WATTS CLI. The
-milestone identifiers do not change, and are not the order of implementation. The v0.0.1, v0.1.0 and v0.2.0 tags remain immutable.
+OMA-008A [#7](https://github.com/fsilverio-dev/omaterm/pull/7) is merged and v0.3.0 is tagged. Close the APK gates before distributing an APK. Do not install a custom APK over an existing Termux. Milestone identifiers and existing source tags remain unchanged.

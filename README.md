@@ -2,7 +2,7 @@
 
 **The planned W.A.T.T.S. Mobile terminal environment — an Omarchy-inspired Android fork of [Termux](https://github.com/termux/termux-app).**
 
-> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0, also source only, is merged and tagged. v0.3.0, a source-only pre-release with selectable themes, is implemented and accepted by the owner, but not tagged yet; its pull request and GitHub CI are pending. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. There is no public APK release or physical-device acceptance. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0, also source only, is merged and tagged. [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0), a source-only pre-release with selectable themes, is merged and tagged; GitHub CI passed. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. There is no public APK release or physical-device acceptance. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
 OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal is to make WATTS CLI the primary experience once configured, with a regular local shell and SSH sessions always available. The canonical [WATTS repository](https://github.com/fsilverio-dev/watts) owns the shared CLI, runtime agent, inference-provider interface, knowledge, orchestration and authority; WATTS Desktop will also use that runtime. OmaTerm owns Android presentation, session launching and platform integration, not a duplicate agent or execution engine.
 
@@ -19,22 +19,23 @@ OmaTerm is an **independent community project**. It is not an official Termux or
 
 ## Roadmap
 
-The detailed milestone sequence, verification gates and non-goals live in **[ROADMAP.md](ROADMAP.md)**.
+The detailed [implementation order](ROADMAP.md#implementation-order), verification gates and non-goals live in **[ROADMAP.md](ROADMAP.md)**. Completed milestones appear first, then planned work in priority order; milestone identifiers are unchanged.
 
 | Milestone | Purpose | Status |
 | --- | --- | --- |
 | OMA-001 | Reproducible unmodified upstream APK and test baseline | Owner-accepted emulator baseline; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged |
 | OMA-002 | Everforest visual foundation | Completed: [#4](https://github.com/fsilverio-dev/omaterm/pull/4) merged, four CI checks passed, [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) published as source only |
 | OMA-003 | WATTS Cloud/Local session launcher, WATTS and SSH settings | Completed for v0.2.0: [#5](https://github.com/fsilverio-dev/omaterm/issues/5), [#6](https://github.com/fsilverio-dev/omaterm/pull/6) merged |
+| OMA-008 | Native theme engine with four themes (OMA-008A) | Completed: [#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged, GitHub CI passed, v0.3.0 tagged |
+| OMA-011 | Project-scoped ChatGPT Custom Tab experiment | **Next implementation:** [#8](https://github.com/fsilverio-dev/omaterm/issues/8); physical-device memory comparison required |
+| OMA-010A | Signed APK and native updater | Follows OMA-011A; acceptance gates remain open |
 | OMA-004 | Android-compatible shared WATTS CLI | Planned |
 | OMA-005 | On-demand local llama.cpp integration | Planned |
 | OMA-006 | Shared instructions, knowledge and routing integration | Planned |
 | OMA-007 | Mobile–desktop runtime connectivity | Planned |
-| OMA-008 | Native theme engine with four themes (OMA-008A) | Implementation and owner acceptance complete for v0.3.0. **PR and GitHub CI pending** |
-| OMA-009 | Voice and hands-free interaction | Planned |
-| OMA-010 | Evidence-based optimization, update management and distribution review | Planned; **OMA-010A, signed APK releases and the native updater, is the next milestone** |
-| OMA-011 | Project-scoped ChatGPT Custom Tab experiment | Planned: [#8](https://github.com/fsilverio-dev/omaterm/issues/8); physical-device memory comparison required |
 | OMA-012 | Optional Neovim/LazyVim mobile IDE profile | Planned: [#10](https://github.com/fsilverio-dev/omaterm/issues/10); isolated profile and M51 validation before native launcher |
+| OMA-010 (remaining) | Evidence-based optimization and distribution review | Planned after OMA-012 |
+| OMA-009 | Voice and hands-free interaction | **Last** |
 
 WATTS CLI remains responsible for AI inference, model management and agent orchestration.
 
@@ -44,9 +45,9 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 **Completed:** [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5), the WATTS Cloud/Local launcher and its settings, for the source-only v0.2.0.
 
-**Implemented and owner-accepted, GitHub CI pending:** OMA-008A, the native theme engine, for the source-only v0.3.0.
+**Completed:** OMA-008A, the native theme engine, for source-only v0.3.0 ([#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged; GitHub CI passed).
 
-**Next milestone:** OMA-010A, signed APK releases and the native updater.
+**Next implementation:** OMA-011A, project-scoped ChatGPT Custom Tab. OMA-010A follows; voice and hands-free interaction is last.
 
 ## Themes
 
@@ -76,7 +77,7 @@ In local Bash sessions, `clear` also shows a compact header. Use `command clear`
 
 ### OMA-008A (v0.3.0)
 
-The owner accepted the theme engine. The settings regression tests and the full Gradle regression suite passed, and the debug APK was built and installed successfully. Solitude, Ethereal and Tokyo Night were validated visually with the WATTS Cloud interface. The pull request and GitHub CI are pending.
+The owner accepted the theme engine. The settings regression tests and the full Gradle regression suite passed, and the debug APK was built and installed successfully. Solitude, Ethereal and Tokyo Night were validated visually with the WATTS Cloud interface. [PR #7](https://github.com/fsilverio-dev/omaterm/pull/7) is merged and its GitHub CI passed.
 
 Physical-device behaviour, accessibility, and whether session processes keep their PIDs when the theme changes have no recorded validation. See the [validation status](docs/themes.md#validation-status).
 
