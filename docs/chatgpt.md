@@ -70,18 +70,20 @@ logged, and not included in Android backups. No conversation content, passwords 
 ### Dependency
 
 `androidx.browser:browser:1.9.0`, for the Custom Tabs intent and for finding a browser. 1.10.0 requires `minSdk` 23, and
-OmaTerm keeps `minSdk` 21 and `targetSdk` 28. **1.9.0 has not been resolved or built with OmaTerm yet**, see below.
+OmaTerm keeps `minSdk` 21 and `targetSdk` 28. 1.9.0 was resolved and built with OmaTerm, see below.
 
 A `<queries>` element is not needed for `targetSdk` 28. It must be added for `targetSdk` 30 or newer, or else browsers are
 not found.
 
 ## Validation status
 
+**Passed**, reported by the owner and recorded on 2026-12-31: the full Gradle regression suite, the debug APK build, and the
+resolution of AndroidX Browser 1.9.0.
+
 **Pending**, no results recorded:
 
-- Resolution and compatibility of the dependency: `minSdk` and `compileSdk` of the AAR, transitive versions, duplicate
-  classes, the merged manifest and the APK size.
-- Unit tests, lint, and debug and release builds.
+- A review of the merged manifest, transitive versions and the APK size.
+- Lint and the release build.
 - Opening, using and closing a private conversation on a device, with a running shell, SSH and WATTS session, and with
   unsent input.
 - Rotation and theme changes, with the picker, a dialog or a tab open.

@@ -241,6 +241,17 @@ public final class TerminalSession extends TerminalOutput {
         notifyScreenUpdate();
     }
 
+    /**
+     * Clear the display without writing to the process, see {@link TerminalEmulator#clearDisplay()}.
+     *
+     * @return Returns {@code false} if nothing was changed.
+     */
+    public boolean clearDisplay() {
+        if (mEmulator == null || !mEmulator.clearDisplay()) return false;
+        notifyScreenUpdate();
+        return true;
+    }
+
     /** Finish this terminal session by sending SIGKILL to the shell. */
     public void finishIfRunning() {
         if (isRunning()) {

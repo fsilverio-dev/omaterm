@@ -25,15 +25,17 @@ to move it. The terminal uses the changes when you return to it. Running session
 
 ## More menu
 
-By default, in this order: Set session name, Recovery session, Show extra keys, Keyboard, Paste, ChatGPT and Settings.
-**Copy transcript** and **Clear** are planned, and not available yet.
+By default, in this order: Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear,
+ChatGPT and Settings. See [terminal actions](terminal.md) for **Copy transcript** and **Clear**. If you had already changed
+the menu, your order is kept: Copy transcript is added after Keyboard, and Clear after Paste.
 
 These are hidden by default: Select URL, Share transcript, Autofill username, Autofill password, Reset terminal, Kill process,
 Keep screen on, Help, Report issue, and the shortcuts of the bar. The autofill actions only appear if autofill is enabled in
 Android. Kill process and Report issue ask first, as before.
 
-The terminal actions are also in the context menu of the terminal, whatever is configured here: select text and tap **More**
-in its toolbar, or right-click with a mouse. **Share selected text** is only there. The entry **Style**, for the
+The hidden terminal actions are also in the context menu of the terminal, whatever is configured here: select text and tap
+**More** in its toolbar, or right-click with a mouse. **Share selected text** is only there, and Copy transcript and Clear are
+only in the More menu. The entry **Style**, for the
 Termux:Styling plugin, was removed: use [**Settings → Themes**](themes.md).
 
 A long press is only available in the bar. To change a remembered choice of WATTS or SSH that is only in the More menu, use
@@ -155,8 +157,9 @@ To add an action, add it to `NavigationAction`, to the defaults in `NavigationSe
 
 ## Validation status of the navigation settings
 
-**Automated:** tests are written, but **have not been run**, and the code has not been compiled. Covered by
-`NavigationSettingsTest`, `NavigationPreferencesTest`, `NavigationDispatchTest`, `ShortcutBarTest` and
+**Automated:** the full Gradle regression suite and the debug APK build passed for Stage B, reported by the owner and recorded
+on 2026-12-31. This was before Copy transcript and Clear were added, whose tests are [pending](terminal.md#validation-status).
+Covered by `NavigationSettingsTest`, `NavigationPreferencesTest`, `NavigationDispatchTest`, `ShortcutBarTest` and
 `SettingsNavigationTest`: defaults, order, persistence, recovery, locked entries, restoring defaults, access to hidden
 shortcuts, handlers, and the confirmation of Kill process.
 

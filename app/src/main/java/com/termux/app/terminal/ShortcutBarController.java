@@ -69,7 +69,10 @@ public final class ShortcutBarController {
         mHandlers.put(NavigationAction.EXTRA_KEYS, mActivity::toggleTerminalToolbar);
         mHandlers.put(NavigationAction.KEYBOARD, () ->
             runWithWindowFocus(mActivity.getTerminalView(), this::toggleSoftKeyboard));
+        mHandlers.put(NavigationAction.COPY_TRANSCRIPT, () ->
+            mActivity.getTermuxTerminalViewClient().copySessionTranscript());
         mHandlers.put(NavigationAction.PASTE, () -> mActivity.getTermuxTerminalViewClient().doPaste());
+        mHandlers.put(NavigationAction.CLEAR, () -> mActivity.getTermuxTerminalViewClient().clearDisplay());
 
         mHandlers.put(NavigationAction.SELECT_URL, () ->
             mActivity.getTermuxTerminalViewClient().showUrlSelection());
@@ -217,7 +220,9 @@ public final class ShortcutBarController {
                     item.setEnabled(session != null);
                     break;
                 case RENAME_SESSION:
+                case COPY_TRANSCRIPT:
                 case PASTE:
+                case CLEAR:
                 case SELECT_URL:
                 case SHARE_TRANSCRIPT:
                 case RESET_TERMINAL:

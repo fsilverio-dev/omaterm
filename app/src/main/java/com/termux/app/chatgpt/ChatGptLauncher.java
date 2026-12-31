@@ -157,9 +157,9 @@ public final class ChatGptLauncher {
             .setData(Uri.parse(url));
     }
 
+    /** Create an intent that opens {@code url} in the default browser, even if another app accepts such links. */
     @NonNull
-    @VisibleForTesting
-    static Intent createBrowserIntent(@NonNull String url) {
+    public static Intent createBrowserIntent(@NonNull String url) {
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE);
         // Android selects the app with this intent, and then sends it the one with the URL.
         intent.setSelector(createAnyBrowserIntent());

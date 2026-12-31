@@ -3,7 +3,7 @@
 **Project:** [fsilverio-dev/omaterm](https://github.com/fsilverio-dev/omaterm)  
 **Source:** [termux/termux-app](https://github.com/termux/termux-app)  
 **Initial baseline:** `e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d`  
-**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. [OMA-008A](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, its GitHub CI passed, and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0) is tagged as a source-only development pre-release. OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, are implemented for v0.4.0, whose signed APK is installed on a physical device. The first in-app upgrade is pending. Distribution is private, and public APK distribution is deferred. **OMA-011A (ChatGPT Custom Tab) is implemented for v0.5.0, and its validation is pending.**
+**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. [OMA-008A](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, its GitHub CI passed, and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0) is tagged as a source-only development pre-release. OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, are implemented for v0.4.0, whose signed APK is installed on a physical device. The first in-app upgrade is pending. Distribution is private, and public APK distribution is deferred. **OMA-011A (ChatGPT Custom Tab) is implemented for v0.5.0. Its automated validation passed, and device validation is pending.**
 
 ## Objective
 
@@ -113,7 +113,7 @@ open. See the [validation record](#validation-record) for the results and the ch
 
 ### OMA-011 — Project-scoped ChatGPT companion
 
-**Status:** OMA-011A is implemented for v0.5.0, not accepted: the dependency resolution, build, tests and device checks are pending, see [docs/chatgpt.md](docs/chatgpt.md#validation-status). [OMA-011A, issue #8](https://github.com/fsilverio-dev/omaterm/issues/8). The Custom Tab remains an optional, independent experiment; the existing release/update, WATTS CLI and editor acceptance requirements are unchanged.
+**Status:** OMA-011A (Stage A of v0.5.0) is implemented, not accepted: the dependency resolution, debug build and regression tests passed, and the device checks are pending, see [docs/chatgpt.md](docs/chatgpt.md#validation-status). [OMA-011A, issue #8](https://github.com/fsilverio-dev/omaterm/issues/8). The Custom Tab remains an optional, independent experiment; the existing release/update, WATTS CLI and editor acceptance requirements are unchanged.
 
 **OMA-011A — Single-conversation Custom Tab:**
 
@@ -130,8 +130,8 @@ open. See the [validation record](#validation-record) for the results and the ch
 
 ### v0.5.0 supporting requirements
 
-**Status:** Stage B, the navigation, is implemented, not validated. Stage C, the terminal requirements, is planned, except for
-the menu changes marked below. These support OMA-011A, which remains the major implementation of v0.5.0, and have no
+**Status:** Stage B, the navigation, is implemented, and its automated validation passed. Stage C, the terminal requirements,
+is implemented, and its tests have not been run. Device validation of both is pending. These support OMA-011A, which remains the major implementation of v0.5.0, and have no
 milestone identifier of their own. Deliver them as separate, narrowly scoped pull requests.
 
 **Navigation (Stage B, implemented):** see [docs/shortcut-bar.md](docs/shortcut-bar.md#navigation-settings) for the behaviour
@@ -146,7 +146,7 @@ and [validation status](docs/shortcut-bar.md#validation-status-of-the-navigation
 - **Restore default configuration** resets the order and visibility of both.
 - Essential actions that are hidden remain accessible, at least through **Settings → Navigation**.
 
-Default order of the **More** menu. Copy transcript and Clear are not shown until Stage C adds them at these positions:
+Default order of the **More** menu. Stage C added Copy transcript and Clear, also to menus that were already customized:
 
 1. Set session name
 2. Recovery session, without the "(failsafe)" label. The behaviour does not change
@@ -158,14 +158,15 @@ Default order of the **More** menu. Copy transcript and Clear are not shown unti
 8. ChatGPT
 9. Settings, locked
 
-**Terminal (Stage C, planned):**
+**Terminal (Stage C, implemented):** see [docs/terminal.md](docs/terminal.md) for the behaviour, limitations and
+[validation status](docs/terminal.md#validation-status).
 
-- **Copy transcript** copies directly to the clipboard, including the available scrollback. Handle transcripts that exceed the
-  clipboard limit of Android without a crash or silent truncation.
-- **Clear** clears the terminal display without ending the session or its processes. Decide before implementation whether it
-  also clears the scrollback, and how it behaves in full-screen programs.
-- HTTP and HTTPS links in the terminal are clickable and open in the default browser of the device. Build on the existing
-  `terminal-onclick-url-open` support, and do not break text selection, the keyboard or mouse input of terminal programs.
+- **Copy transcript** copies directly to the clipboard, including the available scrollback. If the transcript exceeds the
+  limit, only the newest part is copied, and the user is told.
+- **Clear** clears the terminal display without ending the session or writing to its processes. The scrollback is kept, and
+  receives the output above the prompt. Full-screen programs are not cleared.
+- HTTP and HTTPS links in the terminal are clickable and open in the default browser of the device, unless
+  `terminal-onclick-url-open` is `false`. Programs that use the mouse get the tap instead.
 - Implemented in Stage B: remove the redundant **Terminal menu** entry from **More**, and the legacy **Style** entry from the
   terminal menu.
 - Implemented in Stage B: preserve the useful upstream terminal actions, like selecting a URL, sharing the transcript or selected text, autofill, reset,
@@ -353,12 +354,15 @@ Update management:
 | Private distribution: check, download and verification from the private server on a device | OMA-010A3 | **Pending** |
 | Update from one signed release to the next with the native updater, keeping `$HOME`, `$PREFIX` and settings | OMA-010A2 | **Pending, untested**: validate when upgrading from v0.4.0 to v0.5.0, see the [steps](docs/releasing.md#testing-the-updater) and the [settings to check](#v050-supporting-requirements) |
 | Final distribution approval | OMA-010A1 | **Deferred, APK gate**: no public distribution for now |
-| AndroidX Browser 1.9.0: resolution, SDK requirements, merged manifest and APK size | OMA-011A | **Pending** |
-| Regression tests, lint and builds with the ChatGPT companion | OMA-011A | **Pending** |
+| AndroidX Browser 1.9.0: resolution | OMA-011A, v0.5.0 Stage A | Resolved, reported by the owner and recorded on 2026-12-31 |
+| AndroidX Browser 1.9.0: review of the merged manifest and APK size | OMA-011A, v0.5.0 Stage A | **Pending** |
+| Full Gradle regression suite and debug APK build | v0.5.0 Stages A and B | Passed, reported by the owner and recorded on 2026-12-31, before Stage C |
+| Lint and release build | v0.5.0 Stages A and B | **Pending**: no result recorded |
 | Opening a private conversation and returning to the same terminal session, on a device | OMA-011A | **Pending** |
 | Memory of the Custom Tab compared with the native ChatGPT app, on the Galaxy M51 | OMA-011A | **Pending**: no benefit is claimed |
-| Navigation settings, automated: compilation, unit tests, lint and builds | v0.5.0 Stage B | **Pending**: tests written, not run |
 | Navigation settings, on a device: [remaining checks](docs/shortcut-bar.md#validation-status-of-the-navigation-settings) | v0.5.0 Stage B | **Pending** |
+| Copy transcript, Clear and links, automated: compilation, unit tests, lint and builds | v0.5.0 Stage C | **Pending**: tests written, not run |
+| Copy transcript, Clear and links, on a device: [remaining checks](docs/terminal.md#validation-status) | v0.5.0 Stage C | **Pending** |
 | Startup, memory and APK size | OMA-002 | Recorded, not conclusive: see [docs/benchmark-v0.1.0.md](docs/benchmark-v0.1.0.md) |
 
 It is not known whether the software keyboard behaviour is caused by OmaTerm or by the emulator. On a physical device,
@@ -396,10 +400,10 @@ APKs publicly. See [docs/versioning.md](docs/versioning.md#release-strategy).
 
 ## Immediate next action
 
-Validate **OMA-011A** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)), the ChatGPT Custom Tab experiment, for v0.5.0, starting with
-the [dependency and builds](docs/chatgpt.md#validation-status), and the
-[navigation settings](docs/shortcut-bar.md#validation-status-of-the-navigation-settings). Then implement the remaining
-[supporting requirements](#v050-supporting-requirements). The owner then prepares v0.5.0 as a
+Run the full Gradle regression suite and builds with the [terminal actions and links](docs/terminal.md#validation-status),
+Stage C of v0.5.0. Then validate all three stages on a physical device: **OMA-011A**
+([#8](https://github.com/fsilverio-dev/omaterm/issues/8)), the [ChatGPT Custom Tab experiment](docs/chatgpt.md#validation-status), the
+[navigation settings](docs/shortcut-bar.md#validation-status-of-the-navigation-settings), and Stage C. The owner then prepares v0.5.0 as a
 [private release](docs/releasing.md#private-distribution) and [tests the in-app upgrade](docs/releasing.md#testing-the-updater) from
 v0.4.0. Follow with the remaining [implementation order](#implementation-order); voice and hands-free interaction is last.
 

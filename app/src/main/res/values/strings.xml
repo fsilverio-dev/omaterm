@@ -143,7 +143,16 @@
         layout, so there is nothing to show.\n\nUse the default keys instead? Your file will not be changed, and
         any keys that you add to it later will be used.</string>
     <string name="action_use_default_extra_keys">Use default keys</string>
+    <string name="action_copy_transcript">Copy transcript</string>
+    <string name="msg_transcript_copied">Transcript copied</string>
+    <string name="msg_transcript_copied_truncated">The transcript is too long. Only the newest part was copied.</string>
+    <string name="msg_transcript_empty">The terminal is empty. Nothing was copied.</string>
+    <string name="error_transcript_copy_failed">The transcript could not be copied</string>
+    <string name="msg_session_unavailable">No terminal session is available</string>
     <string name="action_paste">Paste</string>
+    <string name="action_clear">Clear</string>
+    <string name="msg_clear_not_possible">Not cleared, since the running program controls the screen</string>
+    <string name="error_link_no_browser">No browser was found to open the link</string>
     <string name="action_new_failsafe_session">Recovery session</string>
 
 

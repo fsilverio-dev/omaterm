@@ -1,6 +1,8 @@
 package com.termux.app;
 
 import android.app.AlertDialog;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 
@@ -9,6 +11,8 @@ import com.termux.app.activities.HelpActivity;
 import com.termux.app.activities.SettingsActivity;
 import com.termux.app.terminal.NavigationAction;
 import com.termux.app.terminal.ShortcutBarController;
+import com.termux.app.terminal.TerminalFixtures;
+import com.termux.app.terminal.TermuxTerminalViewClient;
 import com.termux.terminal.TerminalSession;
 import com.termux.view.TerminalView;
 
@@ -21,12 +25,13 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowToast;
 
 import java.util.EnumSet;
 
 /**
  * Checks that the navigation actions reach their handlers. The activity is not created, since that would need the
- * service and bootstrap, so actions that use its clients can only be checked on a device.
+ * service and bootstrap, so only some of the actions that use its clients can be checked here.
  */
 @RunWith(RobolectricTestRunner.class)
 public class NavigationDispatchTest {
@@ -79,6 +84,74 @@ public class NavigationDispatchTest {
         Assert.assertFalse(dialog.isShowing());
         Assert.assertTrue(session.isRunning());
         Assert.assertSame(session, mActivity.getCurrentSession());
+    }
+
+    private void showSession(TerminalSession session) {
+        mActivity.mTermuxTerminalViewClient = new TermuxTerminalViewClient(mActivity, null);
+        mActivity.mTerminalView = new TerminalView(mActivity, null);
+        mActivity.mTerminalView.setTerminalViewClient(mActivity.mTermuxTerminalViewClient);
+        mActivity.mTerminalView.attachSession(session);
+        // The view only sets it once it has a size.
+        mActivity.mTerminalView.mEmulator = session.getEmulator();
+    }
+
+    private void assertToast(int message) {
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(mActivity.getString(message), ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void testCopyTranscript() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        showSession(session);
+        mController.run(NavigationAction.COPY_TRANSCRIPT);
+        assertToast(R.string.msg_transcript_empty);
+
+        TerminalFixtures.append(session, "1\r\n2\r\n3\r\n4");
+        mController.run(NavigationAction.COPY_TRANSCRIPT);
+        assertToast(R.string.msg_transcript_copied);
+
+        ClipboardManager clipboard = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+        Assert.assertNotNull(clipboard.getPrimaryClip());
+        Assert.assertEquals("1\n2\n3\n4", String.valueOf(clipboard.getPrimaryClip().getItemAt(0).getText()));
+        Assert.assertNull("Must not open the share sheet", Shadows.shadowOf(mActivity).getNextStartedActivity());
+    }
+
+    @Test
+    public void testClear() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        TerminalFixtures.append(session, "1\r\n2\r\n3\r\n$ ");
+        showSession(session);
+        mActivity.mTerminalView.setTopRow(-1);
+
+        mController.run(NavigationAction.CLEAR);
+        Assert.assertEquals(0, session.getEmulator().getCursorRow());
+        Assert.assertEquals("$", session.getEmulator().getSelectedText(0, 0, 20, 3).trim());
+        Assert.assertEquals("1\n2\n3\n$", session.getEmulator().getScreen().getTranscriptText());
+        Assert.assertEquals("Shows the cleared display", 0, mActivity.mTerminalView.getTopRow());
+        Assert.assertTrue(session.isRunning());
+        Assert.assertSame(session, mActivity.getCurrentSession());
+    }
+
+    @Test
+    public void testClearInFullScreenProgram() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        TerminalFixtures.append(session, "\033[?1049h\033[Hvim");
+        showSession(session);
+
+        mController.run(NavigationAction.CLEAR);
+        assertToast(R.string.msg_clear_not_possible);
+        Assert.assertEquals("vim", session.getEmulator().getScreen().getTranscriptText());
+    }
+
+    @Test
+    public void testUnavailableSession() {
+        showSession(TerminalFixtures.createSessionWithoutEmulator());
+        for (NavigationAction action : new NavigationAction[]{NavigationAction.COPY_TRANSCRIPT, NavigationAction.CLEAR}) {
+            ShadowToast.reset();
+            mController.run(action);
+            assertToast(R.string.msg_session_unavailable);
+        }
     }
 
 }
