@@ -3,7 +3,7 @@
 **Project:** [fsilverio-dev/omaterm](https://github.com/fsilverio-dev/omaterm)  
 **Source:** [termux/termux-app](https://github.com/termux/termux-app)  
 **Initial baseline:** `e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d`  
-**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. OMA-008A is implemented and owner-accepted for v0.3.0, a source-only pre-release that is not tagged yet; its pull request and GitHub CI are pending. OMA-010A is the next milestone.
+**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. OMA-008A is completed for v0.3.0, a source-only pre-release that is merged and tagged. OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, are in progress for v0.4.0. Public APK distribution is deferred.
 
 ## Objective
 
@@ -53,7 +53,7 @@ source-only development pre-release, and an APK built from the tag was tested su
 
 ### Responsibility boundary for WATTS milestones
 
-**WATTS CLI remains responsible for AI inference, model management and agent orchestration.** OmaTerm only installs, launches, connects to and reports on it. OMA-003 and OMA-008A are implemented and accepted, and the other milestones from OMA-004 to OMA-010 are planned.
+**WATTS CLI remains responsible for AI inference, model management and agent orchestration.** OmaTerm only installs, launches, connects to and reports on it. OMA-003 and OMA-008A are implemented and accepted, OMA-010A1 to OMA-010A3 are in progress, and the rest of OMA-004 to OMA-010 is planned.
 
 ### OMA-003 — Session launcher (v0.2.0) — completed
 
@@ -69,8 +69,8 @@ theme. The upstream donation link is in About.
 list shows connection details, and SSH and WATTS Cloud each remember their own host.
 
 Later milestones add their own entry to the settings screen when they have something to configure: WATTS CLI updates
-(OMA-004), performance (OMA-005), voice (OMA-009) and OmaTerm updates (OMA-010). There are no
-placeholders for them until then.
+(OMA-004), performance (OMA-005) and voice (OMA-009). There are no placeholders for them until then. OMA-010A2 added
+**Updates** for OmaTerm itself.
 
 - Build on the shortcut bar to provide WATTS, Terminal and SSH launch options through existing session APIs; preserve ordinary shell access.
 - Allow configuration of a local WATTS installation and remote host; if absent, explain and offer a normal shell.
@@ -110,10 +110,10 @@ placeholders for them until then.
 
 **Acceptance:** Explicit host selection and recoverable connectivity; no silent fallback or credential duplication. Remote WATTS works with Omarchy/Arch Linux and, where available, Windows/OpenSSH.
 
-### OMA-008 — Native themes (v0.3.0) — accepted, GitHub CI pending
+### OMA-008 — Native themes (v0.3.0) — completed
 
 **Status:** Implementation and owner acceptance of OMA-008A are complete, with all four themes instead of only Solitude as
-planned before. The pull request and GitHub CI are pending. v0.3.0 is a source-only pre-release, and the APK gates remain
+planned before. [PR #7](https://github.com/fsilverio-dev/omaterm/pull/7) is merged and v0.3.0 is tagged. It is a source-only pre-release, and the APK gates remain
 open. See the [validation record](#validation-record) for the results and the checks without one, and
 [docs/themes.md](docs/themes.md) for the palettes, design, limitations and
 [acceptance criteria](docs/themes.md#acceptance-criteria).
@@ -134,8 +134,20 @@ open. See the [validation record](#validation-record) for the results and the ch
 
 ### OMA-010 — Optimization, update management and distribution review
 
-**OMA-010A, signed APK releases and the native updater, is the next milestone.** It covers the independent signing key, and the update management and
-the parts of the distribution review below that signed updates need.
+**OMA-010A, signed APK releases and the native updater,** covers the independent signing key, and the update management and
+the parts of the distribution review below that signed updates need:
+
+- **OMA-010A1, signed release pipeline (v0.4.0) — in progress.** Independent signing that fails without a key, an increasing
+  Android `versionCode`, release checks, a manifest for the updater, and a release workflow that needs an approval. See
+  [docs/releasing.md](docs/releasing.md). A fresh installation of the signed APK is accepted. **Physical-device validation and
+  the final distribution approval are pending.**
+- **OMA-010A2, native updater (v0.4.0) — implemented, not accepted.** **Settings → Updates** finds, downloads and verifies a
+  newer release, and hands it to the package installer of Android. Everything is started by the user. See
+  [its behaviour and limitations](docs/releasing.md#native-updater). **A real signed update is pending.**
+- **OMA-010A3, private release distribution (v0.4.0) — implemented, not accepted.** The updater uses a private HTTPS server that
+  the user configures, or GitHub if it is selected, without a fallback. `distribution/release.py` prepares the files from signed
+  APKs, also for only Android 7 or newer. See [private distribution](docs/releasing.md#private-distribution). OmaTerm is for
+  personal use for now, so **public APK distribution is deferred**, and its gates remain open.
 
 Optimization:
 
@@ -204,7 +216,7 @@ Update management:
 | Themes on a physical device | OMA-008A | No result recorded. Not blocking the acceptance |
 | Android 5 or 6, and `night-mode` set to `true` and `false` | OMA-008A | No result recorded. Not blocking the acceptance |
 | Origin and rights of the Solitude, Ethereal and Tokyo Night palettes | OMA-008A | **Pending, APK gate**. The values are from Omarchy 4.6.3-1, see the [details](docs/themes.md#licence) |
-| Pull request and GitHub CI | OMA-008A | **Pending** |
+| Pull request | OMA-008A | [#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged, v0.3.0 tagged on the merge commit |
 | Software keyboard on the Android emulator | OMA-002 | Not conclusive: deferred to the physical-device check |
 | Keyboard on a physical device | OMA-002 | **Pending, APK gate** |
 | Launcher icon, startup window, TV banner and About screen | OMA-002D | Open, APK gate: check on Android 7 or older, 8–11, and 12 or newer |
@@ -215,7 +227,19 @@ Update management:
 | Release and CI workflows | OMA-002F | Unsafe release workflows removed and branch filters updated, see [docs/versioning.md](docs/versioning.md#release-strategy) |
 | Licence files | OMA-002 | GPLv3 text added as [COPYING](COPYING). Original MIT licences added for [Omarchy](docs/licenses/omarchy-MIT.txt) and [Everforest](docs/licenses/everforest-MIT.txt) |
 | Everforest palette provenance | OMA-002 | Not known which Everforest file or version Omarchy's values were taken from, see the [details](docs/everforest-palette.md#licence) |
-| Independent APK signing and distribution | OMA-010 | **Pending, APK gate** |
+| Signed release pipeline | OMA-010A1 | Implemented. **Pending:** tests, CI, and a rehearsal with the real key |
+| Independent signing key | OMA-010A1 | Created, and its certificate is pinned. **Pending, APK gate:** no result recorded for the backups and restoring one |
+| Fresh installation of the signed v0.4.0 APK | OMA-010A1 | Accepted by the owner, recorded on 2026-12-30. The device was not recorded, so this does not close the physical-device gate |
+| Signed release APK, reduced with R8, on a physical ARM64 device | OMA-010A1 | **Pending, APK gate** |
+| Regression tests | OMA-010A1, OMA-010A2 | All passed, reported by the owner and recorded on 2026-12-31, before OMA-010A3 |
+| Signed v0.4.0 APK with the updater | OMA-010A2 | Built and installed successfully, recorded on 2026-12-31. Built before OMA-010A3 |
+| Updates page | OMA-010A2 | Validated visually by the owner, before the update source was added |
+| Updates page on narrow and wide screens, with all themes, TalkBack and a keyboard | OMA-010A2, OMA-010A3 | **Pending**: no itemized result recorded |
+| HTTPS connectivity to the private server over Tailscale | OMA-010A3 | Confirmed by the owner from a ThinkPad and a Samsung Galaxy M51, recorded on 2026-12-31 |
+| Private distribution: release tooling and unit tests, lint, and debug and signed builds | OMA-010A3 | **Pending**: no result recorded yet |
+| Private distribution: check, download and verification from the private server on a device | OMA-010A3 | **Pending** |
+| Update from one signed release to the next with the native updater, keeping `$HOME`, `$PREFIX` and settings | OMA-010A2 | **Pending**: needs two signed builds with the updater and different version codes, see the [steps](docs/releasing.md#testing-the-updater) |
+| Final distribution approval | OMA-010A1 | **Deferred, APK gate**: no public distribution for now |
 | Startup, memory and APK size | OMA-002 | Recorded, not conclusive: see [docs/benchmark-v0.1.0.md](docs/benchmark-v0.1.0.md) |
 
 It is not known whether the software keyboard behaviour is caused by OmaTerm or by the emulator. On a physical device,
@@ -238,9 +262,9 @@ Package-owned files and user configuration are not changed. Other shells are not
 
 ### Release strategy for v0.1.0 to v0.3.0
 
-All are development pre-releases with source only and no APKs, since debug builds use a public test key and there is no
-independent signing key yet. v0.1.0 is published, v0.2.0 is tagged, and v0.3.0 is not tagged yet. See
-[docs/versioning.md](docs/versioning.md#release-strategy).
+All are development pre-releases with source only and no APKs, since debug builds use a public test key and there was no
+independent signing key at that time. v0.1.0 is published, and v0.2.0 and v0.3.0 are tagged. v0.4.0 is planned as the first release
+with signed APKs. See [docs/versioning.md](docs/versioning.md#release-strategy).
 
 ## Working model
 
@@ -252,8 +276,10 @@ independent signing key yet. v0.1.0 is published, v0.2.0 is tagged, and v0.3.0 i
 
 ## Immediate next action
 
-Open the **OMA-008A** pull request and get its GitHub CI checks to pass, before merging it and tagging v0.3.0 as a source-only
-pre-release. Close the APK gates before distributing an APK. Do not install a custom APK over an existing Termux.
+Review **OMA-010A1**, **OMA-010A2** and **OMA-010A3**, and get their GitHub CI checks to pass. The owner then prepares a
+[private release](docs/releasing.md#private-distribution) and [tests a real update](docs/releasing.md#testing-the-updater).
+Public distribution is deferred: close the APK gates before following the [release procedure](docs/releasing.md#release-procedure).
+Do not install a custom APK over an existing Termux.
 
-Next is **OMA-010A**, signed APK releases and the native updater, and then **OMA-004**, the Android-compatible WATTS CLI. The
-milestone identifiers do not change, and are not the order of implementation. The v0.0.1, v0.1.0 and v0.2.0 tags remain immutable.
+Next is **OMA-004**, the Android-compatible WATTS CLI. The milestone identifiers do not change, and are not the order of
+implementation. The v0.0.1, v0.1.0, v0.2.0 and v0.3.0 tags remain immutable.

@@ -2,7 +2,7 @@
 
 **The planned W.A.T.T.S. Mobile terminal environment — an Omarchy-inspired Android fork of [Termux](https://github.com/termux/termux-app).**
 
-> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0, also source only, is merged and tagged. v0.3.0, a source-only pre-release with selectable themes, is implemented and accepted by the owner, but not tagged yet; its pull request and GitHub CI are pending. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. There is no public APK release or physical-device acceptance. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0 and v0.3.0, also source only, are merged and tagged. v0.4.0 prepares signed APKs, a native updater and private release distribution. The signed APK was built and installed, while a signed update is pending. OmaTerm is for personal use for now, and public APK distribution is deferred. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. There is no public APK release or physical-device acceptance. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
 OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal is to make WATTS CLI the primary experience once configured, with a regular local shell and SSH sessions always available. The canonical [WATTS repository](https://github.com/fsilverio-dev/watts) owns the shared CLI, runtime agent, inference-provider interface, knowledge, orchestration and authority; WATTS Desktop will also use that runtime. OmaTerm owns Android presentation, session launching and platform integration, not a duplicate agent or execution engine.
 
@@ -30,9 +30,9 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 | OMA-005 | On-demand local llama.cpp integration | Planned |
 | OMA-006 | Shared instructions, knowledge and routing integration | Planned |
 | OMA-007 | Mobile–desktop runtime connectivity | Planned |
-| OMA-008 | Native theme engine with four themes (OMA-008A) | Implementation and owner acceptance complete for v0.3.0. **PR and GitHub CI pending** |
+| OMA-008 | Native theme engine with four themes (OMA-008A) | Completed for v0.3.0: [#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged and tagged |
 | OMA-009 | Voice and hands-free interaction | Planned |
-| OMA-010 | Evidence-based optimization, update management and distribution review | Planned; **OMA-010A, signed APK releases and the native updater, is the next milestone** |
+| OMA-010 | Evidence-based optimization, update management and distribution review | **The signed release pipeline (OMA-010A1), native updater (OMA-010A2) and private distribution (OMA-010A3) are in progress for v0.4.0**. Public distribution is deferred. The rest is planned |
 
 WATTS CLI remains responsible for AI inference, model management and agent orchestration.
 
@@ -42,9 +42,15 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 **Completed:** [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5), the WATTS Cloud/Local launcher and its settings, for the source-only v0.2.0.
 
-**Implemented and owner-accepted, GitHub CI pending:** OMA-008A, the native theme engine, for the source-only v0.3.0.
+**Completed:** OMA-008A, the native theme engine, for the source-only v0.3.0.
 
-**Next milestone:** OMA-010A, signed APK releases and the native updater.
+**In progress:** OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, for v0.4.0. See [docs/releasing.md](docs/releasing.md).
+
+**Next:** OMA-004, the Android-compatible WATTS CLI.
+
+## Updates
+
+**Settings → Updates** checks for releases, and downloads, verifies and installs one with a higher Android version code. They come from your own private HTTPS server, whose URL must be set first, or from the releases of this repository if you select GitHub. There is no fallback from one to the other. See [private distribution](docs/releasing.md#private-distribution) for hosting it with Tailscale Serve. Every step only runs when you tap it, and Android asks before installing. The APK must have the release certificate and the installed bootstrap variant. Debug builds cannot be updated this way. See [the behaviour and limitations](docs/releasing.md#native-updater).
 
 ## Themes
 
@@ -72,9 +78,13 @@ In local Bash sessions, `clear` also shows a compact header. Use `command clear`
 
 ## Build status
 
+### OMA-010A1, OMA-010A2 and OMA-010A3 (v0.4.0)
+
+The signing configuration, release checks and a manually started release workflow are implemented, and the release certificate is pinned. For OMA-010A1 and OMA-010A2, the owner reported that all regression tests passed, that the signed APK was built and installed, and that the Updates page was validated visually. OMA-010A3 adds a private update source and the tooling for it. HTTPS connectivity to the private server was confirmed from a ThinkPad and a Samsung Galaxy M51. **The tests and builds with OMA-010A3 and a real signed update are pending, and public distribution is deferred.** The Android `versionCode` now counts OmaTerm releases, which [changes `TERMUX_APP__VERSION_CODE`](docs/versioning.md#impact-on-termux_app__version_code). Read the [installation and migration risks](docs/releasing.md#installation-and-migration-risks) before installing any OmaTerm APK.
+
 ### OMA-008A (v0.3.0)
 
-The owner accepted the theme engine. The settings regression tests and the full Gradle regression suite passed, and the debug APK was built and installed successfully. Solitude, Ethereal and Tokyo Night were validated visually with the WATTS Cloud interface. The pull request and GitHub CI are pending.
+The owner accepted the theme engine. The settings regression tests and the full Gradle regression suite passed, and the debug APK was built and installed successfully. Solitude, Ethereal and Tokyo Night were validated visually with the WATTS Cloud interface. [PR #7](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, and v0.3.0 is tagged.
 
 Physical-device behaviour, accessibility, and whether session processes keep their PIDs when the theme changes have no recorded validation. See the [validation status](docs/themes.md#validation-status).
 

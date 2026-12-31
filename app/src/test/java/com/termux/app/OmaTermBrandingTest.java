@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Bundle;
 
 import com.termux.BuildConfig;
 import com.termux.R;
@@ -60,18 +61,29 @@ public class OmaTermBrandingTest {
 
     @Test
     public void testVersionsAreSeparate() {
-        Assert.assertEquals("0.3.0",BuildConfig.OMATERM_VERSION_NAME);
+        Assert.assertEquals("0.4.0", BuildConfig.OMATERM_VERSION_NAME);
 
         // Exported as TERMUX_VERSION. CI builds append the commit hash as build metadata.
         Assert.assertTrue(BuildConfig.VERSION_NAME, BuildConfig.VERSION_NAME.matches("0\\.118\\.0([-+].*)?"));
-        Assert.assertEquals(118, BuildConfig.VERSION_CODE);
+
+        // Counts OmaTerm releases, and is exported as TERMUX_APP__VERSION_CODE. Must increase for every release.
+        Assert.assertEquals(100001, BuildConfig.VERSION_CODE);
+    }
+
+    /** The release tooling reads these from the APK. */
+    @Test
+    public void testReleaseMetadata() throws Exception {
+        Bundle metaData = mContext.getPackageManager()
+            .getApplicationInfo(mContext.getPackageName(), PackageManager.GET_META_DATA).metaData;
+        Assert.assertEquals(BuildConfig.OMATERM_VERSION_NAME, metaData.getString("com.termux.OMATERM_VERSION_NAME"));
+        Assert.assertEquals(BuildConfig.TERMUX_PACKAGE_VARIANT, metaData.getString("com.termux.OMATERM_PACKAGE_VARIANT"));
     }
 
     @Test
     public void testAbout() {
         String about = OmaTermInfo.getAboutMarkdownString(mContext);
 
-        Assert.assertTrue(about, about.startsWith("## OmaTerm v0.3.0\n"));
+        Assert.assertTrue(about, about.startsWith("## OmaTerm v0.4.0\n"));
         Assert.assertTrue(about, about.contains(BuildConfig.VERSION_NAME));
         Assert.assertTrue(about, about.contains("https://github.com/termux/termux-app"));
         Assert.assertTrue(about, about.contains("https://github.com/termux/termux-app/graphs/contributors"));

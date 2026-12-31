@@ -175,6 +175,17 @@
             android:grantUriPermissions="true"
             android:permission="${TERMUX_PACKAGE_NAME}.permission.RUN_COMMAND" />
 
+        <!-- Lets the package installer read a downloaded update, and nothing else. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${TERMUX_PACKAGE_NAME}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
+
 
         <receiver
             android:name=".app.TermuxOpenReceiver"
@@ -205,6 +216,15 @@
                 <action android:name="${TERMUX_PACKAGE_NAME}.RUN_COMMAND" />
             </intent-filter>
         </service>
+
+
+        <!-- Checked in release APKs by distribution/release.py -->
+        <meta-data
+            android:name="${TERMUX_PACKAGE_NAME}.OMATERM_VERSION_NAME"
+            android:value="${OMATERM_VERSION_NAME}" />
+        <meta-data
+            android:name="${TERMUX_PACKAGE_NAME}.OMATERM_PACKAGE_VARIANT"
+            android:value="${OMATERM_PACKAGE_VARIANT}" />
 
 
         <!-- This (or rather, value 2.1 or higher) is needed to make the Samsung Galaxy S8 mark the

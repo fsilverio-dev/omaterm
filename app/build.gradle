@@ -11,10 +11,15 @@ ext {
     // Currently supported values are: [ "apt-android-7" "apt-android-5" ]
     packageVariant = System.getenv("TERMUX_PACKAGE_VARIANT") ?: "apt-android-7" // Default: "apt-android-7"
 
-    // The OmaTerm release version, shown to users. This is separate from the versionName and versionCode
-    // below, which are the upstream Termux version that packages and plugins depend on.
+    // The OmaTerm release version, shown to users. This is separate from the versionName below, which is
+    // the upstream Termux version that packages and plugins depend on.
     // Check docs/versioning.md.
-    omatermReleaseVersion = "0.3.0"
+    omatermReleaseVersion = "0.4.0"
+
+    // The Android versionCode. Increase it for every OmaTerm release, and never reuse or lower it.
+    // It is a counter of OmaTerm releases starting at 100001, and not the upstream versionCode.
+    // distribution/release.py reads both values from this file, so keep them as literals.
+    omatermVersionCode = 100001
 }
 
 android {
@@ -26,6 +31,8 @@ android {
     def apkVersionTag = System.getenv("TERMUX_APK_VERSION_TAG") ?: ""
     def splitAPKsForDebugBuilds = System.getenv("TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS") ?: "1"
     def splitAPKsForReleaseBuilds = System.getenv("TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS") ?: "0" // F-Droid does not support split APKs #1904
+    def releaseSigning = getReleaseSigningValues()
+    def isReleaseSigningSet = releaseSigning.values().every { it }
 
     dependencies {
         implementation "androidx.annotation:annotation:1.9.0"
@@ -48,15 +55,23 @@ android {
     defaultConfig {
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 118
+        versionCode project.ext.omatermVersionCode
         versionName "0.118.0"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
         validateVersionName(project.ext.omatermReleaseVersion)
+        validateOmatermVersionCode(project.ext.omatermVersionCode)
 
         buildConfigField "String", "OMATERM_VERSION_NAME", "\"" + project.ext.omatermReleaseVersion + "\"" // Used by OmaTermInfo class
         buildConfigField "String", "TERMUX_PACKAGE_VARIANT", "\"" + project.ext.packageVariant + "\"" // Used by TermuxApplication class
+
+        // The updater only accepts APKs with this certificate. Empty if it is not set, which rejects all of them
+        buildConfigField "String", "OMATERM_SIGNING_CERTIFICATE_SHA256", "\"" + getPinnedSigningCertificate() + "\""
+
+        // Lets distribution/release.py check them in a built APK
+        manifestPlaceholders.OMATERM_VERSION_NAME = project.ext.omatermReleaseVersion
+        manifestPlaceholders.OMATERM_PACKAGE_VARIANT = project.ext.packageVariant
 
         manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.termux"
         manifestPlaceholders.TERMUX_APP_NAME = "Termux"
@@ -91,6 +106,18 @@ android {
             storePassword 'xrj45yWGLbsO7W0v'
             keyPassword 'xrj45yWGLbsO7W0v'
         }
+
+        // Without all values, packaging a release fails, check validateReleaseSigning()
+        if (isReleaseSigningSet) {
+            release {
+                storeFile rootProject.file(releaseSigning.storeFile)
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+                enableV1Signing = true // Required for Android < 7
+                enableV2Signing = true
+            }
+        }
     }
 
     buildTypes {
@@ -98,6 +125,7 @@ android {
             minifyEnabled true
             shrinkResources false // Reproducible builds
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (isReleaseSigningSet) signingConfig signingConfigs.release
         }
 
         debug {
@@ -169,6 +197,71 @@ def validateVersionName(String versionName) {
     // ^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$
     if (!java.util.regex.Pattern.matches("^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?\$", versionName))
         throw new GradleException("The versionName '"  + versionName + "' is not a valid version as per semantic version '2.0.0' spec in the format 'major.minor.patch(-prerelease)(+buildmetadata)'. https://semver.org/spec/v2.0.0.html.")
+}
+
+def validateOmatermVersionCode(int versionCode) {
+    // Android itself accepts more, but 2100000000 is the maximum of common distribution channels.
+    if (versionCode < 100001 || versionCode > 2100000000)
+        throw new GradleException("The omatermVersionCode '" + versionCode + "' must be between 100001 and 2100000000. Check docs/versioning.md.")
+}
+
+/** Get the public fingerprint of the release certificate, which distribution/release.py also reads from this file. */
+def getPinnedSigningCertificate() {
+    def lines = rootProject.file("distribution/signing-certificate-sha256.txt").readLines("UTF-8")
+        .collect { it.trim() }.findAll { it && !it.startsWith("#") }
+    def digest = lines.size() == 1 ? lines[0].replace(":", "").toLowerCase() : ""
+    return digest.matches("[0-9a-f]{64}") ? digest : ""
+}
+
+/**
+ * Get the release signing values from the environment, or from local.properties if none are set there.
+ * The two are not combined, so that a build cannot mix the values of different keys.
+ */
+def getReleaseSigningValues() {
+    def variables = [
+        storeFile: "OMATERM_RELEASE_STORE_FILE",
+        storePassword: "OMATERM_RELEASE_STORE_PASSWORD",
+        keyAlias: "OMATERM_RELEASE_KEY_ALIAS",
+        keyPassword: "OMATERM_RELEASE_KEY_PASSWORD"
+    ]
+    def signing = variables.collectEntries { key, variable -> [(key): System.getenv(variable)] }
+    if (signing.values().any { it }) return signing
+
+    def localProperties = new Properties()
+    def localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.isFile()) localPropertiesFile.withInputStream { localProperties.load(it) }
+    return variables.collectEntries { key, variable -> [(key): localProperties.getProperty("omaterm.release." + key)] }
+}
+
+/** Fail if a release cannot be signed, or would be signed with the public test key. */
+def validateReleaseSigning(Map signing) {
+    def missing = signing.findAll { !it.value }.collect { it.key }
+    if (missing)
+        throw new GradleException("Release signing is not configured, missing: " + missing.join(", ") + ". Check docs/releasing.md.")
+
+    def keystoreFile = rootProject.file(signing.storeFile)
+    if (!keystoreFile.isFile())
+        throw new GradleException("The release keystore does not exist: " + keystoreFile)
+
+    def certificate
+    try {
+        certificate = java.security.KeyStore.getInstance(keystoreFile, signing.storePassword.toCharArray()).getCertificate(signing.keyAlias)
+    } catch (Exception e) {
+        throw new GradleException("The release keystore cannot be read: " + e.message, e)
+    }
+    if (certificate == null)
+        throw new GradleException("The release keystore has no certificate for the configured key alias")
+
+    def digest = java.security.MessageDigest.getInstance("SHA-256").digest(certificate.encoded).encodeHex().toString()
+    if (digest == "b6da01480eefd5fbf2cd3771b8d1021ec791304bdd6c4bf41d3faabad48ee5e1")
+        throw new GradleException("Releases must not be signed with the public Termux test key")
+}
+
+// Only for tasks that create a release APK or bundle, since unit tests also compile the release variant.
+gradle.taskGraph.whenReady { graph ->
+    def packagingTasks = ["packageRelease", "packageReleaseBundle", "signReleaseBundle", "packageReleaseUniversalApk"]
+    if (graph.allTasks.any { it.project == project && packagingTasks.contains(it.name) })
+        validateReleaseSigning(getReleaseSigningValues())
 }
 
 def downloadBootstrap(String arch, String expectedChecksum, String version) {

@@ -1,0 +1,110 @@
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Nothing is stored by the preferences themselves. UpdatesPreferencesFragment shows the state of UpdateManager, and
+         stores the source with UpdateSettings. -->
+    <PreferenceCategory
+        app:key="updates_installed_header"
+        app:iconSpaceReserved="true"
+        app:title="@string/updates_installed_header">
+
+        <Preference
+            app:key="updates_installed"
+            app:iconSpaceReserved="true"
+            app:persistent="false"
+            app:selectable="false" />
+
+        <Preference
+            app:key="updates_bootstrap"
+            app:iconSpaceReserved="true"
+            app:persistent="false"
+            app:selectable="false"
+            app:title="@string/updates_bootstrap_title" />
+
+        <Preference
+            app:key="updates_certificate"
+            app:iconSpaceReserved="true"
+            app:persistent="false"
+            app:selectable="false"
+            app:title="@string/updates_certificate_title" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="updates_source_header"
+        app:iconSpaceReserved="true"
+        app:title="@string/updates_source_header">
+
+        <ListPreference
+            app:key="updates_source"
+            app:iconSpaceReserved="true"
+            app:persistent="false"
+            app:title="@string/updates_source_title"
+            app:entries="@array/updates_source_entries"
+            app:entryValues="@array/updates_source_values"
+            app:useSimpleSummaryProvider="true" />
+
+        <EditTextPreference
+            app:key="updates_private_url"
+            app:iconSpaceReserved="true"
+            app:persistent="false"
+            app:title="@string/updates_private_url_title"
+            app:dialogMessage="@string/updates_private_url_message" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="updates_new_header"
+        app:iconSpaceReserved="true"
+        app:title="@string/updates_new_header">
+
+        <Preference
+            app:key="updates_check"
+            app:icon="@drawable/ic_pref_reset"
+            app:persistent="false"
+            app:title="@string/updates_check_title" />
+
+        <Preference
+            app:key="updates_available"
+            app:icon="@drawable/ic_pref_about"
+            app:isPreferenceVisible="false"
+            app:persistent="false" />
+
+        <com.termux.app.fragments.settings.ProgressPreference
+            app:key="updates_progress"
+            app:iconSpaceReserved="true"
+            app:isPreferenceVisible="false"
+            app:persistent="false"
+            app:selectable="false" />
+
+        <Preference
+            app:key="updates_cancel"
+            app:iconSpaceReserved="true"
+            app:isPreferenceVisible="false"
+            app:persistent="false"
+            app:title="@string/updates_cancel_title" />
+
+        <Preference
+            app:key="updates_download"
+            app:icon="@drawable/ic_pref_update"
+            app:isPreferenceVisible="false"
+            app:persistent="false"
+            app:title="@string/updates_download_title" />
+
+        <Preference
+            app:key="updates_install"
+            app:icon="@drawable/ic_pref_update"
+            app:isPreferenceVisible="false"
+            app:persistent="false"
+            app:title="@string/updates_install_title" />
+
+        <Preference
+            app:key="updates_error"
+            app:iconSpaceReserved="true"
+            app:isPreferenceVisible="false"
+            app:persistent="false"
+            app:selectable="false"
+            app:title="@string/updates_error_title" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

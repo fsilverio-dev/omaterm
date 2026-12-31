@@ -1,0 +1,58 @@
+name: Release tooling
+
+# Tests the release checks without any signing secrets. The releases themselves are in signed_release.yml.
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Test release checks
+        run: python3 -m unittest discover -s distribution -p 'test_*.py' -v
+
+      - name: Setup java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Check that a release cannot be built without a signing key
+        run: |
+          log="$RUNNER_TEMP/unsigned.log"
+          if ./gradlew :app:assembleRelease --dry-run > "$log" 2>&1; then
+            echo "assembleRelease was accepted without signing values"
+            exit 1
+          fi
+          cat "$log"
+          grep -q "Release signing is not configured" "$log"
+
+      - name: Check that the public test key is rejected
+        env:
+          OMATERM_RELEASE_STORE_FILE: app/testkey_untrusted.jks
+          OMATERM_RELEASE_STORE_PASSWORD: xrj45yWGLbsO7W0v # Public, see app/build.gradle
+          OMATERM_RELEASE_KEY_ALIAS: alias
+          OMATERM_RELEASE_KEY_PASSWORD: xrj45yWGLbsO7W0v
+        run: |
+          log="$RUNNER_TEMP/testkey.log"
+          if ./gradlew :app:assembleRelease --dry-run > "$log" 2>&1; then
+            echo "assembleRelease was accepted with the public test key"
+            exit 1
+          fi
+          cat "$log"
+          grep -q "must not be signed with the public Termux test key" "$log"
