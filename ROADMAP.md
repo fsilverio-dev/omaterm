@@ -379,7 +379,7 @@ OMA-001 baseline.
 
 OmaTerm creates `~/.termux/motd.sh` once, if nothing exists there, and the unmodified upstream login script runs it. This
 replaces the earlier decision to keep the upstream message. It does not change `$PREFIX`, the bootstrap archives or the
-login behaviour, and the file belongs to the user afterwards. See [docs/welcome-message.md](docs/welcome-message.md) for
+login behaviour, and the file belongs to the user afterwards. Since OMA-013, an app update replaces it only while it is unmodified. See [docs/welcome-message.md](docs/welcome-message.md) for
 customizing, disabling and restoring the upstream message.
 
 ### Header after `clear` (OMA-002F)
@@ -445,15 +445,21 @@ Owner validation, 2026-12-31.
 Total device RAM observations, not attributed PSS.
 Native ChatGPT comparison remains pending.
 
-### v0.5.1 — Usability corrections
-- Resolve updater progress and persistence issues.
-- Correct generated welcome banner.
-- Diagnose WATTS Cloud directory failure.
-- Allow five configurable shortcuts plus pinned More.
-- Add close buttons to individual session rows.
-- Rename WATTS shortcut to CLI.
-- Rename ChatGPT shortcut to Assistant.
-- Preserve stable action IDs and stored preferences.
+### v0.5.1 — Usability corrections (OMA-013)
+
+**Status:** implemented and committed as c622a41b. Owner-reported Gradle regression tests, debug build and 15 release tooling tests passed. Signed build, CI and M51 acceptance remain pending.
+
+| Finding | Result |
+| --- | --- |
+| Shortcuts | Up to five plus pinned More. WATTS is labelled **CLI** and ChatGPT **Assistant**. Ids, preferences and the default bar are unchanged |
+| Assistant | A tap opens the remembered conversation, or else ChatGPT without a project. **Assistant conversations** is a new entry of the More menu, for selecting and managing bookmarks |
+| Sessions | Close button in each row. Running sessions still ask first. Closing another session no longer switches the current one |
+| Stale v0.4.0 banner | Cause: the file was created once and never updated. Unmodified files are now updated, and changed ones are never touched. See [welcome message](docs/welcome-message.md#updates) |
+| Saved SSH hosts | Cause found: an entered host was only saved if **Remember my selection** was also selected. It is now always saved. No loss of stored settings was found in the code. **To confirm on the device** that this is what was reported |
+| Stalled **Installing** | That screen belongs to the Android package installer, and why it stalled on the M51 is **unresolved**. OmaTerm now compares the installed version when returning, and allows a retry. The verification is unchanged. See [releasing](docs/releasing.md#native-updater) |
+| WATTS Cloud working directory | **Unresolved.** OmaTerm runs `ssh -t … watts-cli` without a directory, so it starts in the remote home. No location is guessed. Needs the exact error of the terminal, and what WATTS CLI expects. A [wrapper script](docs/shortcut-bar.md#watts-cloud) is the workaround |
+
+Deferred: installing and updating WATTS Local, and all other CLI and Assistant providers.
 
 ### OMA-011B — Embedded Assistant experiment
 - Provider-independent Assistant architecture.
@@ -464,7 +470,8 @@ Native ChatGPT comparison remains pending.
 - Five recent conversation titles initially.
 - Load more in increments of five.
 - Lazy-load project conversations on selection.
-- Validate supported authentication and retrieval.
+- Require an integration that the provider supports for authentication and retrieval. Validate it first.
+- Separate from the Assistant of v0.5.1, which only opens links in Custom Tabs. See the [selector requirements](docs/chatgpt.md#future-conversation-selector).
 - Retain Custom Tabs as fallback.
 - No unsupported account integration.
 - Measure RAM and session continuity.
@@ -480,3 +487,40 @@ No implementation of additional providers yet.
 Retain optional Neovim as a subsequent milestone.
 Voice and hands-free interaction remain last.
 APK distribution remains private.
+
+## Strategic direction — private engineering tool
+
+Decision: 2026-12-31
+
+OmaTerm remains a private Android engineering tool.
+Portfolio value and practical usability take priority.
+
+### Immediate release plan
+
+- v0.5.1: OMA-013 usability corrections.
+- OMA-011B: focused Assistant integration improvements.
+- v0.6.0: stable private-use release.
+- Development pause after physical-device acceptance.
+- Essential stability fixes only during the pause.
+
+Retain existing signed APKs, the private Tailscale
+release server and the native updater.
+
+Use the Galaxy M51 as the reference device.
+
+### Deferred development
+
+- GitHub-based signed APK distribution.
+- Optional Neovim/LazyVim mobile IDE.
+- Additional CLI and Assistant providers.
+- Local WATTS installation and update management.
+- Comprehensive optimization and security hardening.
+- Stable v1.0.0 and potential community release.
+
+Preserve inherited open-source licensing.
+No commercial release, Google Play or iOS targets.
+Public distribution requires owner approval.
+
+Voice and hands-free interaction remain post-v1.0.0.
+
+These priorities supersede earlier release ordering.

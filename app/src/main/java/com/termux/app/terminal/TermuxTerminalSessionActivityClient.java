@@ -31,6 +31,8 @@ import com.termux.terminal.TerminalSessionClient;
 import com.termux.terminal.TextStyle;
 
 import java.io.File;
+import java.util.HashSet;
+import java.util.Set;
 
 /** The {@link TerminalSessionClient} implementation that may require an {@link Activity} for its interface methods. */
 public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionClientBase {
@@ -42,6 +44,9 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     private SoundPool mBellSoundPool;
 
     private int mBellSoundId;
+
+    /** The sessions that the user is closing, and whose process has not ended yet. */
+    private final Set<TerminalSession> mClosingSessions = new HashSet<>();
 
     private static final String LOG_TAG = "TermuxTerminalSessionActivityClient";
 
@@ -134,6 +139,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         }
 
         int index = service.getIndexOfSession(finishedSession);
+        boolean isClosedByUser = mClosingSessions.remove(finishedSession);
 
         // For plugin commands that expect the result back, we should immediately close the session
         // and send the result back instead of waiting fo the user to press enter.
@@ -155,7 +161,9 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             WattsLauncher.onCurrentSessionFinished(mActivity, termuxSession);
         }
 
-        if (mActivity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+        if (isClosedByUser) {
+            removeFinishedSession(finishedSession);
+        } else if (mActivity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
             // On Android TV devices we need to use older behaviour because we may
             // not be able to have multiple launcher icons.
             if (service.getTermuxSessionsSize() > 1 || isPluginExecutionCommandWithPendingResult) {
@@ -428,17 +436,50 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         return service.getTerminalSessionForHandle(sessionHandle);
     }
 
+    /**
+     * Close a session from the sessions list. An exited one is removed immediately, and a running one after the user
+     * has confirmed to kill it and its process has ended.
+     */
+    public void closeSession(@Nullable TerminalSession session) {
+        if (session == null) return;
+        if (!session.isRunning()) {
+            removeFinishedSession(session);
+            return;
+        }
+        if (session.getPid() < 1) {
+            // Like one that another app started in the background and that was never shown. It has no process yet, and
+            // sending a signal to pid 0 would kill the process group of the app itself.
+            mActivity.showToast(mActivity.getString(R.string.msg_session_not_started), true);
+            return;
+        }
+
+        mActivity.showKillSessionDialog(() -> {
+            if (session.isRunning()) {
+                // Removed by onSessionFinished(), since a killed session would otherwise be kept to show its status.
+                mClosingSessions.add(session);
+                session.finishIfRunning();
+            } else {
+                // It exited while the dialog was shown.
+                removeFinishedSession(session);
+            }
+        });
+    }
+
     public void removeFinishedSession(TerminalSession finishedSession) {
         // Return pressed with finished session - remove it.
         TermuxService service = mActivity.getTermuxService();
         if (service == null) return;
 
+        TerminalSession currentSession = mActivity.getCurrentSession();
         int index = service.removeTermuxSession(finishedSession);
 
         int size = service.getTermuxSessionsSize();
         if (size == 0) {
             // There are no sessions to show, so finish the activity.
             mActivity.finishActivityIfNotFinishing();
+        } else if (currentSession != finishedSession && service.getIndexOfSession(currentSession) >= 0) {
+            // Another session was removed. Stay in the current one, but select its row again, which may have moved.
+            setCurrentSession(currentSession);
         } else {
             if (index >= size) {
                 index = size - 1;

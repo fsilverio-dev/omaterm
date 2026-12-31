@@ -102,16 +102,17 @@ public class NavigationPreferencesTest {
     }
 
     @Test
-    public void testReplaceShortcut() {
-        Assert.assertFalse("The bar is full", find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isSelectable());
+    public void testFifthShortcut() {
+        Assert.assertTrue(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isSelectable());
+        click(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT);
+        Assert.assertTrue(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isChecked());
+        Assert.assertTrue(find(Menu.MORE, NavigationAction.CHATGPT).isSelectable());
+        Assert.assertEquals(5, mSettings.getVisibleActions(Menu.SHORTCUT_BAR).size());
+        assertLockedLast(find(NavigationPreferencesFragment.KEY_LOCKED_MORE));
 
         click(Menu.SHORTCUT_BAR, NavigationAction.SHELL);
         Assert.assertTrue(find(Menu.MORE, NavigationAction.SHELL).isChecked());
         Assert.assertFalse("Would not be accessible", find(Menu.MORE, NavigationAction.SHELL).isSelectable());
-
-        click(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT);
-        Assert.assertTrue(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isChecked());
-        Assert.assertTrue(find(Menu.MORE, NavigationAction.CHATGPT).isSelectable());
     }
 
     @Test
@@ -120,7 +121,7 @@ public class NavigationPreferencesTest {
         Assert.assertFalse(first.findViewById(R.id.navigation_move_up).isEnabled());
         View down = first.findViewById(R.id.navigation_move_down);
         Assert.assertTrue(down.isEnabled());
-        Assert.assertEquals("Move WATTS down", String.valueOf(down.getContentDescription()));
+        Assert.assertEquals("Move CLI down", String.valueOf(down.getContentDescription()));
 
         down.performClick();
         ShadowLooper.idleMainLooper();

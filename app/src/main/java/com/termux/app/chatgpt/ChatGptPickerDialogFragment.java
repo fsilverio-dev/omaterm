@@ -25,7 +25,10 @@ import com.termux.shared.activity.ActivityUtils;
 
 import java.util.List;
 
-/** Lists the last conversation first, followed by all projects with their conversations. A tap opens one. */
+/**
+ * Lists the start page of ChatGPT, the last conversation, and all projects with their conversations. A tap opens one.
+ * Also leads to the settings, for managing them.
+ */
 @Keep
 public class ChatGptPickerDialogFragment extends DialogFragment {
 
@@ -60,6 +63,8 @@ public class ChatGptPickerDialogFragment extends DialogFragment {
     private void fillList(@NonNull LayoutInflater inflater, @NonNull View view) {
         ChatGptBookmarks bookmarks = new ChatGptBookmarks(requireContext());
         ViewGroup list = view.findViewById(R.id.chatgpt_list);
+        addRow(inflater, list, R.drawable.ic_shortcut_chatgpt, getString(R.string.action_chatgpt_open),
+            getString(R.string.chatgpt_open_summary), null, null);
 
         ChatGptProject lastProject = bookmarks.getLastProject();
         ChatGptConversation lastConversation = lastProject == null ? null : lastProject.getRememberedConversation();
@@ -105,7 +110,7 @@ public class ChatGptPickerDialogFragment extends DialogFragment {
     }
 
     private void addRow(@NonNull LayoutInflater inflater, @NonNull ViewGroup list, @DrawableRes int icon,
-                        @NonNull String title, @Nullable String summary, @NonNull String projectId,
+                        @NonNull String title, @Nullable String summary, @Nullable String projectId,
                         @Nullable String conversationId) {
         View row = inflater.inflate(R.layout.item_chatgpt_link, list, false);
         ((ImageView) row.findViewById(R.id.chatgpt_link_icon)).setImageResource(icon);

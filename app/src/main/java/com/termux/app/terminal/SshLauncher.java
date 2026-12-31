@@ -40,10 +40,7 @@ final class SshLauncher {
 
         SshHostPicker.pick(mActivity, R.string.title_ssh_select_host, mSettings, mSettings.getDefaultSshHost(), false,
             (host, remember) -> {
-                if (remember) {
-                    mSettings.saveHostIfUnknown(host);
-                    mSettings.setDefaultSshHost(host);
-                }
+                if (remember) mSettings.setDefaultSshHost(host);
                 mConnector.onHostSelected(host);
             });
     }

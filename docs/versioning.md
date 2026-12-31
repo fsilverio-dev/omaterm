@@ -4,8 +4,8 @@ An OmaTerm APK has three versions. All are set in `app/build.gradle`.
 
 | Version | Value | Set by | Purpose |
 | --- | --- | --- | --- |
-| OmaTerm release | `0.5.0` (tag `v0.5.0`, not created yet) | `omatermReleaseVersion` | Shown at the top of **Settings → About OmaTerm**, and used for release notes and tags |
-| Android version code | `100002` | `omatermVersionCode` | Android and the updater use it to tell which release is newer |
+| OmaTerm release | `0.5.1` (tag pending) | `omatermReleaseVersion` | Shown at the top of **Settings → About OmaTerm**, and used for release notes and tags |
+| Android version code | `100003` | `omatermVersionCode` | Android and the updater use it to tell which release is newer |
 | Termux compatibility | `0.118.0` | `versionName` | The upstream version that packages and plugins see |
 
 ## Why the Android version name stays at 0.118.0
@@ -49,8 +49,8 @@ one, since this deletes its data.
   `OmaTermBrandingTest`.
 - **Upstream merge:** take `versionName` from upstream, and update the same test. **Do not take the upstream `versionCode`.**
 
-The [welcome message](welcome-message.md) shows the OmaTerm version from when it was created, and is not changed by updates.
-The header after `clear` is updated, unless its file was changed.
+The [welcome message](welcome-message.md#updates) and the header after `clear` show the OmaTerm version, and are updated with the
+app, unless their files were changed.
 
 The `TERMUX_APP_VERSION_NAME` environment variable still overrides `versionName`, and not the OmaTerm version. Do not set it
 for a release: the release checks require the unchanged compatibility version.

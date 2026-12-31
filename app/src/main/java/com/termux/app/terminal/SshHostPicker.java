@@ -50,7 +50,7 @@ public final class SshHostPicker {
     }
 
     /**
-     * Choose one of the known hosts by tapping it, or enter another one.
+     * Choose one of the known hosts by tapping it, or enter another one, which is saved.
      *
      * @param defaultHost The remembered host, which is marked in the list.
      * @param remember Whether remembering the selection is initially checked.
@@ -67,8 +67,11 @@ public final class SshHostPicker {
             .setTitle(title)
             .setView(view)
             .setPositiveButton(R.string.action_ssh_enter_host, (d, which) ->
-                enter(activity, R.string.action_ssh_connect, null, host ->
-                    listener.onHostPicked(host, rememberView.isChecked())))
+                enter(activity, R.string.action_ssh_connect, null, host -> {
+                    // Always, so that it is in the list the next time. Remembering only skips the list.
+                    settings.saveHostIfUnknown(host);
+                    listener.onHostPicked(host, rememberView.isChecked());
+                }))
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.action_ssh_manage_hosts, (d, which) -> ActivityUtils.startActivity(activity,
                 SettingsActivity.newInstance(activity, SettingsActivity.PAGE_SSH)))

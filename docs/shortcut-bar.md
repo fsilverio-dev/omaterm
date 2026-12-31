@@ -4,20 +4,31 @@ The shortcut bar is shown below the terminal and stays above the software keyboa
 
 | Shortcut | Action |
 | --- | --- |
-| WATTS | Starts or resumes WATTS Cloud or WATTS Local. Long press to choose again if a choice was remembered |
+| CLI | Starts or resumes WATTS Cloud or WATTS Local. Long press to choose again if a choice was remembered |
 | Shell | Starts a normal terminal session |
 | SSH | Connects to the remembered host, or asks for one. Long press to choose again if a host was remembered |
 | Sessions | Opens or closes the session drawer |
 | More | Opens the [More menu](#more-menu). Always shown on the right |
 
-This is the default. **[ChatGPT](chatgpt.md)** can also be a shortcut, see below.
+This is the default. **[Assistant](chatgpt.md)** can be a fifth shortcut, see below. Long press it to choose a conversation.
+
+**CLI** and **Assistant** were named WATTS and ChatGPT up to v0.5.0. The labels no longer depend on the provider, but WATTS and
+ChatGPT are still the only ones. The stored ids are unchanged (`watts` and `chatgpt`), so existing configurations are kept.
+
+### Sessions list
+
+Each session in the drawer has a close button (**X**). An exited session is closed immediately, and a running one after
+confirming to kill it. Closing another session does not switch the current one. Closing the last one also closes the app window,
+as before. A session that another app started in the background and that was never opened has no process yet, and must be opened
+before it can be closed.
 
 ## Navigation settings
 
 **Settings → Navigation** configures the shortcut bar and the More menu. Tap an action to show or hide it, and use the arrows
 to move it. The terminal uses the changes when you return to it. Running sessions are not affected.
 
-- **Shortcut bar:** one to four of WATTS, Shell, SSH, Sessions and ChatGPT. If there are four, hide one before showing another.
+- **Shortcut bar:** one to five of CLI, Shell, SSH, Sessions and Assistant. With More, these are up to six positions, of 53dp
+  each on a 320dp wide screen. Labels that are too long, like with a large font, are shortened.
 - **More menu:** any of the actions below, in any order.
 - **More** is always the last shortcut, and **Settings** the last entry of the More menu. They cannot be hidden or moved.
 - A shortcut that is not in the bar is always in the More menu, so that it stays accessible.
@@ -26,8 +37,9 @@ to move it. The terminal uses the changes when you return to it. Running session
 ## More menu
 
 By default, in this order: Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear,
-ChatGPT and Settings. See [terminal actions](terminal.md) for **Copy transcript** and **Clear**. If you had already changed
-the menu, your order is kept: Copy transcript is added after Keyboard, and Clear after Paste.
+Assistant, Assistant conversations and Settings. See [terminal actions](terminal.md) for **Copy transcript** and **Clear**. If you
+had already changed the menu, your order is kept: Copy transcript is added after Keyboard, Clear after Paste, and Assistant
+conversations after Assistant.
 
 These are hidden by default: Select URL, Share transcript, Autofill username, Autofill password, Reset terminal, Kill process,
 Keep screen on, Help, Report issue, and the shortcuts of the bar. The autofill actions only appear if autofill is enabled in
@@ -38,18 +50,18 @@ The hidden terminal actions are also in the context menu of the terminal, whatev
 only in the More menu. The entry **Style**, for the
 Termux:Styling plugin, was removed: use [**Settings → Themes**](themes.md).
 
-A long press is only available in the bar. To change a remembered choice of WATTS or SSH that is only in the More menu, use
-**Settings → WATTS** or **Settings → SSH**.
+A long press is only available in the bar. To change a remembered choice of CLI or SSH that is only in the More menu, use
+**Settings → CLI** or **Settings → SSH**.
 
-## WATTS
+## CLI
 
-Tapping **WATTS** offers:
+WATTS is the only provider. Tapping **CLI** offers:
 
 - **WATTS Cloud:** runs the WATTS CLI of a remote host over SSH.
 - **WATTS Local:** runs a WATTS CLI installed on this device.
 
-Select **Remember my selection** to skip the question next time. To change it, long press **WATTS**, or use
-**Settings → WATTS**, which can also reset it. After a long press, WATTS Cloud also asks for the host again.
+Select **Remember my selection** to skip the question next time. To change it, long press **CLI**, or use
+**Settings → CLI**, which can also reset it. After a long press, WATTS Cloud also asks for the host again.
 
 If a session with the same command is still running, it is resumed instead of starting another one. This does not depend on
 the session name, and does not include ordinary shell or SSH sessions. A session on another host, or with another remote
@@ -62,14 +74,14 @@ never changes them.
 
 | Setting | Order in which it is resolved |
 | --- | --- |
-| Launch mode | **Settings → WATTS**, or else ask |
-| Local executable | **Settings → WATTS**, or else `watts-cli-path` in `termux.properties`, or else `$PREFIX/bin/watts-cli` |
-| Remote host | **Settings → WATTS**, or else ask |
-| Remote executable | **Settings → WATTS**, or else `watts-cli` |
+| Launch mode | **Settings → CLI**, or else ask |
+| Local executable | **Settings → CLI**, or else `watts-cli-path` in `termux.properties`, or else `$PREFIX/bin/watts-cli` |
+| Remote host | **Settings → CLI**, or else ask |
+| Remote executable | **Settings → CLI**, or else `watts-cli` |
 | Host of the SSH shortcut | **Settings → SSH**, or else ask |
 
 Executables that you have set are kept when a default changes. Earlier development builds used `watts` as the default, so
-if that is shown in **Settings → WATTS** and is not what you want, clear it to use `watts-cli`.
+if that is shown in **Settings → CLI** and is not what you want, clear it to use `watts-cli`.
 
 Clear the local executable in the settings to use `watts-cli-path` again.
 
@@ -82,6 +94,9 @@ The remote executable is a command name, or a path that starts with `/` or `~/`.
 only letters, digits, `.`, `_`, `+` and `-` are accepted in names, and no spaces or arguments. For anything else, use a
 wrapper script on the host. A leading `~/` is expanded by the remote shell, so it is the home directory on that host.
 
+- **Working directory:** OmaTerm does not choose one, so the remote command starts where SSH does, normally the home directory
+  of the remote user. If WATTS must run somewhere else, set the remote executable to a wrapper script on the host that changes to
+  that directory first.
 - **Command not found:** SSH commands do not use a login shell, so directories such as `~/.local/bin` may not be in `PATH`.
   Set the full path, like `~/.local/bin/watts-cli`.
 - **Windows hosts:** the default `cmd.exe` shell does not expand `~/`. Use a command name that is in `PATH`.
@@ -90,7 +105,7 @@ wrapper script on the host. A leading `~/` is expanded by the remote shell, so i
 ### WATTS Local
 
 OmaTerm does not install or bundle the WATTS CLI, its packages or models. By default it runs `$PREFIX/bin/watts-cli`. To use
-another path, set it in **Settings → WATTS**, or in `~/.termux/termux.properties` (or whichever properties file you already
+another path, set it in **Settings → CLI**, or in `~/.termux/termux.properties` (or whichever properties file you already
 use):
 
 ```properties
@@ -114,7 +129,8 @@ This needs the `openssh` package (`pkg install openssh`). Hosts are read from li
 Patterns are skipped and `Include` is not followed, but included hosts can still be entered by name.
 
 Tap a host to connect to it. Each one is shown with its user, port and source, as far as OmaTerm knows them. Select
-**Remember my selection** first to connect directly next time. A remembered host that you entered is also saved. Long press
+**Remember my selection** first to connect directly next time. A host that you enter is always saved, so that it is in the list
+the next time. Up to v0.5.0, it was only saved if it was also remembered, and otherwise lost. Long press
 **SSH** to choose another host: the remembered one is kept unless you select the option again. To forget it, set **Settings →
 SSH → Default host** to **Ask every time**. **Manage hosts** opens the same settings.
 
@@ -156,6 +172,10 @@ To add an action, add it to `NavigationAction`, to the defaults in `NavigationSe
 `ShortcutBarController`. `NavigationDispatchTest` fails if it has no handler.
 
 ## Validation status of the navigation settings
+
+**OMA-013 (v0.5.1), not run yet:** the tests for five shortcuts, the new labels, closing sessions (`SessionCloseTest`) and saving
+entered hosts were written, but neither they nor a build have been run. Six positions and the close buttons need a check on a
+device, with all themes, TalkBack and a large font. The results below are from v0.5.0.
 
 **Automated:** the full Gradle regression suite and the debug APK build passed, reported by the owner and recorded on
 2026-12-31, including [Copy transcript and Clear](terminal.md#validation-status). Covered by `NavigationSettingsTest`, `NavigationPreferencesTest`, `NavigationDispatchTest`, `ShortcutBarTest` and

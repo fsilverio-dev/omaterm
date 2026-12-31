@@ -243,7 +243,7 @@ public final class LauncherSettings {
         setSavedHosts(hosts);
     }
 
-    /** Save a host that is about to be remembered, so that it can be managed, unless it is already known. */
+    /** Save a host that was entered to connect to it, unless it is already known. */
     void saveHostIfUnknown(@NonNull SshDestination host) {
         if (!getHosts().contains(host.toString())) addSavedHost(host);
     }

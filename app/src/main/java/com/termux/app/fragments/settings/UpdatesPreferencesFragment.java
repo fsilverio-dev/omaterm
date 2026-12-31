@@ -66,6 +66,8 @@ public class UpdatesPreferencesFragment extends PreferenceFragmentCompat impleme
 
     private UpdateManager mManager;
     private UpdateSettings mSettings;
+    /** Set from opening the package installer until it covers this page, which can be resumed in between. */
+    private boolean mIsInstallerOpening;
 
     // Registered here, so that a recreated fragment also gets the result.
     private final ActivityResultLauncher<Intent> mInstaller = registerForActivityResult(
@@ -94,6 +96,26 @@ public class UpdatesPreferencesFragment extends PreferenceFragmentCompat impleme
         showSource();
         mManager.addListener(this);
         onUpdateStateChanged(mManager.getState());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // The result of the installer, if there is one, is received before this.
+        if (!mIsInstallerOpening) reconcileInstall();
+    }
+
+    @Override
+    public void onPause() {
+        mIsInstallerOpening = false;
+        super.onPause();
+    }
+
+    /** Returns whether the update that was handed to the package installer is installed. */
+    private boolean reconcileInstall() {
+        if (!mManager.reconcileInstall()) return false;
+        Toast.makeText(requireContext(), R.string.msg_update_installed, Toast.LENGTH_LONG).show();
+        return true;
     }
 
     @Override
@@ -317,15 +339,18 @@ public class UpdatesPreferencesFragment extends PreferenceFragmentCompat impleme
 
     private void openInstaller() {
         try {
+            mIsInstallerOpening = true;
             mInstaller.launch(ApkInstaller.createInstallIntent(requireContext(), mManager.getApkFile()));
         } catch (ActivityNotFoundException | SecurityException e) {
+            mIsInstallerOpening = false;
             mManager.onNotInstalled(Reason.NO_INSTALLER, String.valueOf(e));
         }
     }
 
     private void onInstallerResult(@NonNull ActivityResult result) {
-        // Android normally ends the process after a successful update, before there is a result.
-        if (result.getResultCode() == Activity.RESULT_OK) return;
+        // Android normally ends the process after a successful update, before there is a result. The result alone does not
+        // show what is installed: RESULT_OK without a new version is reported as not completed by reconcileInstall().
+        if (reconcileInstall() || result.getResultCode() == Activity.RESULT_OK) return;
         if (result.getResultCode() == Activity.RESULT_CANCELED) {
             mManager.onNotInstalled(Reason.INSTALL_CANCELLED, "Cancelled in the package installer");
         } else {

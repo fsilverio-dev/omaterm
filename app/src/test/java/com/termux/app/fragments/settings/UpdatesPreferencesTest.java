@@ -36,6 +36,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivity.IntentForResult;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowToast;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -50,13 +51,14 @@ public class UpdatesPreferencesTest {
     private final Context mContext = RuntimeEnvironment.getApplication();
     private final UpdateSettings mSettings = new UpdateSettings(mContext);
     private final QueueExecutor mWorker = new QueueExecutor();
+    private final UpdateFixtures.FakeHandoff mHandoff = new UpdateFixtures.FakeHandoff();
     private UpdateManager mManager;
     private ActivityController<SettingsActivity> mController;
 
     @Before
     public void setUp() throws Exception {
         mManager = UpdateFixtures.manager(UpdateFixtures.installedApp(), UpdateFixtures.clientWithUpdate(),
-            new UpdateFixtures.FakeInspector(), new File(mContext.getCacheDir(), UpdateManager.DIRECTORY_NAME), mWorker);
+            new UpdateFixtures.FakeInspector(), mHandoff, new File(mContext.getCacheDir(), UpdateManager.DIRECTORY_NAME), mWorker);
         UpdateManager.setInstance(mManager);
         mSettings.setSource(Source.GITHUB);
 
@@ -252,6 +254,35 @@ public class UpdatesPreferencesTest {
         assertVisible("updates_available", "updates_install", "updates_error");
         Assert.assertEquals(mContext.getString(R.string.update_error_install_cancelled),
             String.valueOf(find("updates_error").getSummary()));
+
+        // Returning later must not replace the reason.
+        mController.pause().resume();
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(mContext.getString(R.string.update_error_install_cancelled),
+            String.valueOf(find("updates_error").getSummary()));
+
+        // The installer is left without a result, and the update can be tried again.
+        click("updates_install");
+        dialog = (InstallUpdateDialogFragment) getActivity().getSupportFragmentManager()
+            .findFragmentByTag(InstallUpdateDialogFragment.TAG);
+        Assert.assertNotNull(dialog);
+        ((AlertDialog) dialog.requireDialog()).getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        runWorker();
+        Assert.assertNotNull(Shadows.shadowOf(getActivity()).getNextStartedActivityForResult());
+        assertVisible("updates_available", "updates_install");
+        mController.pause().resume();
+        ShadowLooper.idleMainLooper();
+        assertVisible("updates_available", "updates_install", "updates_error");
+        Assert.assertEquals(mContext.getString(R.string.update_error_install_incomplete),
+            String.valueOf(find("updates_error").getSummary()));
+
+        // It was completed after all.
+        mHandoff.installedVersionCode = 100002;
+        mController.pause().resume();
+        ShadowLooper.idleMainLooper();
+        assertVisible();
+        Assert.assertEquals(mContext.getString(R.string.msg_update_installed), ShadowToast.getTextOfLatestToast());
     }
 
 }

@@ -3,6 +3,7 @@ package com.termux.app.terminal;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.termux.R;
 import com.termux.app.terminal.NavigationSettings.Item;
 import com.termux.app.terminal.NavigationSettings.Menu;
 
@@ -28,7 +29,7 @@ public class NavigationSettingsTest {
     private static final List<NavigationAction> DEFAULT_MORE = Arrays.asList(NavigationAction.RENAME_SESSION,
         NavigationAction.RECOVERY_SESSION, NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD,
         NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.CLEAR, NavigationAction.CHATGPT,
-        NavigationAction.SETTINGS);
+        NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.SETTINGS);
 
     private final Context mContext = RuntimeEnvironment.getApplication();
     private final NavigationSettings mSettings = new NavigationSettings(mContext);
@@ -65,6 +66,42 @@ public class NavigationSettingsTest {
         }
         Assert.assertNull(NavigationAction.of(null));
         Assert.assertNull(NavigationAction.of("removed_action"));
+    }
+
+    /** The labels can change, but the ids are stored in the configurations of users. */
+    @Test
+    public void testLabelsAndStableIds() {
+        Assert.assertEquals("CLI", mContext.getString(NavigationAction.WATTS.getTitle()));
+        Assert.assertEquals("watts", NavigationAction.WATTS.getId());
+        Assert.assertEquals(R.drawable.ic_shortcut_watts, NavigationAction.WATTS.getIcon());
+
+        Assert.assertEquals("Assistant", mContext.getString(NavigationAction.CHATGPT.getTitle()));
+        Assert.assertEquals("chatgpt", NavigationAction.CHATGPT.getId());
+        Assert.assertEquals(R.drawable.ic_shortcut_chatgpt, NavigationAction.CHATGPT.getIcon());
+
+        Assert.assertEquals("Shell", mContext.getString(NavigationAction.SHELL.getTitle()));
+        Assert.assertEquals("shell", NavigationAction.SHELL.getId());
+        Assert.assertEquals(R.drawable.ic_shortcut_shell, NavigationAction.SHELL.getIcon());
+
+        Assert.assertEquals("ssh", NavigationAction.SSH.getId());
+        Assert.assertEquals("sessions", NavigationAction.SESSIONS.getId());
+        Assert.assertEquals("omaterm_navigation", NavigationSettings.PREFERENCES_NAME);
+        Assert.assertEquals("shortcut_bar", Menu.SHORTCUT_BAR.getKey());
+        Assert.assertEquals("more_menu", Menu.MORE.getKey());
+    }
+
+    /** Stored by v0.5.0, which allowed four shortcuts. */
+    @Test
+    public void testExistingBarIsKept() {
+        String stored = "chatgpt:1,watts:1,shell:0,ssh:1,sessions:1";
+        store(Menu.SHORTCUT_BAR, stored);
+        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.WATTS, NavigationAction.SSH,
+            NavigationAction.SESSIONS), getBar());
+        Assert.assertEquals(stored, getPreferences().getString(Menu.SHORTCUT_BAR.getKey(), null));
+
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SHELL, true));
+        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.WATTS, NavigationAction.SHELL,
+            NavigationAction.SSH, NavigationAction.SESSIONS), new NavigationSettings(mContext).getVisibleActions(Menu.SHORTCUT_BAR));
     }
 
     @Test
@@ -130,10 +167,12 @@ public class NavigationSettingsTest {
     }
 
     @Test
-    public void testBarHasOneToFourShortcuts() {
-        Assert.assertFalse("Full", mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
-        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SHELL, false));
+    public void testBarHasOneToFiveShortcuts() {
         Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
+        Assert.assertEquals(Arrays.asList(NavigationAction.WATTS, NavigationAction.SHELL, NavigationAction.SSH,
+            NavigationAction.SESSIONS, NavigationAction.CHATGPT), getBar());
+
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SHELL, false));
         Assert.assertEquals(Arrays.asList(NavigationAction.WATTS, NavigationAction.SSH, NavigationAction.SESSIONS,
             NavigationAction.CHATGPT), getBar());
 
@@ -174,8 +213,8 @@ public class NavigationSettingsTest {
         Assert.assertEquals("Nothing visible", DEFAULT_BAR, getBar());
 
         store(Menu.SHORTCUT_BAR, "chatgpt:1,sessions:1,ssh:1,shell:1,watts:1");
-        Assert.assertEquals("Too many", Arrays.asList(NavigationAction.CHATGPT, NavigationAction.SESSIONS,
-            NavigationAction.SSH, NavigationAction.SHELL), getBar());
+        Assert.assertEquals("All five", Arrays.asList(NavigationAction.CHATGPT, NavigationAction.SESSIONS,
+            NavigationAction.SSH, NavigationAction.SHELL, NavigationAction.WATTS), getBar());
     }
 
     @Test
@@ -193,22 +232,22 @@ public class NavigationSettingsTest {
         Assert.assertEquals(Arrays.asList(NavigationAction.SSH, NavigationAction.WATTS, NavigationAction.SHELL), getBar());
     }
 
-    /** A menu that was changed before Copy transcript and Clear were added. */
+    /** A menu that was changed before Copy transcript, Clear and Assistant conversations were added. */
     @Test
     public void testNewActionsAreAddedToCustomizedMenu() {
         store(Menu.MORE, "chatgpt:1,paste:0,keyboard:1,help:1,rename_session:1,recovery_session:0,extra_keys:1," +
             "select_url:0,share_transcript:1,autofill_username:0,autofill_password:0,reset_terminal:0," +
             "kill_process:0,keep_screen_on:0,report_issue:0,watts:0,shell:0,ssh:0,sessions:0");
 
-        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.CLEAR, NavigationAction.KEYBOARD,
-            NavigationAction.COPY_TRANSCRIPT, NavigationAction.HELP, NavigationAction.RENAME_SESSION,
+        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.CHATGPT_CONVERSATIONS,
+            NavigationAction.CLEAR, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT, NavigationAction.HELP, NavigationAction.RENAME_SESSION,
             NavigationAction.EXTRA_KEYS, NavigationAction.SHARE_TRANSCRIPT, NavigationAction.SETTINGS), getMore());
 
         // They can then be hidden and moved like any other.
         Assert.assertTrue(mSettings.setVisible(Menu.MORE, NavigationAction.CLEAR, false));
         Assert.assertTrue(mSettings.move(Menu.MORE, NavigationAction.COPY_TRANSCRIPT, true));
-        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.COPY_TRANSCRIPT,
-            NavigationAction.KEYBOARD), getMore().subList(0, 3));
+        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.CHATGPT_CONVERSATIONS,
+            NavigationAction.COPY_TRANSCRIPT, NavigationAction.KEYBOARD), getMore().subList(0, 4));
     }
 
     @Test

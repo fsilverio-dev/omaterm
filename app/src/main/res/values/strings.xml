@@ -52,6 +52,9 @@
 
     <string name="title_rename_session">Set session name</string>
     <string name="action_rename_session_confirm">Set</string>
+    <string name="action_close_session">Close session</string>
+    <string name="action_close_session_description">Close session %1$s</string>
+    <string name="msg_session_not_started">This session has not started yet. Open it before closing it</string>
     <string name="title_create_named_session">New named session</string>
     <string name="action_create_named_session_confirm">Create</string>
 
@@ -63,10 +66,13 @@
 
 
     <!-- OmaTerm Shortcut Bar -->
-    <string name="shortcut_watts" translatable="false">WATTS</string>
+    <!-- The labels of CLI and Assistant do not depend on the provider, which is WATTS and ChatGPT for now. -->
+    <string name="shortcut_cli" translatable="false">CLI</string>
     <string name="shortcut_shell">Shell</string>
     <string name="shortcut_ssh" translatable="false">SSH</string>
     <string name="shortcut_sessions">Sessions</string>
+    <string name="shortcut_assistant">Assistant</string>
+    <string name="action_assistant_conversations">Assistant conversations</string>
     <string name="shortcut_more">More</string>
 
     <string name="watts_cloud" translatable="false">WATTS Cloud</string>
@@ -120,6 +126,8 @@
     <string name="error_ssh_invalid_host">Invalid SSH host. Use [user@]host[:port], with IPv6 addresses in brackets.</string>
 
     <string name="chatgpt" translatable="false">ChatGPT</string>
+    <string name="action_chatgpt_open">Open ChatGPT</string>
+    <string name="chatgpt_open_summary">Without a saved conversation</string>
     <string name="chatgpt_continue">Continue: %1$s</string>
     <string name="chatgpt_project_page">Project page</string>
     <string name="chatgpt_last_opened">Last opened</string>
@@ -344,8 +352,7 @@
 
 
     <!-- WATTS Preferences -->
-    <string name="watts_preferences_title" translatable="false">WATTS</string>
-    <string name="watts_preferences_summary">Launch mode, remote host and executables</string>
+    <string name="watts_preferences_summary">WATTS: launch mode, remote host and executables</string>
 
         <string name="watts_launch_header">Launch</string>
         <string name="watts_launch_mode_title">Preferred launch mode</string>
@@ -361,8 +368,8 @@
             <item>local</item>
         </string-array>
         <string name="watts_reset_launch_mode_title">Reset remembered selection</string>
-        <string name="watts_reset_launch_mode_summary">Ask again when WATTS is tapped</string>
-        <string name="msg_watts_launch_mode_reset">WATTS will ask again</string>
+        <string name="watts_reset_launch_mode_summary">Ask again when CLI is tapped</string>
+        <string name="msg_watts_launch_mode_reset">CLI will ask again</string>
 
         <string name="watts_remote_host_title">Remote SSH host</string>
         <string name="watts_remote_host_not_set">Not set. You are asked when WATTS Cloud starts</string>
@@ -396,7 +403,7 @@
 
 
     <!-- ChatGPT Preferences -->
-    <string name="chatgpt_preferences_summary">Projects and conversations to open in your browser</string>
+    <string name="chatgpt_preferences_summary">ChatGPT: projects and conversations to open in your browser</string>
 
         <string name="chatgpt_add_project">Add project…</string>
         <string name="chatgpt_add_project_summary">Only names and links are stored, on this device. Your browser handles
@@ -560,6 +567,9 @@
         <string name="update_error_permission">Not installed: &OMATERM_APP_NAME; is not allowed to install apps</string>
         <string name="update_error_install_cancelled">Not installed: the installation was cancelled</string>
         <string name="update_error_install_failed">Not installed: Android rejected or could not finish the installation</string>
+        <string name="update_error_install_incomplete">Not installed yet: Android has not completed the installation. If
+            &OMATERM_APP_NAME; does not close by itself soon, try again</string>
+        <string name="msg_update_installed">The update is installed</string>
         <string name="update_error_no_installer">Not installed: no package installer was found</string>
         <string name="update_error_unexpected">Unexpected error. The Android log has the details</string>
 

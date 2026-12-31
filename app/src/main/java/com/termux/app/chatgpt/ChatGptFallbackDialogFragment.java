@@ -13,7 +13,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.termux.R;
 
-/** Explains that a bookmark could not be opened in a Custom Tab, and offers an ordinary browser if there is one. */
+/** Explains that ChatGPT could not be opened in a Custom Tab, and offers an ordinary browser if there is one. */
 @Keep
 public class ChatGptFallbackDialogFragment extends DialogFragment {
 
@@ -21,7 +21,8 @@ public class ChatGptFallbackDialogFragment extends DialogFragment {
     private static final String ARG_PROJECT = "project";
     private static final String ARG_CONVERSATION = "conversation";
 
-    static void show(@NonNull FragmentActivity activity, @NonNull String projectId, @Nullable String conversationId) {
+    /** The parameters are those of {@link ChatGptLauncher#open}. */
+    static void show(@NonNull FragmentActivity activity, @Nullable String projectId,@Nullable String conversationId) {
         FragmentManager fragmentManager = activity.getSupportFragmentManager();
         if (fragmentManager.isStateSaved() || fragmentManager.findFragmentByTag(TAG) != null) return;
 
@@ -47,11 +48,9 @@ public class ChatGptFallbackDialogFragment extends DialogFragment {
 
         return builder.setMessage(R.string.msg_chatgpt_custom_tab_unavailable)
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.action_chatgpt_open_browser, (dialog, which) -> {
-                String projectId = requireArguments().getString(ARG_PROJECT);
-                if (projectId != null)
-                    ChatGptLauncher.openInBrowser(requireActivity(), projectId, requireArguments().getString(ARG_CONVERSATION));
-            })
+            .setPositiveButton(R.string.action_chatgpt_open_browser, (dialog, which) ->
+                ChatGptLauncher.openInBrowser(requireActivity(), requireArguments().getString(ARG_PROJECT),
+                    requireArguments().getString(ARG_CONVERSATION)))
             .create();
     }
 

@@ -781,13 +781,17 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     public void showKillSessionDialog(TerminalSession session) {
         if (session == null) return;
+        showKillSessionDialog(session::finishIfRunning);
+    }
 
+    /** Ask before killing a session. {@code onConfirmed} should kill it. */
+    public void showKillSessionDialog(@NonNull Runnable onConfirmed) {
         final AlertDialog.Builder b = new AlertDialog.Builder(this);
         b.setIcon(android.R.drawable.ic_dialog_alert);
         b.setMessage(R.string.title_confirm_kill_process);
         b.setPositiveButton(android.R.string.yes, (dialog, id) -> {
             dialog.dismiss();
-            session.finishIfRunning();
+            onConfirmed.run();
         });
         b.setNegativeButton(android.R.string.no, null);
         b.show();

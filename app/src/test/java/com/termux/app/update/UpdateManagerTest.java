@@ -1,6 +1,7 @@
 package com.termux.app.update;
 
 import com.termux.app.update.UpdateException.Reason;
+import com.termux.app.update.UpdateFixtures.FakeHandoff;
 import com.termux.app.update.UpdateFixtures.FakeHttpClient;
 import com.termux.app.update.UpdateFixtures.FakeInspector;
 import com.termux.app.update.UpdateFixtures.QueueExecutor;
@@ -37,6 +38,7 @@ public class UpdateManagerTest {
 
     private final FakeInspector mInspector = new FakeInspector();
     private final QueueExecutor mWorker = new QueueExecutor();
+    private final FakeHandoff mHandoff = new FakeHandoff();
     private FakeHttpClient mClient;
     private File mDirectory;
     private UpdateManager mManager;
@@ -49,7 +51,7 @@ public class UpdateManagerTest {
     }
 
     private UpdateManager createManager(InstalledApp app) {
-        UpdateManager manager = UpdateFixtures.manager(app, mClient, mInspector, mDirectory, mWorker);
+        UpdateManager manager = UpdateFixtures.manager(app, mClient, mInspector, mHandoff, mDirectory, mWorker);
         mWorker.runAll();
         return manager;
     }
@@ -299,6 +301,80 @@ public class UpdateManagerTest {
         mManager.onNotInstalled(Reason.INSTALL_CANCELLED, "test");
         assertState(Phase.READY, Reason.INSTALL_CANCELLED);
         assertFiles(UpdateManager.APK_NAME);
+    }
+
+    private void openInstaller() {
+        check();
+        download();
+        mManager.requestInstall();
+        mWorker.runAll();
+        Assert.assertTrue(mManager.consumeInstallRequest());
+    }
+
+    @Test
+    public void testNothingToReconcile() {
+        Assert.assertFalse(mManager.reconcileInstall());
+        assertState(Phase.IDLE, null);
+
+        check();
+        download();
+        Assert.assertFalse(mManager.reconcileInstall());
+        assertState(Phase.READY, null);
+    }
+
+    /** The installer was left without a result, like when it stalls. */
+    @Test
+    public void testIncompleteInstallCanBeRetried() {
+        openInstaller();
+        Assert.assertFalse(mManager.reconcileInstall());
+        assertState(Phase.READY, Reason.INSTALL_INCOMPLETE);
+        assertFiles(UpdateManager.APK_NAME);
+
+        // Still verified again before the installer is opened again.
+        mManager.requestInstall();
+        assertState(Phase.VERIFYING, null);
+        mWorker.runAll();
+        assertState(Phase.INSTALL, null);
+        Assert.assertFalse("Not opened yet", mManager.reconcileInstall());
+        Assert.assertTrue(mManager.consumeInstallRequest());
+    }
+
+    @Test
+    public void testCancelledInstallIsNotReportedAgain() {
+        openInstaller();
+        mManager.onNotInstalled(Reason.INSTALL_CANCELLED, "test");
+        Assert.assertFalse(mManager.reconcileInstall());
+        assertState(Phase.READY, Reason.INSTALL_CANCELLED);
+    }
+
+    @Test
+    public void testIncompleteInstallAfterRestart() {
+        openInstaller();
+        mManager = createManager(installedApp());
+        Assert.assertFalse(mManager.reconcileInstall());
+        assertState(Phase.IDLE, Reason.INSTALL_INCOMPLETE);
+
+        check();
+        assertState(Phase.AVAILABLE, null);
+        Assert.assertFalse(mManager.reconcileInstall());
+        assertState(Phase.AVAILABLE, null);
+        int requests = mClient.requests.size();
+        download();
+        assertState(Phase.READY, null);
+        Assert.assertEquals("The APK is used again", requests, mClient.requests.size());
+    }
+
+    @Test
+    public void testCompletedInstall() {
+        openInstaller();
+        mHandoff.installedVersionCode = 100002;
+        // Android ends the process of the old version.
+        mManager = createManager(installedApp());
+        Assert.assertTrue(mManager.reconcileInstall());
+        mWorker.runAll();
+        assertState(Phase.IDLE, null);
+        assertFiles();
+        Assert.assertFalse("Only reported once", mManager.reconcileInstall());
     }
 
     @Test
