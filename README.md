@@ -2,7 +2,7 @@
 
 **The planned W.A.T.T.S. Mobile terminal environment — an Omarchy-inspired Android fork of [Termux](https://github.com/termux/termux-app).**
 
-> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0 and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0), also source only, are merged and tagged. v0.4.0 adds signed APKs, a native updater and private release distribution. Its signed APK was built and installed on a physical Samsung Galaxy M51 (Android 12, ARM64). A real in-app upgrade is untested, and will be validated from v0.4.0 to v0.5.0. OmaTerm is for personal use: distribution is private, and there is no public APK release. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0 and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0), also source only, are merged and tagged. v0.4.0 adds signed APKs, a native updater and private release distribution. Its signed APK was built and installed on a physical Samsung Galaxy M51 (Android 12, ARM64). v0.5.0, with the ChatGPT companion, configurable navigation and terminal actions, is prepared for private release: its automated validation passed, and its signed build is pending. A real in-app upgrade is untested, and will be validated from v0.4.0 to v0.5.0. OmaTerm is for personal use: distribution is private, and there is no public APK release. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
 OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal is to make WATTS CLI the primary experience once configured, with a regular local shell and SSH sessions always available. The canonical [WATTS repository](https://github.com/fsilverio-dev/watts) owns the shared CLI, runtime agent, inference-provider interface, knowledge, orchestration and authority; WATTS Desktop will also use that runtime. OmaTerm owns Android presentation, session launching and platform integration, not a duplicate agent or execution engine.
 
@@ -49,7 +49,7 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 **Implemented, upgrade validation pending:** OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, for v0.4.0. See [docs/releasing.md](docs/releasing.md).
 
-**Implemented for v0.5.0, device validation pending:** OMA-011A, project-scoped ChatGPT Custom Tab (Stage A), and [configurable navigation](docs/shortcut-bar.md#navigation-settings) (Stage B). The owner reported that the full Gradle regression suite and the debug APK build passed for both. **Implemented, tests and device validation pending:** [terminal usability improvements](docs/terminal.md) (Stage C): Copy transcript, Clear and tappable links. The release also validates the first in-app upgrade. The WATTS CLI milestones and the optional mobile IDE profile follow; voice and hands-free interaction is last.
+**Implemented for v0.5.0, device validation pending:** OMA-011A, project-scoped ChatGPT Custom Tab (Stage A), [configurable navigation](docs/shortcut-bar.md#navigation-settings) (Stage B) and [terminal usability improvements](docs/terminal.md) (Stage C): Copy transcript, Clear and tappable links. The owner reported that the automated validation of all three stages passed, see the [build status](#v050-oma-011a-navigation-and-terminal-usability). The release also validates the first in-app upgrade. The WATTS CLI milestones and the optional mobile IDE profile follow; voice and hands-free interaction is last.
 
 ## Updates
 
@@ -71,7 +71,7 @@ The bar below the terminal puts **WATTS** first, followed by **Shell**, **SSH**,
 
 ## Terminal actions and links
 
-**More → Copy transcript** copies the session with its scrollback to the clipboard. **More → Clear** clears the display without sending anything to the running process: the prompt moves to the top, and earlier output stays in the scrollback. Full-screen programs are not cleared. Tap an HTTP or HTTPS link to open it in the default browser, or set `terminal-onclick-url-open=false` in `termux.properties` to disable this. This is implemented for v0.5.0, and its tests and device validation are pending. See [docs/terminal.md](docs/terminal.md) for the behaviour and limitations.
+**More → Copy transcript** copies the session with its scrollback to the clipboard. **More → Clear** clears the display without sending anything to the running process: the prompt moves to the top, and earlier output stays in the scrollback. Full-screen programs are not cleared. Tap an HTTP or HTTPS link to open it in the default browser, or set `terminal-onclick-url-open=false` in `termux.properties` to disable this. This is implemented for v0.5.0. Its automated tests and debug build passed, and device validation is pending. See [docs/terminal.md](docs/terminal.md) for the behaviour and limitations.
 
 ## Architecture and upstream compatibility
 
@@ -88,6 +88,12 @@ OmaTerm creates `~/.termux/motd.sh` once, if nothing exists there, and the upstr
 In local Bash sessions, `clear` also shows a compact header. Use `command clear` for the standard behaviour. Other shells are not supported. See [docs/welcome-message.md](docs/welcome-message.md).
 
 ## Build status
+
+### v0.5.0: OMA-011A, navigation and terminal usability
+
+All three stages are implemented, and the version is set to `0.5.0` with the Android `versionCode` `100002`. The owner reported, on 2026-12-31 and before the version was changed, that AndroidX Browser 1.9.0 was resolved, that the full Gradle regression suite, the terminal emulator regression tests and the 15 release tooling tests passed, and that the debug APK was built.
+
+**Pending:** the signed build, GitHub CI, the native upgrade from v0.4.0, acceptance on the Samsung Galaxy M51, and the RAM comparison of the Custom Tab with the native ChatGPT app. No memory benefit is claimed. Distribution stays private. See the [validation record](ROADMAP.md#validation-record).
 
 ### OMA-010A1, OMA-010A2 and OMA-010A3 (v0.4.0)
 

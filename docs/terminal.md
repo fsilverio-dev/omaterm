@@ -66,8 +66,8 @@ Limitations:
 
 ## Validation status
 
-**Automated:** tests are written, but **have not been run**, and the code has not been compiled. Covered by
-`ClearDisplayTest`, `ScreenBufferTest`, `TranscriptClipboardTest`, `TerminalLinksTest`, `NavigationDispatchTest`,
+**Automated:** the full Gradle regression suite, the terminal emulator regression tests and the debug APK build passed, reported by
+the owner and recorded on 2026-12-31. Lint and the signed release build are **pending**. Covered by `ClearDisplayTest`, `ScreenBufferTest`, `TranscriptClipboardTest`, `TerminalLinksTest`, `NavigationDispatchTest`,
 `NavigationSettingsTest` and `ShortcutBarTest`.
 
 **On a device**, no results recorded:

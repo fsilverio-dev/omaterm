@@ -4,8 +4,9 @@ How OmaTerm APKs are signed, checked and published, starting with v0.4.0 (OMA-01
 
 > **Status:** OmaTerm is for personal use for now, and **public APK distribution is deferred**. The release certificate is
 > pinned, and the signed v0.4.0 APK was built and installed. The [native updater](#native-updater) (OMA-010A2) and
-> [private distribution](#private-distribution) (OMA-010A3) are implemented. **An update from one signed release to the next and
-> the final distribution approval are pending.**
+> [private distribution](#private-distribution) (OMA-010A3) are implemented. v0.5.0 is prepared for private distribution, and its
+> automated validation passed. **The signed v0.5.0 build, GitHub CI, the update from v0.4.0 and the final distribution approval are
+> pending.**
 
 ## Installation and migration risks
 
@@ -32,7 +33,7 @@ Each is available for `arm64-v8a` (most phones), `armeabi-v7a`, `x86_64` and `x8
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
-apksigner verify --print-certs omaterm_0.4.0_android-7-and-newer_arm64-v8a.apk
+apksigner verify --print-certs omaterm_0.5.0_android-7-and-newer_arm64-v8a.apk
 ```
 
 The checksum only shows that the file is intact, since anyone who can replace the APK could replace `SHA256SUMS` too. The
@@ -94,7 +95,7 @@ devices of the tailnet.
 ### Prepare a release
 
 1. For every release after v0.4.0, [change the versions](versioning.md#changing-the-versions). The updater only offers a higher
-   `versionCode`.
+   `versionCode`. For v0.5.0 this is done: `100002`.
 2. Commit everything, and check that `git status --short` shows nothing. The manifest contains the commit, and the tooling
    cannot check that the APKs were built from it.
 3. Build and stage the APKs for Android 7 or newer as in [Local signed build](#local-signed-build), with a new or empty
@@ -111,10 +112,10 @@ This copies and verifies the APKs, creates their manifest and checksums, and rep
 ```text
 omaterm-releases/
 ├── latest.json
-└── v0.4.0/
+└── v0.5.0/
     ├── SHA256SUMS
     ├── omaterm-release-manifest.json
-    └── omaterm_0.4.0_android-7-and-newer_….apk
+    └── omaterm_0.5.0_android-7-and-newer_….apk
 ```
 
 It fails without changing the index if an APK is missing or not valid, if the version exists already, or if the `versionCode` is
@@ -159,7 +160,7 @@ check.
 ```json
 {
   "schemaVersion": 1,
-  "manifest": "v0.4.0/omaterm-release-manifest.json"
+  "manifest": "v0.5.0/omaterm-release-manifest.json"
 }
 ```
 
@@ -187,13 +188,13 @@ once, in the repository settings:
 
 ## Release procedure
 
-1. Increase `omatermVersionCode`, set `omatermReleaseVersion`, and update `OmaTermBrandingTest`. For v0.4.0 this is done:
-   `100001`.
+1. Increase `omatermVersionCode`, set `omatermReleaseVersion`, and update `OmaTermBrandingTest`. For v0.5.0 this is done:
+   `100002`.
 2. Close the APK gates in the [validation record](../ROADMAP.md#validation-record), except those that need the signed APK.
 3. Merge the pull request with all checks passed.
 4. Rehearse: run the **Signed release** workflow from `main`, without `publish`. It creates the `release-candidate` workflow
    artifact, and no release.
-5. Create the tag, like `v0.4.0`, on the merged commit. Never move or reuse a tag.
+5. Create the tag, like `v0.5.0`, on the merged commit. Never move or reuse a tag.
 6. Run the workflow **from that tag**, with `publish`. It waits for an approval after building.
 7. Download `release-candidate` from this run. Inspect the manifest, and test these exact APKs on a physical device: a
    fresh installation, and for later releases also an update from the previous one.

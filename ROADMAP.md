@@ -3,7 +3,7 @@
 **Project:** [fsilverio-dev/omaterm](https://github.com/fsilverio-dev/omaterm)  
 **Source:** [termux/termux-app](https://github.com/termux/termux-app)  
 **Initial baseline:** `e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d`  
-**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. [OMA-008A](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, its GitHub CI passed, and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0) is tagged as a source-only development pre-release. OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, are implemented for v0.4.0, whose signed APK is installed on a physical device. The first in-app upgrade is pending. Distribution is private, and public APK distribution is deferred. **OMA-011A (ChatGPT Custom Tab) is implemented for v0.5.0. Its automated validation passed, and device validation is pending.**
+**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. [OMA-008A](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, its GitHub CI passed, and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0) is tagged as a source-only development pre-release. OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, are implemented for v0.4.0, whose signed APK is installed on a physical device. The first in-app upgrade is pending. Distribution is private, and public APK distribution is deferred. **v0.5.0, with OMA-011A (ChatGPT Custom Tab), configurable navigation and terminal usability, is prepared for private release. Its automated validation passed. The signed build, GitHub CI, native upgrade, Galaxy M51 acceptance and RAM comparison are pending.**
 
 ## Objective
 
@@ -130,9 +130,9 @@ open. See the [validation record](#validation-record) for the results and the ch
 
 ### v0.5.0 supporting requirements
 
-**Status:** Stage B, the navigation, is implemented, and its automated validation passed. Stage C, the terminal requirements,
-is implemented, and its tests have not been run. Device validation of both is pending. These support OMA-011A, which remains the major implementation of v0.5.0, and have no
-milestone identifier of their own. Deliver them as separate, narrowly scoped pull requests.
+**Status:** Stage B, the navigation, and Stage C, the terminal requirements, are implemented, and their automated validation
+passed. Device validation of both is pending. These support OMA-011A, which remains the major implementation of v0.5.0, and
+have no milestone identifier of their own.
 
 **Navigation (Stage B, implemented):** see [docs/shortcut-bar.md](docs/shortcut-bar.md#navigation-settings) for the behaviour
 and [validation status](docs/shortcut-bar.md#validation-status-of-the-navigation-settings).
@@ -356,12 +356,17 @@ Update management:
 | Final distribution approval | OMA-010A1 | **Deferred, APK gate**: no public distribution for now |
 | AndroidX Browser 1.9.0: resolution | OMA-011A, v0.5.0 Stage A | Resolved, reported by the owner and recorded on 2026-12-31 |
 | AndroidX Browser 1.9.0: review of the merged manifest and APK size | OMA-011A, v0.5.0 Stage A | **Pending** |
-| Full Gradle regression suite and debug APK build | v0.5.0 Stages A and B | Passed, reported by the owner and recorded on 2026-12-31, before Stage C |
-| Lint and release build | v0.5.0 Stages A and B | **Pending**: no result recorded |
+| Full Gradle regression suite and debug APK build | v0.5.0 Stages A, B and C | Passed, reported by the owner and recorded on 2026-12-31, before the version was changed to 0.5.0 |
+| Terminal emulator regression tests | v0.5.0 Stage C | Passed, reported by the owner and recorded on 2026-12-31 |
+| Release tooling tests | v0.5.0 | All 15 passed, reported by the owner and recorded on 2026-12-31 |
+| Tests and debug build with version 0.5.0 and `versionCode` 100002 | v0.5.0 | **Pending**: no separate result recorded |
+| Lint | v0.5.0 | **Pending**: no result recorded |
+| Signed v0.5.0 release build | v0.5.0 | **Pending** |
+| GitHub CI | v0.5.0 | **Pending** |
+| Acceptance of v0.5.0 on the Galaxy M51 | v0.5.0 | **Pending** |
 | Opening a private conversation and returning to the same terminal session, on a device | OMA-011A | **Pending** |
 | Memory of the Custom Tab compared with the native ChatGPT app, on the Galaxy M51 | OMA-011A | **Pending**: no benefit is claimed |
 | Navigation settings, on a device: [remaining checks](docs/shortcut-bar.md#validation-status-of-the-navigation-settings) | v0.5.0 Stage B | **Pending** |
-| Copy transcript, Clear and links, automated: compilation, unit tests, lint and builds | v0.5.0 Stage C | **Pending**: tests written, not run |
 | Copy transcript, Clear and links, on a device: [remaining checks](docs/terminal.md#validation-status) | v0.5.0 Stage C | **Pending** |
 | Startup, memory and APK size | OMA-002 | Recorded, not conclusive: see [docs/benchmark-v0.1.0.md](docs/benchmark-v0.1.0.md) |
 
@@ -387,7 +392,7 @@ Package-owned files and user configuration are not changed. Other shells are not
 
 All are development pre-releases with source only and no APKs, since debug builds use a public test key and there was no
 independent signing key at that time. v0.1.0 is published, and v0.2.0 and v0.3.0 are tagged. v0.4.0 is the first version with
-signed APKs, for private distribution only. A validated signing and distribution process is still required before offering
+signed APKs, for private distribution only, and v0.5.0 is prepared for the same. A validated signing and distribution process is still required before offering
 APKs publicly. See [docs/versioning.md](docs/versioning.md#release-strategy).
 
 ## Working model
@@ -400,12 +405,12 @@ APKs publicly. See [docs/versioning.md](docs/versioning.md#release-strategy).
 
 ## Immediate next action
 
-Run the full Gradle regression suite and builds with the [terminal actions and links](docs/terminal.md#validation-status),
-Stage C of v0.5.0. Then validate all three stages on a physical device: **OMA-011A**
-([#8](https://github.com/fsilverio-dev/omaterm/issues/8)), the [ChatGPT Custom Tab experiment](docs/chatgpt.md#validation-status), the
-[navigation settings](docs/shortcut-bar.md#validation-status-of-the-navigation-settings), and Stage C. The owner then prepares v0.5.0 as a
-[private release](docs/releasing.md#private-distribution) and [tests the in-app upgrade](docs/releasing.md#testing-the-updater) from
-v0.4.0. Follow with the remaining [implementation order](#implementation-order); voice and hands-free interaction is last.
+Run the regression suite again with the v0.5.0 versions, and pass GitHub CI. The owner then builds the signed v0.5.0 APKs, adds them
+to the [private server](docs/releasing.md#private-distribution) and [tests the in-app upgrade](docs/releasing.md#testing-the-updater)
+from v0.4.0. Validate all three stages on the Galaxy M51: **OMA-011A** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)), the
+[ChatGPT Custom Tab experiment](docs/chatgpt.md#validation-status) with its RAM comparison, the
+[navigation settings](docs/shortcut-bar.md#validation-status-of-the-navigation-settings), and the
+[terminal actions and links](docs/terminal.md#validation-status). Follow with the remaining [implementation order](#implementation-order); voice and hands-free interaction is last.
 
 Public distribution is deferred: close the APK gates before following the [release procedure](docs/releasing.md#release-procedure).
 Do not install a custom APK over an existing Termux. The milestone identifiers do not change, and are not the order of

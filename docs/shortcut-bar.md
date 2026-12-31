@@ -157,9 +157,8 @@ To add an action, add it to `NavigationAction`, to the defaults in `NavigationSe
 
 ## Validation status of the navigation settings
 
-**Automated:** the full Gradle regression suite and the debug APK build passed for Stage B, reported by the owner and recorded
-on 2026-12-31. This was before Copy transcript and Clear were added, whose tests are [pending](terminal.md#validation-status).
-Covered by `NavigationSettingsTest`, `NavigationPreferencesTest`, `NavigationDispatchTest`, `ShortcutBarTest` and
+**Automated:** the full Gradle regression suite and the debug APK build passed, reported by the owner and recorded on
+2026-12-31, including [Copy transcript and Clear](terminal.md#validation-status). Covered by `NavigationSettingsTest`, `NavigationPreferencesTest`, `NavigationDispatchTest`, `ShortcutBarTest` and
 `SettingsNavigationTest`: defaults, order, persistence, recovery, locked entries, restoring defaults, access to hidden
 shortcuts, handlers, and the confirmation of Kill process.
 

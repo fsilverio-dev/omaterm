@@ -4,14 +4,14 @@ An OmaTerm APK has three versions. All are set in `app/build.gradle`.
 
 | Version | Value | Set by | Purpose |
 | --- | --- | --- | --- |
-| OmaTerm release | `0.4.0` (tag `v0.4.0`, not created yet) | `omatermReleaseVersion` | Shown at the top of **Settings → About OmaTerm**, and used for release notes and tags |
-| Android version code | `100001` | `omatermVersionCode` | Android and the updater use it to tell which release is newer |
+| OmaTerm release | `0.5.0` (tag `v0.5.0`, not created yet) | `omatermReleaseVersion` | Shown at the top of **Settings → About OmaTerm**, and used for release notes and tags |
+| Android version code | `100002` | `omatermVersionCode` | Android and the updater use it to tell which release is newer |
 | Termux compatibility | `0.118.0` | `versionName` | The upstream version that packages and plugins see |
 
 ## Why the Android version name stays at 0.118.0
 
 The app exports its Android `versionName` to every shell as `TERMUX_VERSION` and `TERMUX_APP__VERSION_NAME`. Scripts, packages
-and plugins can compare these with upstream releases, so `0.4.0` would look like a very old Termux.
+and plugins can compare these with upstream releases, so `0.5.0` would look like a very old Termux.
 
 As a result, Android's own **App info** screen shows `0.118.0` and not the OmaTerm version. CI builds append the commit
 hash, like `0.118.0+abc1234`. Gradle also keeps the upstream `termux-app_` format for APK file names, which the workflows
@@ -20,7 +20,7 @@ depend on. Published APKs are renamed, see [releasing.md](releasing.md#installat
 ## Android version code
 
 Up to v0.3.0, the `versionCode` was the upstream `118`, so Android could not tell OmaTerm releases apart. Since v0.4.0 it
-counts OmaTerm releases, starting at `100001`:
+counts OmaTerm releases, starting at `100001`. v0.5.0 has `100002`:
 
 - Increase it for **every** release, also for a pre-release or a fix. Never lower or reuse it.
 - It is not calculated from the OmaTerm or Termux version, and is the same for all ABIs and both bootstrap variants.
@@ -29,7 +29,8 @@ counts OmaTerm releases, starting at `100001`:
 
 ### Impact on `TERMUX_APP__VERSION_CODE`
 
-The app exports the `versionCode` to every shell as `TERMUX_APP__VERSION_CODE`, which therefore changes from `118` to `100001`.
+The app exports the `versionCode` to every shell as `TERMUX_APP__VERSION_CODE`, which therefore changed from `118` to
+`100001` in v0.4.0, and is `100002` in v0.5.0.
 **It is no longer an upstream version code**, and OmaTerm does not translate it:
 
 - A check for a minimum upstream version code always succeeds, even if that Termux version has features that OmaTerm lacks.
@@ -39,7 +40,7 @@ The app exports the `versionCode` to every shell as `TERMUX_APP__VERSION_CODE`, 
 With the new signing key, `TERMUX_APP__APK_RELEASE` is `UNKNOWN`, since upstream only knows its own keys. This is intentional:
 OmaTerm must not identify itself as an upstream release.
 
-Older debug builds with code `118` are a downgrade from `100001`, which Android rejects. Do not uninstall the app to install
+Older debug builds with code `118` or `100001` are a downgrade from `100002`, which Android rejects. Do not uninstall the app to install
 one, since this deletes its data.
 
 ## Changing the versions
@@ -62,8 +63,9 @@ v0.1.0, v0.2.0 and v0.3.0 are **source-only development pre-releases**, without 
 - **v0.2.0** (OMA-003) has been tagged.
 - **v0.3.0** (OMA-008A) has been tagged, on the merge of [#7](https://github.com/fsilverio-dev/omaterm/pull/7).
 - **v0.4.0** (OMA-010A1 to OMA-010A3) is the first version with signed APKs, for [private distribution](releasing.md#private-distribution)
-  only. Its signed APK was built and installed. A signed update is **pending**, and public distribution is **deferred**. See
-  [releasing.md](releasing.md).
+  only. Its signed APK was built and installed.
+- **v0.5.0** (OMA-011A, navigation and terminal usability) is prepared, also for private distribution only. Its signed build and
+  the update from v0.4.0 are **pending**, and public distribution is **deferred**. See [releasing.md](releasing.md).
 
 Only the manually started **Signed release** workflow can publish a release on GitHub, after an approval.
 
