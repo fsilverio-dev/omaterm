@@ -161,6 +161,21 @@ Update management:
 
 **Acceptance:** Demonstrated benefits and functional regression checks; a documented and tested installation/update/rollback and signing model, or an explicit decision not to publish an APK.
 
+### OMA-011 — Project-scoped ChatGPT companion
+
+**Status:** Planned, optional experiment; [OMA-011A, issue #8](https://github.com/fsilverio-dev/omaterm/issues/8). Independent of the existing release/update, WATTS CLI and editor work. No change to the current milestone order.
+
+**OMA-011A — Single-conversation Custom Tab:**
+
+- Add **More → ChatGPT** and **Settings → ChatGPT** using the existing Android UI; retain WATTS, Shell, SSH and Sessions.
+- Keep editable local project/conversation URL bookmarks, optionally associated with a project folder or explicitly selected remote host/path label. Remember the selected conversation per project; open only that conversation on demand.
+- Use the installed browser's Android Custom Tab and normal authenticated ChatGPT session. Theme the toolbar where supported, prevent duplicate launches, and return to the existing terminal session. Handle unsupported browsers, offline/sign-in failures and invalid URLs without disrupting terminal use.
+- No extra account, API billing, transcript database, background service, prefetch or credentials in OmaTerm. Use normal browser caching; only accept private authenticated HTTPS URLs on `chatgpt.com`. Do not scrape or inject scripts into the website.
+- Custom Tabs cannot selectively disable ChatGPT's own website features or impose a message/cache/RAM limit. Dots, Codex and Spaces are not OmaTerm integration targets.
+- On the Galaxy M51, compare incremental total PSS (including browser/renderer processes) for OmaTerm alone, OmaTerm with native ChatGPT, and OmaTerm with the Custom Tab. Compare cold/warm launch, responsiveness, session retention and background memory with the same conversation and workload. A 30% reduction versus native ChatGPT is an experimental target, not a verified claim.
+
+**Acceptance:** Gradle regression/build and emulator smoke pass; a private existing conversation can be opened and used, bookmarks persist, returning to the terminal preserves its session, and M51 measurements document whether the experiment is worth retaining. A dedicated WebView is a separate follow-up only if justified by evidence. ChatGPT owns conversation data; WATTS retains runtime and orchestration responsibility.
+
 ## Required verification matrix
 
 | Test | Baseline | Every theme | Optimization |
