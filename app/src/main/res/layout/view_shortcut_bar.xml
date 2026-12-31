@@ -24,7 +24,7 @@
             android:id="@+id/shortcut_watts"
             style="@style/TermuxActivity.ShortcutBar.Item"
             android:drawableTop="@drawable/ic_shortcut_watts"
-            android:text="@string/shortcut_watts" />
+            android:text="@string/shortcut_cli" />
 
         <TextView
             android:id="@+id/shortcut_shell"
@@ -48,7 +48,7 @@
             android:id="@+id/shortcut_chatgpt"
             style="@style/TermuxActivity.ShortcutBar.Item"
             android:drawableTop="@drawable/ic_shortcut_chatgpt"
-            android:text="@string/chatgpt"
+            android:text="@string/shortcut_assistant"
             android:visibility="gone" />
 
         <!-- Must stay the last one. ShortcutBarController orders, shows and hides those above. -->

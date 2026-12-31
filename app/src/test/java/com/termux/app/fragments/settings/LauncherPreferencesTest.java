@@ -110,6 +110,31 @@ public class LauncherPreferencesTest {
         Assert.assertNull(mSettings.getRemoteHost());
     }
 
+    /** Opening and recreating the pages fills their preferences, which must not change what is stored. */
+    @Test
+    public void testStoredHostsSurviveTheSettings() {
+        SshDestination laptop = SshDestination.parse("me@laptop:2222");
+        SshDestination workstation = SshDestination.parse("workstation");
+        Assert.assertNotNull(laptop);
+        Assert.assertNotNull(workstation);
+        mSettings.addSavedHost(laptop);
+        mSettings.setDefaultSshHost(laptop);
+        mSettings.setRemoteHost(workstation);
+        mSettings.setLaunchMode(LaunchMode.CLOUD);
+
+        for (String page : new String[]{SettingsActivity.PAGE_WATTS, SettingsActivity.PAGE_SSH}) {
+            Robolectric.buildActivity(SettingsActivity.class, SettingsActivity.newInstance(mContext, page))
+                .setup().recreate().pause().stop().destroy();
+            ShadowLooper.idleMainLooper();
+
+            LauncherSettings settings = new LauncherSettings(mContext);
+            Assert.assertEquals(page, "me@laptop:2222", String.valueOf(settings.getDefaultSshHost()));
+            Assert.assertEquals(page, "workstation", String.valueOf(settings.getRemoteHost()));
+            Assert.assertEquals(page, LaunchMode.CLOUD, settings.getLaunchMode());
+            Assert.assertEquals(page, Arrays.asList("me@laptop:2222"), settings.getSavedHosts());
+        }
+    }
+
     @Test
     public void testDefaultSshHost() {
         SshDestination laptop = SshDestination.parse("me@laptop:2222");

@@ -122,6 +122,32 @@ public class ShortcutBarTest {
     }
 
     @Test
+    public void testFiveShortcutsAndMoreOnNarrowScreen() {
+        Context context = new ContextThemeWrapper(RuntimeEnvironment.getApplication(),
+            R.style.Theme_TermuxActivity_DayNight_NoActionBar);
+        View bar = LayoutInflater.from(context).inflate(R.layout.view_shortcut_bar, null);
+        ViewGroup items = bar.findViewById(R.id.shortcut_bar_items);
+        NavigationSettings settings = new NavigationSettings(context);
+        Assert.assertTrue(settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
+        ShortcutBarController.updateShortcuts(items, settings.getItems(Menu.SHORTCUT_BAR));
+
+        int width = dpToPx(context, 320);
+        bar.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dpToPx(context, 480), View.MeasureSpec.AT_MOST));
+
+        List<String> labels = new ArrayList<>();
+        int usedWidth = 0;
+        for (View item : getVisibleItems(items)) {
+            labels.add(String.valueOf(((TextView) item).getText()));
+            Assert.assertTrue("Touch target", item.getMeasuredWidth() >= dpToPx(context, 48));
+            Assert.assertEquals(1, ((TextView) item).getLineCount());
+            usedWidth += item.getMeasuredWidth();
+        }
+        Assert.assertEquals(Arrays.asList("CLI", "Shell", "SSH", "Sessions", "Assistant", "More"), labels);
+        Assert.assertTrue(usedWidth <= width);
+    }
+
+    @Test
     public void testMoreMenu() {
         for (OmaTermTheme theme : OmaTermTheme.values()) {
             Context context = ThemeManager.createThemedContext(RuntimeEnvironment.getApplication(), theme);
@@ -137,7 +163,7 @@ public class ShortcutBarTest {
                 Assert.assertEquals(dpToPx(context, 22), item.getIcon().getIntrinsicWidth());
             }
             Assert.assertEquals(Arrays.asList("Set session name", "Recovery session", "Show extra keys", "Keyboard",
-                "Copy transcript", "Paste", "Clear", "ChatGPT", "Settings"), titles);
+                "Copy transcript", "Paste", "Clear", "Assistant", "Assistant conversations", "Settings"), titles);
         }
     }
 

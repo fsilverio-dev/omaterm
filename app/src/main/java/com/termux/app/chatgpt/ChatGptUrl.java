@@ -17,6 +17,9 @@ public final class ChatGptUrl {
 
     private static final String ORIGIN = "https://chatgpt.com";
 
+    /** The start page. It cannot be saved as a bookmark. */
+    static final String HOME = ORIGIN + "/";
+
     private static final String CONVERSATION = "/c/[A-Za-z0-9_-]{8,128}";
     /** A GPT, or a project if it starts with {@code g-p-}. The id is followed by an optional readable name. */
     private static final String GPT = "/g/g-[A-Za-z0-9][A-Za-z0-9._~-]{0,255}";

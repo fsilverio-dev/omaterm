@@ -1,12 +1,21 @@
-# ChatGPT companion
+# Assistant: ChatGPT companion
 
-**More → ChatGPT** opens a private ChatGPT conversation over the terminal, in a Custom Tab of your browser. Close the tab,
-or go back, to return to the terminal session that you left. It can also be a shortcut in the bar, see
-[navigation settings](shortcut-bar.md#navigation-settings). OmaTerm is not affiliated with OpenAI.
+**More → Assistant** opens ChatGPT over the terminal, in a Custom Tab of your browser. Close the tab, or go back, to return to the
+terminal session that you left. It can also be a shortcut in the bar, see
+[navigation settings](shortcut-bar.md#navigation-settings). ChatGPT is the only provider. OmaTerm is not affiliated with OpenAI.
+
+| Action | Opens |
+| --- | --- |
+| Tap **Assistant** | The conversation that you last opened from OmaTerm, or else the start page of ChatGPT. No project is needed |
+| **More → Assistant conversations**, or long press **Assistant** in the bar | The picker, with **Open ChatGPT**, your saved conversations, and **Manage** |
+| **Settings → Assistant** | The saved projects and links |
+
+OmaTerm only knows the links that you saved. It cannot see which conversation is open in the tab, or go to another one in it, so
+a conversation that you start or select in ChatGPT is not remembered.
 
 ## Projects and conversations
 
-Add them in **Settings → ChatGPT**, or with **Manage** in the picker. Nothing is found or added automatically.
+These are optional. Add them in **Settings → Assistant**, or with **Manage** in the picker. Nothing is found or added automatically.
 
 | Field | Meaning |
 | --- | --- |
@@ -15,8 +24,8 @@ Add them in **Settings → ChatGPT**, or with **Manage** in the picker. Nothing 
 | Project link | Optional: the private page of a ChatGPT project |
 | Conversations | A name and a private link for each |
 
-The picker lists the last opened conversation first, as **Continue**. Each project also marks the one that was last opened.
-Opening a project page does not change this. If a remembered conversation is removed, nothing takes its place.
+The picker lists **Open ChatGPT** first, and then the last opened conversation as **Continue**. Each project also marks the one that
+was last opened. Opening the start page or a project page does not change this. If a remembered conversation is removed, nothing takes its place.
 
 **Edit project** and each conversation have a **Remove** button, and **Remove all projects** resets everything. This only
 removes the links in OmaTerm, and nothing in ChatGPT or the browser.
@@ -75,7 +84,20 @@ OmaTerm keeps `minSdk` 21 and `targetSdk` 28. 1.9.0 was resolved and built with 
 A `<queries>` element is not needed for `targetSdk` 28. It must be added for `targetSdk` 30 or newer, or else browsers are
 not found.
 
+## Future conversation selector
+
+Requirements for a later selector, which is **not implemented**. It is part of [OMA-011B](../ROADMAP.md#oma-011b--embedded-assistant-experiment):
+
+- No project is selected by default.
+- It shows five conversation titles at first, and loads more in batches of five.
+- The conversations of a project are only retrieved when it is selected.
+- It needs an integration that the provider supports. OmaTerm does not scrape pages or use the session of the browser.
+- An embedded Assistant is a separate experiment. Custom Tabs stay the current implementation, and the fallback.
+
 ## Validation status
+
+**OMA-013 (v0.5.1), not run yet:** the tests for opening ChatGPT without a project and for the remembered conversation were
+written, but have not been run, and neither was checked on a device. The results below are from v0.5.0.
 
 **Passed**, reported by the owner and recorded on 2026-12-31: the full Gradle regression suite, the debug APK build, and the
 resolution of AndroidX Browser 1.9.0.

@@ -50,6 +50,7 @@ public final class UpdateManager {
     private final ReleaseSource mReleases;
     private final ApkDownloader mDownloader;
     private final ApkInspector mInspector;
+    private final InstallHandoff mHandoff;
     private final File mDirectory;
     private final Executor mWorker;
     private final Executor mMain;
@@ -69,7 +70,7 @@ public final class UpdateManager {
             HttpClient client = new UrlConnectionHttpClient();
             sInstance = new UpdateManager(InstalledApp.read(appContext),
                 new SelectedReleaseSource(new UpdateSettings(appContext), client), new ApkDownloader(client),
-                new AndroidApkInspector(appContext), new File(appContext.getCacheDir(), DIRECTORY_NAME),
+                new AndroidApkInspector(appContext), new InstallHandoff(appContext), new File(appContext.getCacheDir(), DIRECTORY_NAME),
                 worker, ContextCompat.getMainExecutor(appContext));
         }
         return sInstance;
@@ -82,11 +83,13 @@ public final class UpdateManager {
 
     @VisibleForTesting
     UpdateManager(@NonNull InstalledApp installedApp, @NonNull ReleaseSource releases, @NonNull ApkDownloader downloader,
-                  @NonNull ApkInspector inspector, @NonNull File directory, @NonNull Executor worker, @NonNull Executor main) {
+                  @NonNull ApkInspector inspector, @NonNull InstallHandoff handoff, @NonNull File directory,
+                  @NonNull Executor worker, @NonNull Executor main) {
         mInstalledApp = installedApp;
         mReleases = releases;
         mDownloader = downloader;
         mInspector = inspector;
+        mHandoff = handoff;
         mDirectory = directory;
         mWorker = worker;
         mMain = main;
@@ -212,6 +215,7 @@ public final class UpdateManager {
     public void onSourceChanged() {
         if (mJob != null) mJob.mIsCancelled = true;
         mJob = null;
+        mHandoff.clear();
         setState(UpdateState.of(Phase.IDLE));
     }
 
@@ -237,18 +241,52 @@ public final class UpdateManager {
         });
     }
 
-    /** Returns {@code true} once for each {@link Phase#INSTALL}, so that the package installer is not opened twice. */
+    /**
+     * Returns {@code true} once for each {@link Phase#INSTALL}, so that the package installer is not opened twice. It
+     * must be opened then, and {@link #reconcileInstall()} finds out later whether it installed the update.
+     */
     @MainThread
     public boolean consumeInstallRequest() {
-        if (mState.phase != Phase.INSTALL || mState.update == null) return false;
-        setState(UpdateState.of(Phase.READY, mState.update));
+        AvailableUpdate update = mState.update;
+        if (mState.phase != Phase.INSTALL || update == null) return false;
+        mHandoff.begin(update.manifest.versionCode);
+        setState(UpdateState.of(Phase.READY, update));
         return true;
+    }
+
+    /**
+     * Compare the version that was handed to the package installer with the installed one. Should be called when the user
+     * returns from the installer or to the app, since there may be no result of the installer.
+     *
+     * If it was not installed, this is shown as an error, and it can be tried again: with the same APK, or after a restart
+     * of the process, by checking and downloading again, which uses the existing APK if it is still valid. The handoff is
+     * kept until then, since the installer may still be running.
+     *
+     * @return Returns {@code true} if the update is installed. This is only reported once.
+     */
+    @MainThread
+    public boolean reconcileInstall() {
+        if (mJob != null || mState.phase == Phase.INSTALL) return false;
+        switch (mHandoff.getOutcome()) {
+            case INSTALLED:
+                mHandoff.clear();
+                mWorker.execute(() -> delete(getApkFile()));
+                setState(UpdateState.of(Phase.IDLE));
+                return true;
+            case NOT_INSTALLED:
+                setState(mState.withError(new UpdateException(Reason.INSTALL_INCOMPLETE,
+                    "The installed version is still older than the one handed to the package installer")));
+                return false;
+            default:
+                return false;
+        }
     }
 
     /** Report why the update was not installed. It can be tried again with the same APK. */
     @MainThread
     public void onNotInstalled(@NonNull Reason reason, @NonNull String message) {
         Logger.logInfo(LOG_TAG, "Update not installed: " + message);
+        mHandoff.clear();
         if (mState.phase == Phase.READY) setState(mState.withError(new UpdateException(reason, message)));
     }
 
@@ -292,6 +330,8 @@ public final class UpdateManager {
 
     /** Run {@code task}, and use {@code fallback} if it is cancelled or fails. */
     private void start(@NonNull UpdateState running, @NonNull UpdateState fallback, @NonNull Task task) {
+        // The user has continued after the last attempt to install, so it must not be reported again.
+        mHandoff.clear();
         Job job = new Job(fallback);
         mJob = job;
         setState(running);

@@ -66,10 +66,7 @@ final class WattsLauncher {
             // The first host is remembered unless the user opts out. Later ones only replace it if asked to.
             SshHostPicker.pick(mActivity, R.string.title_watts_select_host, mSettings, host, host == null,
                 (selectedHost, remember) -> {
-                    if (remember) {
-                        mSettings.saveHostIfUnknown(selectedHost);
-                        mSettings.setRemoteHost(selectedHost);
-                    }
+                    if (remember) mSettings.setRemoteHost(selectedHost);
                     launchCloud(selectedHost);
                 });
         }

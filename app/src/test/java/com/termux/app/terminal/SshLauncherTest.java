@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import com.termux.R;
@@ -112,6 +113,44 @@ public class SshLauncherTest {
         Assert.assertFalse(dialog.isShowing());
         Assert.assertEquals(Collections.singletonList("me@laptop:2222"), mConnections);
         Assert.assertNull(mSettings.getDefaultSshHost());
+    }
+
+    private void enterHost(String host) {
+        getDialog().getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        AlertDialog input = getDialog();
+        EditText text = findEditText(input.getWindow().getDecorView());
+        Assert.assertNotNull(text);
+        text.setText(host);
+        input.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+    }
+
+    private static EditText findEditText(View view) {
+        if (view instanceof EditText) return (EditText) view;
+        if (!(view instanceof ViewGroup)) return null;
+        for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+            EditText text = findEditText(((ViewGroup) view).getChildAt(i));
+            if (text != null) return text;
+        }
+        return null;
+    }
+
+    @Test
+    public void testEnteredHostIsSaved() {
+        mLauncher.open();
+        enterHost("me@laptop:2222");
+        Assert.assertEquals(Collections.singletonList("me@laptop:2222"), mConnections);
+
+        // Another instance, like after a restart.
+        LauncherSettings settings = new LauncherSettings(mActivity, mSshConfig);
+        Assert.assertEquals(Collections.singletonList("me@laptop:2222"), settings.getSavedHosts());
+        Assert.assertNull("Was not selected to be remembered", settings.getDefaultSshHost());
+
+        // It is in the list the next time, and entering it again does not add it twice.
+        mLauncher.open();
+        assertRow(getRow(getDialog(), 0), "laptop", "User me · Port 2222");
+        enterHost("me@laptop:2222");
+        Assert.assertEquals(Collections.singletonList("me@laptop:2222"), settings.getSavedHosts());
     }
 
     @Test

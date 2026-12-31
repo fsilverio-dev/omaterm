@@ -42,6 +42,7 @@ public final class UpdateException extends Exception {
         PERMISSION(R.string.update_error_permission),
         INSTALL_CANCELLED(R.string.update_error_install_cancelled),
         INSTALL_FAILED(R.string.update_error_install_failed),
+        INSTALL_INCOMPLETE(R.string.update_error_install_incomplete),
         NO_INSTALLER(R.string.update_error_no_installer),
 
         UNEXPECTED(R.string.update_error_unexpected);

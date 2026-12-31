@@ -27,7 +27,7 @@ public final class NavigationSettings {
     /** A menu with its actions in the default order: first those visible by default, then the others. */
     public enum Menu {
         /** The More button is always shown after these, so it is not one of them. */
-        SHORTCUT_BAR("shortcut_bar", 1, 4,
+        SHORTCUT_BAR("shortcut_bar", 1, 5,
             Arrays.asList(NavigationAction.WATTS, NavigationAction.SHELL, NavigationAction.SSH,
                 NavigationAction.SESSIONS),
             Collections.singletonList(NavigationAction.CHATGPT)),
@@ -36,7 +36,8 @@ public final class NavigationSettings {
         MORE("more_menu", 0, Integer.MAX_VALUE,
             Arrays.asList(NavigationAction.RENAME_SESSION, NavigationAction.RECOVERY_SESSION,
                 NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT,
-                NavigationAction.PASTE, NavigationAction.CLEAR, NavigationAction.CHATGPT),
+                NavigationAction.PASTE, NavigationAction.CLEAR, NavigationAction.CHATGPT,
+                NavigationAction.CHATGPT_CONVERSATIONS),
             Arrays.asList(NavigationAction.SELECT_URL, NavigationAction.SHARE_TRANSCRIPT,
                 NavigationAction.AUTOFILL_USERNAME, NavigationAction.AUTOFILL_PASSWORD,
                 NavigationAction.RESET_TERMINAL, NavigationAction.KILL_PROCESS, NavigationAction.KEEP_SCREEN_ON,

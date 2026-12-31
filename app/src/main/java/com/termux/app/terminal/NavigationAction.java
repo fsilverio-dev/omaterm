@@ -11,15 +11,18 @@ import com.termux.R;
  * The actions of the shortcut bar and the More menu. Which of them are shown, and in which order, is stored by
  * {@link NavigationSettings}, and {@link ShortcutBarController} runs them.
  *
- * The ids are stored, so they must not be changed or used for something else.
+ * The ids are stored, so they must not be changed or used for something else. They can differ from the labels: WATTS is
+ * the provider of the CLI shortcut, and ChatGPT that of the Assistant.
  */
 public enum NavigationAction {
 
-    WATTS("watts", R.string.shortcut_watts, R.drawable.ic_shortcut_watts),
+    WATTS("watts", R.string.shortcut_cli, R.drawable.ic_shortcut_watts),
     SHELL("shell", R.string.shortcut_shell, R.drawable.ic_shortcut_shell),
     SSH("ssh", R.string.shortcut_ssh, R.drawable.ic_shortcut_ssh),
     SESSIONS("sessions", R.string.shortcut_sessions, R.drawable.ic_shortcut_sessions),
-    CHATGPT("chatgpt", R.string.chatgpt, R.drawable.ic_shortcut_chatgpt),
+    CHATGPT("chatgpt", R.string.shortcut_assistant, R.drawable.ic_shortcut_chatgpt),
+    /** Lists the bookmarks, which CHATGPT skips. Only in the More menu, where a long press is not available. */
+    CHATGPT_CONVERSATIONS("chatgpt_conversations", R.string.action_assistant_conversations, R.drawable.ic_shortcut_chatgpt),
 
     RENAME_SESSION("rename_session", R.string.title_rename_session, R.drawable.ic_action_rename),
     RECOVERY_SESSION("recovery_session", R.string.action_new_failsafe_session, R.drawable.ic_action_recovery),

@@ -49,12 +49,23 @@ public final class ChatGptLauncher {
         sLaunchGuard.release();
     }
 
+    /** Open the conversation that was last opened, or else the start page, which does not need a bookmark. */
+    public static void openLastOrHome(@NonNull FragmentActivity activity) {
+        ChatGptProject project = new ChatGptBookmarks(activity).getLastProject();
+        ChatGptConversation conversation = project == null ? null : project.getRememberedConversation();
+        if (conversation != null && ChatGptUrl.parseConversation(conversation.url) != null)
+            open(activity, project.id, conversation.id);
+        else
+            open(activity, null, null);
+    }
+
     /**
      * Open a conversation, and remember it. If there is no suitable browser, offer to use an ordinary browser window.
      *
+     * @param projectId The project, or {@code null} for the start page of ChatGPT, which is not remembered.
      * @param conversationId The conversation, or {@code null} for the page of the project, which is not remembered.
      */
-    public static void open(@NonNull FragmentActivity activity, @NonNull String projectId, @Nullable String conversationId) {
+    public static void open(@NonNull FragmentActivity activity, @Nullable String projectId, @Nullable String conversationId) {
         if (isLaunching()) return;
 
         String url = getUrl(activity, projectId, conversationId);
@@ -62,7 +73,7 @@ public final class ChatGptLauncher {
             showUnavailable(activity);
             return;
         }
-        if (conversationId != null)
+        if (projectId != null && conversationId != null)
             new ChatGptBookmarks(activity).rememberConversation(projectId, conversationId);
 
         String browser = findCustomTabsBrowser(activity);
@@ -70,8 +81,8 @@ public final class ChatGptLauncher {
             ChatGptFallbackDialogFragment.show(activity, projectId, conversationId);
     }
 
-    /** Open a bookmark in an ordinary browser window, which the user has chosen explicitly. */
-    static void openInBrowser(@NonNull FragmentActivity activity, @NonNull String projectId, @Nullable String conversationId) {
+    /** Like {@link #open}, but in an ordinary browser window, which the user has chosen explicitly. */
+    static void openInBrowser(@NonNull FragmentActivity activity, @Nullable String projectId, @Nullable String conversationId) {
         if (isLaunching()) return;
 
         String url = getUrl(activity, projectId, conversationId);
@@ -85,9 +96,13 @@ public final class ChatGptLauncher {
         Toast.makeText(context, R.string.error_chatgpt_bookmark_unavailable, Toast.LENGTH_LONG).show();
     }
 
-    /** Get the URL of a bookmark. It is validated again, since only the current rules decide what can be opened. */
+    /**
+     * Get the URL of a bookmark, or of the start page if there is no project. A bookmark is validated again, since only
+     * the current rules decide what can be opened.
+     */
     @Nullable
-    private static String getUrl(@NonNull Context context, @NonNull String projectId, @Nullable String conversationId) {
+    private static String getUrl(@NonNull Context context, @Nullable String projectId, @Nullable String conversationId) {
+        if (projectId == null) return ChatGptUrl.HOME;
         ChatGptProject project = new ChatGptBookmarks(context).getProject(projectId);
         if (project == null) return null;
         if (conversationId == null) return ChatGptUrl.parseProject(project.url);

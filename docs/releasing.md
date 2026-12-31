@@ -280,6 +280,13 @@ These are repeated right before the installation, since terminal sessions could 
 first be allowed to install apps. The updater never uninstalls or downgrades, and does not change `$HOME`, `$PREFIX` or settings.
 **Installing an update ends all running sessions**, since Android stops the app.
 
+**Result.** Android normally ends the app to update it, and may never report a result. OmaTerm therefore stores the `versionCode`
+that it handed to the installer, and compares it with the installed one when the installer returns and when the Updates page is
+opened again. If the update is installed, the page confirms it and deletes the APK. Otherwise it shows that the installation was
+cancelled, failed or was not completed, and **Install** can be tapped again. If the app was restarted in between, check and tap
+Download again, which only verifies the existing APK. Every attempt repeats the whole verification. The **Installing** screen itself
+belongs to Android: OmaTerm cannot see its progress or close it. If it stalls, leave it and open the Updates page again.
+
 **Files.** The APK is in the private cache of the app, `cache/updates`. The installer gets read access to this one file. Incomplete
 and rejected files are deleted. A verified one is kept to try again, until a check finds no newer release.
 

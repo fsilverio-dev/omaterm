@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.google.common.io.ByteStreams;
 import com.termux.BuildConfig;
+import com.termux.R;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -147,6 +148,65 @@ public class OmaTermMotdTest {
         Assert.assertEquals(1000000000000L, mMotd.lastModified());
     }
 
+    /** The file that v0.4.0 and v0.5.0 created. */
+    private String getPreviousScript(String version) throws Exception {
+        String current = BuildConfig.OMATERM_VERSION_NAME;
+        String script = new String(OmaTermMotd.getScript(mContext, R.raw.omaterm_motd_v1), StandardCharsets.UTF_8);
+        Assert.assertTrue(script, script.contains("'" + current + "'") && script.contains("'WATTS'"));
+        return script.replace("'" + current + "'", "'" + version + "'");
+    }
+
+    private void writeMotd(String content) throws Exception {
+        Assert.assertTrue(mDataHome.isDirectory() || mDataHome.mkdir());
+        Files.write(mMotd.toPath(), content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void setInitialized() {
+        mContext.getSharedPreferences(OmaTermMotd.PREFERENCES_NAME, Context.MODE_PRIVATE).edit()
+            .putBoolean(OmaTermMotd.KEY_MOTD_INITIALIZED, true).commit();
+    }
+
+    @Test
+    public void testStockMotdIsUpdated() throws Exception {
+        setInitialized();
+        String current = new String(OmaTermMotd.getScript(mContext), StandardCharsets.UTF_8);
+        for (String content : new String[]{getPreviousScript("0.4.0"), getPreviousScript("0.5.0"),
+            getPreviousScript("0.5.0-rc.1"), current.replace(BuildConfig.OMATERM_VERSION_NAME, "0.0.9")}) {
+            writeMotd(content);
+            initialize();
+            assertDefaultMotd();
+            Assert.assertArrayEquals("No temporary file", new String[]{"motd.sh"}, mDataHome.list());
+        }
+    }
+
+    @Test
+    public void testChangedStockMotdIsUnchanged() throws Exception {
+        setInitialized();
+        String previous = getPreviousScript("0.4.0");
+        for (String content : new String[]{previous + "echo hi\n", previous + "\n", "\n" + previous,
+            previous.replace("AI runtime", "My runtime"), previous.replace("'0.4.0'", "'0.4.0' # mine"),
+            previous.replace("0.4.0", "$(date)"), previous.replace("0.4.0", ""), previous.trim(), ""}) {
+            writeMotd(content);
+            initialize();
+            Assert.assertEquals(content, new String(Files.readAllBytes(mMotd.toPath()), StandardCharsets.UTF_8));
+        }
+    }
+
+    @Test
+    public void testSymlinkToStockMotdIsPreserved() throws Exception {
+        setInitialized();
+        String previous = getPreviousScript("0.4.0");
+        Assert.assertTrue(mDataHome.mkdir());
+        Path target = mHome.newFile("dotfile.sh").toPath();
+        Files.write(target, previous.getBytes(StandardCharsets.UTF_8));
+        Files.createSymbolicLink(mMotd.toPath(), target);
+
+        initialize();
+
+        Assert.assertEquals(target, Files.readSymbolicLink(mMotd.toPath()));
+        Assert.assertEquals(previous, new String(Files.readAllBytes(target), StandardCharsets.UTF_8));
+    }
+
     /** The installer starts the session after this returns, so a failure must not be thrown. */
     @Test
     public void testFailureIsIgnoredAndRetried() throws Exception {
@@ -181,7 +241,7 @@ public class OmaTermMotdTest {
             GREEN + ">_" + RESET + " " + BOLD + "OmaTerm" + RESET +
             " v" + BuildConfig.OMATERM_VERSION_NAME + "\n\n" +
             "Mobile engineering environment\n\n" +
-            GREEN + "WATTS   " + RESET + "  AI runtime\n" +
+            GREEN + "CLI     " + RESET + "  AI runtime\n" +
             GREEN + "Shell   " + RESET + "  Local terminal\n" +
             GREEN + "SSH     " + RESET + "  Remote engineering\n" +
             GREEN + "Sessions" + RESET + "  Workspace management\n\n" +

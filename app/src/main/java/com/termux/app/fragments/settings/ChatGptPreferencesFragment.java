@@ -22,7 +22,7 @@ import com.termux.app.chatgpt.ChatGptProject.LocationType;
 
 import java.util.List;
 
-/** Manages the ChatGPT bookmarks. They are opened from the terminal, with More > ChatGPT. */
+/** Manages the ChatGPT bookmarks. They are opened from the terminal, with Assistant. */
 @Keep
 public class ChatGptPreferencesFragment extends PreferenceFragmentCompat {
 

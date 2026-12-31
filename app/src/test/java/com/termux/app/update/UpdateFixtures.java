@@ -5,6 +5,7 @@ import com.termux.app.update.ApkInspector.ApkInfo;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.robolectric.RuntimeEnvironment;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -121,12 +122,33 @@ public final class UpdateFixtures {
 
     public static UpdateManager manager(InstalledApp app, HttpClient client, ApkInspector inspector, File directory,
                                         Executor worker) {
-        return manager(app, new GitHubReleases(client), client, inspector, directory, worker);
+        return manager(app, client, inspector, new FakeHandoff(), directory, worker);
+    }
+
+    public static UpdateManager manager(InstalledApp app, HttpClient client, ApkInspector inspector, FakeHandoff handoff,
+                                        File directory, Executor worker) {
+        return new UpdateManager(app, new GitHubReleases(client), new ApkDownloader(client), inspector, handoff, directory,
+            worker, Runnable::run);
     }
 
     static UpdateManager manager(InstalledApp app, ReleaseSource source, HttpClient client, ApkInspector inspector,
                                  File directory, Executor worker) {
-        return new UpdateManager(app, source, new ApkDownloader(client), inspector, directory, worker, Runnable::run);
+        return new UpdateManager(app, source, new ApkDownloader(client), inspector, new FakeHandoff(), directory, worker,
+            Runnable::run);
+    }
+
+    /** Reports the version of {@link #installedApp()}, until it is changed like an update does. */
+    public static final class FakeHandoff extends InstallHandoff {
+        public int installedVersionCode = 100001;
+
+        public FakeHandoff() {
+            super(RuntimeEnvironment.getApplication());
+        }
+
+        @Override
+        Integer getInstalledVersionCode() {
+            return installedVersionCode;
+        }
     }
 
     public static final class FakeInspector implements ApkInspector {

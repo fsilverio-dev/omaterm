@@ -7,14 +7,21 @@ OmaTerm shows its welcome message through the upstream Termux login script (`$PR
 
 | File | Owner |
 | --- | --- |
-| `~/.termux/motd.sh` | You. OmaTerm creates it once, and does not change it afterwards |
+| `~/.termux/motd.sh` | You. OmaTerm creates it once, and only updates it while it is exactly as OmaTerm created it |
 | `$PREFIX/etc/motd`, `$PREFIX/bin/login` | The `termux-tools` package. OmaTerm does not change them |
 
 The file is created after the bootstrap installation, or on the first start without open sessions for an existing
 installation. Any file, directory or symlink already at that path is kept, including a dangling symlink. OmaTerm then
 remembers this in its app preferences, so a deleted file is not created again unless the app data is cleared.
 
-If the file cannot be created, the error is logged, login continues with the upstream message, and it is tried again the
+### Updates
+
+Up to v0.5.0, the file kept the version that created it, so a file of v0.4.0 still showed `v0.4.0` after an update. Since v0.5.1,
+the first session after an app update replaces the file with the current one, but only if its whole content is a script that
+OmaTerm has created, with any version number. After any other change, even a space, it is never touched again. A symlink, for
+example to your dotfiles, is not followed or replaced.
+
+If the file cannot be created or updated, the error is logged, login continues with the upstream message, and it is tried again the
 next time the app starts a first session.
 
 ## Customize
@@ -76,12 +83,12 @@ The source is `app/src/main/res/raw/omaterm_clear.sh`, and `OmaTermShellIntegrat
 
 ## Limitations
 
-- **Existing welcome messages keep their layout.** A `~/.termux/motd.sh` created by an earlier development build still shows
-  the version on a separate line. To get the current one, edit the file.
-- **The version is not updated.** It is set from `omatermReleaseVersion` when the file is created. Since the file belongs to
-  the user, an app update does not change it. For example, a file created by v0.4.0 still shows `v0.4.0` in v0.5.0, while
-  the header after `clear` shows `v0.5.0`. Edit the version in the file, or check **Settings → About OmaTerm**.
+- **Files of early development builds are not updated.** One that shows the version on a separate line is not recognized, so it is
+  kept. To get the current one, edit the file.
+- **A changed file keeps its version.** Edit it in the file, or check **Settings → About OmaTerm**.
 - If another app starts a session through Termux before OmaTerm is first opened, the file is only created on a later start
   without open sessions.
 
-The source is `app/src/main/res/raw/omaterm_motd.sh`, and `OmaTermMotd` creates the file.
+The source is `app/src/main/res/raw/omaterm_motd.sh`, and `OmaTermMotd` creates and updates the file. **Before changing the source,
+copy it** to a new file like `omaterm_motd_v1.sh`, which is the one of v0.4.0 and v0.5.0, and add that to
+`OmaTermMotd.STOCK_SCRIPTS`. Otherwise existing files are not recognized any more.

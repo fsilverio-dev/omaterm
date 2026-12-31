@@ -48,11 +48,17 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
 
         TextView sessionTitleView = sessionRowView.findViewById(R.id.session_title);
 
+        View closeButton = sessionRowView.findViewById(R.id.session_close);
+
         TerminalSession sessionAtRow = getItem(position).getTerminalSession();
+        // The row can be a recycled one.
+        closeButton.setVisibility(sessionAtRow == null ? View.GONE : View.VISIBLE);
         if (sessionAtRow == null) {
             sessionTitleView.setText("null session");
             return sessionRowView;
         }
+        // Bound to the session and not the position, which changes when another session is closed.
+        closeButton.setOnClickListener(v -> mActivity.getTermuxTerminalSessionClient().closeSession(sessionAtRow));
 
         String name = sessionAtRow.mSessionName;
         String sessionTitle = sessionAtRow.getTitle();
@@ -67,6 +73,8 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         fullSessionTitleStyled.setSpan(italicSpan, numberPart.length() + sessionNamePart.length(), fullSessionTitle.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
         sessionTitleView.setText(fullSessionTitleStyled);
+        closeButton.setContentDescription(mActivity.getString(R.string.action_close_session_description,
+            (numberPart + sessionNamePart).trim()));
 
         boolean sessionRunning = sessionAtRow.isRunning();
 

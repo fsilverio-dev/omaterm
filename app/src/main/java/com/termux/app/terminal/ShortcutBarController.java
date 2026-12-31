@@ -19,6 +19,7 @@ import com.termux.R;
 import com.termux.app.TermuxActivity;
 import com.termux.app.activities.HelpActivity;
 import com.termux.app.activities.SettingsActivity;
+import com.termux.app.chatgpt.ChatGptLauncher;
 import com.termux.app.chatgpt.ChatGptPickerDialogFragment;
 import com.termux.shared.activity.ActivityUtils;
 import com.termux.terminal.TerminalSession;
@@ -60,7 +61,8 @@ public final class ShortcutBarController {
             mActivity.getTermuxTerminalSessionClient().addNewSession(false, null));
         mHandlers.put(NavigationAction.SSH, mSshLauncher::open);
         mHandlers.put(NavigationAction.SESSIONS, this::toggleSessionsDrawer);
-        mHandlers.put(NavigationAction.CHATGPT, () -> ChatGptPickerDialogFragment.show(mActivity));
+        mHandlers.put(NavigationAction.CHATGPT, () -> ChatGptLauncher.openLastOrHome(mActivity));
+        mHandlers.put(NavigationAction.CHATGPT_CONVERSATIONS, () -> ChatGptPickerDialogFragment.show(mActivity));
 
         mHandlers.put(NavigationAction.RENAME_SESSION, () ->
             mActivity.getTermuxTerminalSessionClient().renameSession(mActivity.getCurrentSession()));
@@ -120,6 +122,10 @@ public final class ShortcutBarController {
         });
         mActivity.findViewById(R.id.shortcut_ssh).setOnLongClickListener(v -> {
             mSshLauncher.choose();
+            return true;
+        });
+        mActivity.findViewById(R.id.shortcut_chatgpt).setOnLongClickListener(v -> {
+            run(NavigationAction.CHATGPT_CONVERSATIONS);
             return true;
         });
         mActivity.findViewById(R.id.shortcut_more).setOnClickListener(this::showMoreMenu);
