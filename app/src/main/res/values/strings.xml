@@ -119,6 +119,23 @@
     <string name="action_ssh_remove">Remove</string>
     <string name="error_ssh_invalid_host">Invalid SSH host. Use [user@]host[:port], with IPv6 addresses in brackets.</string>
 
+    <string name="chatgpt" translatable="false">ChatGPT</string>
+    <string name="chatgpt_continue">Continue: %1$s</string>
+    <string name="chatgpt_project_page">Project page</string>
+    <string name="chatgpt_last_opened">Last opened</string>
+    <string name="chatgpt_no_conversations">No links yet. Add one in Manage</string>
+    <string name="msg_chatgpt_no_projects">No projects yet. Add one in Manage, with the links of your private
+        conversations.</string>
+    <string name="action_chatgpt_manage">Manage</string>
+    <string name="title_chatgpt_custom_tab_unavailable">ChatGPT cannot be opened here</string>
+    <string name="msg_chatgpt_custom_tab_unavailable">No installed browser could open it over the terminal. This needs a
+        browser that supports Custom Tabs.\n\nOpen it in a separate browser window instead? Your terminal sessions
+        continue.</string>
+    <string name="action_chatgpt_open_browser">Open browser</string>
+    <string name="error_chatgpt_no_browser">No browser was found. Install or enable one to open ChatGPT. Your terminal
+        sessions are not affected.</string>
+    <string name="error_chatgpt_bookmark_unavailable">This link was removed or is not valid</string>
+
     <string name="action_show_extra_keys">Show extra keys</string>
     <string name="action_hide_extra_keys">Hide extra keys</string>
     <string name="title_extra_keys_empty">No extra keys configured</string>
@@ -126,9 +143,17 @@
         layout, so there is nothing to show.\n\nUse the default keys instead? Your file will not be changed, and
         any keys that you add to it later will be used.</string>
     <string name="action_use_default_extra_keys">Use default keys</string>
+    <string name="action_copy_transcript">Copy transcript</string>
+    <string name="msg_transcript_copied">Transcript copied</string>
+    <string name="msg_transcript_copied_truncated">The transcript is too long. Only the newest part was copied.</string>
+    <string name="msg_transcript_empty">The terminal is empty. Nothing was copied.</string>
+    <string name="error_transcript_copy_failed">The transcript could not be copied</string>
+    <string name="msg_session_unavailable">No terminal session is available</string>
     <string name="action_paste">Paste</string>
-    <string name="action_new_failsafe_session">Recovery session (failsafe)</string>
-    <string name="action_terminal_menu">Terminal menu…</string>
+    <string name="action_clear">Clear</string>
+    <string name="msg_clear_not_possible">Not cleared, since the running program controls the screen</string>
+    <string name="error_link_no_browser">No browser was found to open the link</string>
+    <string name="action_new_failsafe_session">Recovery session</string>
 
 
 
@@ -149,13 +174,12 @@
     <string name="action_autofill_username">Autofill username</string>
     <string name="action_autofill_password">Autofill password</string>
 
-    <string name="action_reset_terminal">Reset</string>
+    <string name="action_reset_terminal">Reset terminal</string>
     <string name="msg_terminal_reset">Terminal reset</string>
 
     <string name="action_kill_process">Kill process (%d)</string>
     <string name="title_confirm_kill_process">Really kill this session?</string>
 
-    <string name="action_style_terminal">Style</string>
     <string name="action_toggle_keep_screen_on">Keep screen on</string>
     <string name="action_open_help">Help</string>
     <string name="action_open_settings">Settings</string>
@@ -163,9 +187,6 @@
     <string name="action_report_issue">Report Issue</string>
     <string name="msg_generating_report">Generating Report</string>
     <string name="msg_add_termux_debug_info">Add termux debug info to report?</string>
-
-    <string name="error_styling_not_installed">The &TERMUX_STYLING_APP_NAME; Plugin App is not installed.</string>
-    <string name="action_styling_install">Install</string>
 
 
 
@@ -302,6 +323,26 @@
 
 
 
+    <!-- Navigation Preferences -->
+    <string name="navigation_preferences_title">Navigation</string>
+    <string name="navigation_preferences_summary">Shortcut bar and More menu</string>
+
+        <string name="navigation_shortcut_bar_header">Shortcut bar</string>
+        <string name="navigation_more_menu_header">More menu</string>
+        <string name="navigation_move_up">Move %1$s up</string>
+        <string name="navigation_move_down">Move %1$s down</string>
+        <string name="navigation_locked_more_summary">Always shown on the right</string>
+        <string name="navigation_locked_settings_summary">Always shown at the end</string>
+        <string name="navigation_bar_full_summary">Hide another shortcut to show it</string>
+        <string name="navigation_last_shortcut_summary">At least one shortcut is shown</string>
+        <string name="navigation_required_summary">Shown, since it is not in the shortcut bar</string>
+        <string name="navigation_autofill_summary">Only shown if autofill is enabled in Android</string>
+        <string name="navigation_kill_process">Kill process</string>
+        <string name="navigation_reset_title">Restore defaults</string>
+        <string name="navigation_reset_summary">Order and visibility of both menus</string>
+
+
+
     <!-- WATTS Preferences -->
     <string name="watts_preferences_title" translatable="false">WATTS</string>
     <string name="watts_preferences_summary">Launch mode, remote host and executables</string>
@@ -351,6 +392,53 @@
         <string name="ssh_add_host_summary">Passwords and keys are not stored. SSH asks for them, or uses your ~/.ssh files</string>
         <string name="ssh_config_hosts_header">From ~/.ssh/config (read-only)</string>
         <string name="ssh_no_config_hosts">No hosts found</string>
+
+
+
+    <!-- ChatGPT Preferences -->
+    <string name="chatgpt_preferences_summary">Projects and conversations to open in your browser</string>
+
+        <string name="chatgpt_add_project">Add project…</string>
+        <string name="chatgpt_add_project_summary">Only names and links are stored, on this device. Your browser handles
+            the sign-in</string>
+        <string name="chatgpt_edit_project">Edit project</string>
+        <string name="chatgpt_add_conversation">Add conversation…</string>
+        <string name="chatgpt_reset">Remove all projects</string>
+        <string name="chatgpt_reset_summary">Also forgets the last opened conversations</string>
+
+        <string name="title_chatgpt_add_project">Add project</string>
+        <string name="title_chatgpt_edit_project">Edit project</string>
+        <string name="title_chatgpt_add_conversation">Add conversation</string>
+        <string name="title_chatgpt_edit_conversation">Edit conversation</string>
+        <string name="action_chatgpt_save">Save</string>
+        <string name="action_chatgpt_remove">Remove</string>
+        <string name="title_chatgpt_remove_project">Remove project and its conversations?</string>
+        <string name="title_chatgpt_remove_conversation">Remove conversation?</string>
+        <string name="title_chatgpt_reset">Remove all projects?</string>
+        <string name="msg_chatgpt_remove">Only removes the links saved in &OMATERM_APP_NAME;. Nothing is deleted in
+            ChatGPT.</string>
+
+        <string name="chatgpt_name_label">Name</string>
+        <string name="chatgpt_location_label">Location</string>
+        <string name="chatgpt_location_none">No location</string>
+        <string name="chatgpt_location_local">Folder on this device</string>
+        <string name="chatgpt_location_remote">Remote label</string>
+        <string name="chatgpt_location_local_hint">~/project</string>
+        <string name="chatgpt_location_remote_hint">host:path, only shown as text</string>
+        <string name="chatgpt_location_local_summary">On this device: %1$s</string>
+        <string name="chatgpt_location_remote_summary">Remote: %1$s</string>
+        <string name="chatgpt_project_url_label">Private project link (optional)</string>
+        <string name="chatgpt_project_url_hint" translatable="false">https://chatgpt.com/g/g-p-…/project</string>
+        <string name="chatgpt_conversation_url_label">Private conversation link</string>
+        <string name="chatgpt_conversation_url_hint" translatable="false">https://chatgpt.com/c/…</string>
+
+        <string name="error_chatgpt_invalid_name">Enter a name of up to 200 characters</string>
+        <string name="error_chatgpt_invalid_folder">Enter an absolute path, or one that starts with ~/ or $PREFIX/</string>
+        <string name="error_chatgpt_invalid_label">Enter a label of up to 200 characters</string>
+        <string name="error_chatgpt_invalid_project_url">Enter a link like https://chatgpt.com/g/g-p-…/project. Shared links
+            are not supported</string>
+        <string name="error_chatgpt_invalid_conversation_url">Enter a link like https://chatgpt.com/c/…, copied from the
+            address bar of your browser. Shared links are not supported</string>
 
 
 

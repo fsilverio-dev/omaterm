@@ -45,6 +45,14 @@
             android:text="@string/shortcut_sessions" />
 
         <TextView
+            android:id="@+id/shortcut_chatgpt"
+            style="@style/TermuxActivity.ShortcutBar.Item"
+            android:drawableTop="@drawable/ic_shortcut_chatgpt"
+            android:text="@string/chatgpt"
+            android:visibility="gone" />
+
+        <!-- Must stay the last one. ShortcutBarController orders, shows and hides those above. -->
+        <TextView
             android:id="@+id/shortcut_more"
             style="@style/TermuxActivity.ShortcutBar.Item"
             android:drawableTop="@drawable/ic_shortcut_more"

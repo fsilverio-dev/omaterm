@@ -8,7 +8,38 @@ The shortcut bar is shown below the terminal and stays above the software keyboa
 | Shell | Starts a normal terminal session |
 | SSH | Connects to the remembered host, or asks for one. Long press to choose again if a host was remembered |
 | Sessions | Opens or closes the session drawer |
-| More | Keyboard, extra keys, paste, session name, recovery session, terminal menu, settings |
+| More | Opens the [More menu](#more-menu). Always shown on the right |
+
+This is the default. **[ChatGPT](chatgpt.md)** can also be a shortcut, see below.
+
+## Navigation settings
+
+**Settings → Navigation** configures the shortcut bar and the More menu. Tap an action to show or hide it, and use the arrows
+to move it. The terminal uses the changes when you return to it. Running sessions are not affected.
+
+- **Shortcut bar:** one to four of WATTS, Shell, SSH, Sessions and ChatGPT. If there are four, hide one before showing another.
+- **More menu:** any of the actions below, in any order.
+- **More** is always the last shortcut, and **Settings** the last entry of the More menu. They cannot be hidden or moved.
+- A shortcut that is not in the bar is always in the More menu, so that it stays accessible.
+- **Restore defaults** resets the order and visibility of both.
+
+## More menu
+
+By default, in this order: Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear,
+ChatGPT and Settings. See [terminal actions](terminal.md) for **Copy transcript** and **Clear**. If you had already changed
+the menu, your order is kept: Copy transcript is added after Keyboard, and Clear after Paste.
+
+These are hidden by default: Select URL, Share transcript, Autofill username, Autofill password, Reset terminal, Kill process,
+Keep screen on, Help, Report issue, and the shortcuts of the bar. The autofill actions only appear if autofill is enabled in
+Android. Kill process and Report issue ask first, as before.
+
+The hidden terminal actions are also in the context menu of the terminal, whatever is configured here: select text and tap
+**More** in its toolbar, or right-click with a mouse. **Share selected text** is only there, and Copy transcript and Clear are
+only in the More menu. The entry **Style**, for the
+Termux:Styling plugin, was removed: use [**Settings → Themes**](themes.md).
+
+A long press is only available in the bar. To change a remembered choice of WATTS or SSH that is only in the More menu, use
+**Settings → WATTS** or **Settings → SSH**.
 
 ## WATTS
 
@@ -110,5 +141,31 @@ and a layout with keys always takes precedence. Use **Hide extra keys** to hide 
 
 ## Recovery session
 
-**More → Recovery session (failsafe)** starts the same failsafe session as upstream Termux, for repairing an installation
-in which the normal shell no longer starts.
+**More → Recovery session** starts the same failsafe session as upstream Termux, for repairing an installation in which the
+normal shell no longer starts.
+
+## Implementation
+
+- **`NavigationAction`** is the registry of the actions, with a stable ID, label and icon for each.
+- **`NavigationSettings`** stores the order and visibility in the private `omaterm_navigation` preferences, with one value for
+  each menu. Unknown, repeated and invalid entries are ignored. Missing actions, like those of a later version, get their default
+  position. A menu with the default configuration is not stored, so it follows changes of the defaults.
+- **`ShortcutBarController`** shows both menus, decides which actions are available, and runs them with the existing handlers.
+
+To add an action, add it to `NavigationAction`, to the defaults in `NavigationSettings.Menu`, and to the handlers in
+`ShortcutBarController`. `NavigationDispatchTest` fails if it has no handler.
+
+## Validation status of the navigation settings
+
+**Automated:** the full Gradle regression suite and the debug APK build passed, reported by the owner and recorded on
+2026-12-31, including [Copy transcript and Clear](terminal.md#validation-status). Covered by `NavigationSettingsTest`, `NavigationPreferencesTest`, `NavigationDispatchTest`, `ShortcutBarTest` and
+`SettingsNavigationTest`: defaults, order, persistence, recovery, locked entries, restoring defaults, access to hidden
+shortcuts, handlers, and the confirmation of Kill process.
+
+**On a device**, no results recorded:
+
+- Every action from the More menu, and the confirmations of Kill process and Report issue.
+- Changing the settings with running shell, SSH and WATTS sessions, which must keep their PIDs.
+- The More menu with all actions: scrolling, icons and labels, in portrait and landscape.
+- TalkBack, keyboard navigation, narrow and wide screens, large fonts, and all four themes.
+- The configuration after a restart of the app, and after an update.

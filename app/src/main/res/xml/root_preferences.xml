@@ -15,6 +15,13 @@
         app:fragment="com.termux.app.fragments.settings.ThemesPreferencesFragment"/>
 
     <Preference
+        app:key="navigation"
+        app:icon="@drawable/ic_pref_navigation"
+        app:title="@string/navigation_preferences_title"
+        app:summary="@string/navigation_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.NavigationPreferencesFragment"/>
+
+    <Preference
         app:key="watts"
         app:icon="@drawable/ic_shortcut_watts"
         app:title="@string/watts_preferences_title"
@@ -27,6 +34,13 @@
         app:title="@string/ssh_preferences_title"
         app:summary="@string/ssh_preferences_summary"
         app:fragment="com.termux.app.fragments.settings.SshPreferencesFragment"/>
+
+    <Preference
+        app:key="chatgpt"
+        app:icon="@drawable/ic_shortcut_chatgpt"
+        app:title="@string/chatgpt"
+        app:summary="@string/chatgpt_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.ChatGptPreferencesFragment"/>
 
     <Preference
         app:key="termux_api"

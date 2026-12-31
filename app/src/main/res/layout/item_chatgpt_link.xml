@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/TermuxActivity.WattsLauncher.Item">
+
+    <ImageView
+        android:id="@+id/chatgpt_link_icon"
+        style="@style/TermuxActivity.WattsLauncher.Icon" />
+
+    <LinearLayout style="@style/TermuxActivity.WattsLauncher.Text">
+
+        <TextView
+            android:id="@+id/chatgpt_link_title"
+            style="@style/TermuxActivity.WattsLauncher.Title" />
+
+        <TextView
+            android:id="@+id/chatgpt_link_summary"
+            style="@style/TermuxActivity.WattsLauncher.Summary" />
+    </LinearLayout>
+
+</LinearLayout>

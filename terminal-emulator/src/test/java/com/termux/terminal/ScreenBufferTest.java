@@ -62,4 +62,16 @@ public class ScreenBufferTest extends TerminalTestCase {
 		assertEquals("", mTerminal.getScreen().getWordAtLocation(1, 2));
 		assertEquals("", mTerminal.getScreen().getWordAtLocation(2, 2));
 	}
+
+	public void testGetWordAtLocationInScrollback() {
+		// The word starts in row -2 and ends in row 0.
+		withTerminalSized(5, 3).enterString("X ABCDEFGHIJKL\r\nY\r\nZ");
+		assertLinesAre("IJKL ", "Y    ", "Z    ");
+		assertHistoryStartsWith("DEFGH", "X ABC");
+		assertEquals("ABCDEFGHIJKL", mTerminal.getScreen().getWordAtLocation(2, -2));
+		assertEquals("ABCDEFGHIJKL", mTerminal.getScreen().getWordAtLocation(0, -1));
+		assertEquals("ABCDEFGHIJKL", mTerminal.getScreen().getWordAtLocation(3, 0));
+		assertEquals("X", mTerminal.getScreen().getWordAtLocation(0, -2));
+		assertEquals("Y", mTerminal.getScreen().getWordAtLocation(0, 1));
+	}
 }

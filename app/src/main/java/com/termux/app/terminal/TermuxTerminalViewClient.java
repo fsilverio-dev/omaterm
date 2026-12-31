@@ -189,12 +189,10 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
 
         if (mActivity.getProperties().shouldOpenTerminalTranscriptURLOnClick()) {
             int[] columnAndRow = mActivity.getTerminalView().getColumnAndRow(e, true);
-            String wordAtTap = term.getScreen().getWordAtLocation(columnAndRow[0], columnAndRow[1]);
-            LinkedHashSet<CharSequence> urlSet = TermuxUrlUtils.extractUrls(wordAtTap);
-
-            if (!urlSet.isEmpty()) {
-                String url = (String) urlSet.iterator().next();
-                ShareUtils.openUrl(mActivity, url);
+            String url = TerminalLinks.findAt(term, columnAndRow[0], columnAndRow[1]);
+            if (url != null) {
+                if (!TerminalLinks.open(mActivity, url))
+                    mActivity.showToast(mActivity.getString(R.string.error_link_no_browser), true);
                 return;
             }
         }
@@ -683,6 +681,31 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
         transcriptText = DataUtils.getTruncatedCommandOutput(transcriptText, DataUtils.TRANSACTION_SIZE_LIMIT_IN_BYTES, false, true, false).trim();
         ShareUtils.shareText(mActivity, mActivity.getString(R.string.title_share_transcript),
             transcriptText, mActivity.getString(R.string.title_share_transcript_with));
+    }
+
+    /** Copy the transcript to the clipboard, and tell the user about the result. */
+    public void copySessionTranscript() {
+        TranscriptClipboard.Result result = TranscriptClipboard.copy(mActivity, mActivity.getCurrentSession());
+        mActivity.showToast(mActivity.getString(result.message), true);
+    }
+
+    /** Clear the display of the current session. Nothing is sent to its process. */
+    public void clearDisplay() {
+        TerminalSession session = mActivity.getCurrentSession();
+        if (session == null || session.getEmulator() == null) {
+            mActivity.showToast(mActivity.getString(R.string.msg_session_unavailable), true);
+            return;
+        }
+        if (!session.clearDisplay()) {
+            mActivity.showToast(mActivity.getString(R.string.msg_clear_not_possible), true);
+            return;
+        }
+
+        // The view does not scroll to the display by itself while selecting text or if auto scroll is disabled.
+        if (mActivity.getTerminalView().isSelectingText())
+            mActivity.getTerminalView().stopTextSelectionMode();
+        mActivity.getTerminalView().setTopRow(0);
+        mActivity.getTerminalView().invalidate();
     }
 
     public void shareSelectedText() {

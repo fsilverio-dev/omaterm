@@ -3,10 +3,13 @@ package com.termux.app.terminal;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.view.Gravity;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.widget.PopupMenu;
@@ -14,46 +17,144 @@ import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.termux.R;
 import com.termux.app.TermuxActivity;
+import com.termux.app.activities.HelpActivity;
 import com.termux.app.activities.SettingsActivity;
+import com.termux.app.chatgpt.ChatGptPickerDialogFragment;
 import com.termux.shared.activity.ActivityUtils;
+import com.termux.terminal.TerminalSession;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
- * Controls the OmaTerm shortcut bar shown below the terminal. All actions are delegated to the existing
- * session and view clients of the {@link TermuxActivity}.
+ * Controls the OmaTerm shortcut bar shown below the terminal, and its More menu. Which actions they show is
+ * decided by {@link NavigationSettings}. All actions are delegated to the {@link TermuxActivity}, and its existing
+ * session and view clients.
  */
 public final class ShortcutBarController {
 
     private final TermuxActivity mActivity;
+    private final NavigationSettings mNavigationSettings;
     private final WattsLauncher mWattsLauncher;
     private final SshLauncher mSshLauncher;
+    private final Map<NavigationAction, Runnable> mHandlers = new EnumMap<>(NavigationAction.class);
 
     public ShortcutBarController(@NonNull TermuxActivity activity) {
         mActivity = activity;
+        mNavigationSettings = new NavigationSettings(activity);
         LauncherSettings settings = new LauncherSettings(activity);
         mWattsLauncher = new WattsLauncher(activity, settings);
         mSshLauncher = new SshLauncher(activity, settings, WattsCommand.SSH_EXECUTABLE, host ->
             activity.getTermuxTerminalSessionClient().addNewSession(WattsCommand.SSH_EXECUTABLE.getPath(),
                 host.toArguments(), false, host.toString()));
+        addHandlers();
     }
+
+    /** The clients and views of mActivity are not set yet, so they must only be used when an action runs. */
+    private void addHandlers() {
+        mHandlers.put(NavigationAction.WATTS, mWattsLauncher::open);
+        mHandlers.put(NavigationAction.SHELL, () ->
+            mActivity.getTermuxTerminalSessionClient().addNewSession(false, null));
+        mHandlers.put(NavigationAction.SSH, mSshLauncher::open);
+        mHandlers.put(NavigationAction.SESSIONS, this::toggleSessionsDrawer);
+        mHandlers.put(NavigationAction.CHATGPT, () -> ChatGptPickerDialogFragment.show(mActivity));
+
+        mHandlers.put(NavigationAction.RENAME_SESSION, () ->
+            mActivity.getTermuxTerminalSessionClient().renameSession(mActivity.getCurrentSession()));
+        mHandlers.put(NavigationAction.RECOVERY_SESSION, () ->
+            mActivity.getTermuxTerminalSessionClient().addNewSession(true, null));
+        mHandlers.put(NavigationAction.EXTRA_KEYS, mActivity::toggleTerminalToolbar);
+        mHandlers.put(NavigationAction.KEYBOARD, () ->
+            runWithWindowFocus(mActivity.getTerminalView(), this::toggleSoftKeyboard));
+        mHandlers.put(NavigationAction.COPY_TRANSCRIPT, () ->
+            mActivity.getTermuxTerminalViewClient().copySessionTranscript());
+        mHandlers.put(NavigationAction.PASTE, () -> mActivity.getTermuxTerminalViewClient().doPaste());
+        mHandlers.put(NavigationAction.CLEAR, () -> mActivity.getTermuxTerminalViewClient().clearDisplay());
+
+        mHandlers.put(NavigationAction.SELECT_URL, () ->
+            mActivity.getTermuxTerminalViewClient().showUrlSelection());
+        mHandlers.put(NavigationAction.SHARE_TRANSCRIPT, () ->
+            mActivity.getTermuxTerminalViewClient().shareSessionTranscript());
+        mHandlers.put(NavigationAction.AUTOFILL_USERNAME, () ->
+            mActivity.getTerminalView().requestAutoFillUsername());
+        mHandlers.put(NavigationAction.AUTOFILL_PASSWORD, () ->
+            mActivity.getTerminalView().requestAutoFillPassword());
+        mHandlers.put(NavigationAction.RESET_TERMINAL, () ->
+            mActivity.onResetTerminalSession(mActivity.getCurrentSession()));
+        mHandlers.put(NavigationAction.KILL_PROCESS, () ->
+            mActivity.showKillSessionDialog(mActivity.getCurrentSession()));
+        mHandlers.put(NavigationAction.KEEP_SCREEN_ON, mActivity::toggleKeepScreenOn);
+        mHandlers.put(NavigationAction.HELP, () ->
+            ActivityUtils.startActivity(mActivity, new Intent(mActivity, HelpActivity.class)));
+        mHandlers.put(NavigationAction.REPORT_ISSUE, () ->
+            mActivity.getTermuxTerminalViewClient().reportIssueFromTranscript());
+        mHandlers.put(NavigationAction.SETTINGS, () ->
+            ActivityUtils.startActivity(mActivity, new Intent(mActivity, SettingsActivity.class)));
+    }
+
+    @NonNull
+    @VisibleForTesting
+    public Set<NavigationAction> getHandledActions() {
+        return Collections.unmodifiableSet(mHandlers.keySet());
+    }
+
+    @VisibleForTesting
+    public void run(@NonNull NavigationAction action) {
+        Runnable handler = mHandlers.get(action);
+        if (handler != null) handler.run();
+    }
+
+
 
     /** Should be called when mActivity.onCreate() is called, after its clients have been set. */
     public void onCreate() {
-        View watts = mActivity.findViewById(R.id.shortcut_watts);
-        watts.setOnClickListener(v -> mWattsLauncher.open());
-        watts.setOnLongClickListener(v -> {
+        for (NavigationSettings.Item item : mNavigationSettings.getItems(NavigationSettings.Menu.SHORTCUT_BAR))
+            mActivity.findViewById(getShortcutViewId(item.action)).setOnClickListener(v -> run(item.action));
+
+        mActivity.findViewById(R.id.shortcut_watts).setOnLongClickListener(v -> {
             mWattsLauncher.choose();
             return true;
         });
-        mActivity.findViewById(R.id.shortcut_shell).setOnClickListener(v ->
-            mActivity.getTermuxTerminalSessionClient().addNewSession(false, null));
-        View ssh = mActivity.findViewById(R.id.shortcut_ssh);
-        ssh.setOnClickListener(v -> mSshLauncher.open());
-        ssh.setOnLongClickListener(v -> {
+        mActivity.findViewById(R.id.shortcut_ssh).setOnLongClickListener(v -> {
             mSshLauncher.choose();
             return true;
         });
-        mActivity.findViewById(R.id.shortcut_sessions).setOnClickListener(v -> toggleSessionsDrawer());
         mActivity.findViewById(R.id.shortcut_more).setOnClickListener(this::showMoreMenu);
+    }
+
+    /** Should be called when mActivity.onStart() is called, since the settings may have been changed. */
+    public void onStart() {
+        updateShortcuts(mActivity.findViewById(R.id.shortcut_bar_items),
+            mNavigationSettings.getItems(NavigationSettings.Menu.SHORTCUT_BAR));
+    }
+
+    @IdRes
+    private static int getShortcutViewId(@NonNull NavigationAction action) {
+        switch (action) {
+            case WATTS: return R.id.shortcut_watts;
+            case SHELL: return R.id.shortcut_shell;
+            case SSH: return R.id.shortcut_ssh;
+            case SESSIONS: return R.id.shortcut_sessions;
+            case CHATGPT: return R.id.shortcut_chatgpt;
+            default: throw new IllegalArgumentException("Not a shortcut: " + action);
+        }
+    }
+
+    /** Order and show the views of {@code shortcuts}. The More button is not moved, and stays the last one. */
+    @VisibleForTesting
+    static void updateShortcuts(@NonNull ViewGroup container, @NonNull List<NavigationSettings.Item> shortcuts) {
+        for (int i = 0; i < shortcuts.size(); i++) {
+            NavigationSettings.Item shortcut = shortcuts.get(i);
+            View view = container.findViewById(getShortcutViewId(shortcut.action));
+            view.setVisibility(shortcut.isVisible ? View.VISIBLE : View.GONE);
+            if (container.indexOfChild(view) != i) {
+                container.removeView(view);
+                container.addView(view, i);
+            }
+        }
     }
 
 
@@ -75,35 +176,63 @@ public final class ShortcutBarController {
 
 
     private void showMoreMenu(@NonNull View anchor) {
-        PopupMenu menu = new PopupMenu(mActivity, anchor);
-        menu.inflate(R.menu.menu_shortcut_bar_more);
-        menu.getMenu().findItem(R.id.shortcut_more_extra_keys).setTitle(
-            mActivity.isTerminalToolbarShown() ?
-                R.string.action_hide_extra_keys : R.string.action_show_extra_keys);
-        menu.setOnMenuItemClickListener(this::onMoreMenuItemClick);
-        menu.show();
+        PopupMenu popup = new PopupMenu(mActivity, anchor);
+        popup.setForceShowIcon(true);
+        addMenuItems(popup.getMenu(), mNavigationSettings.getVisibleActions(NavigationSettings.Menu.MORE));
+        updateMenuState(popup.getMenu());
+        popup.setOnMenuItemClickListener(item -> {
+            run(NavigationAction.values()[item.getItemId()]);
+            return true;
+        });
+        popup.show();
     }
 
-    private boolean onMoreMenuItemClick(@NonNull MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.shortcut_more_keyboard) {
-            runWithWindowFocus(mActivity.getTerminalView(), this::toggleSoftKeyboard);
-        } else if (id == R.id.shortcut_more_extra_keys) {
-            mActivity.toggleTerminalToolbar();
-        } else if (id == R.id.shortcut_more_paste) {
-            mActivity.getTermuxTerminalViewClient().doPaste();
-        } else if (id == R.id.shortcut_more_rename_session) {
-            mActivity.getTermuxTerminalSessionClient().renameSession(mActivity.getCurrentSession());
-        } else if (id == R.id.shortcut_more_failsafe_session) {
-            mActivity.getTermuxTerminalSessionClient().addNewSession(true, null);
-        } else if (id == R.id.shortcut_more_terminal_menu) {
-            mActivity.getTerminalView().post(() -> mActivity.getTerminalView().showContextMenu());
-        } else if (id == R.id.shortcut_more_settings) {
-            ActivityUtils.startActivity(mActivity, new Intent(mActivity, SettingsActivity.class));
-        } else {
-            return false;
+    /** Add {@code actions} to {@code menu}. The item ids are the ordinals of the actions. */
+    @VisibleForTesting
+    static void addMenuItems(@NonNull Menu menu, @NonNull List<NavigationAction> actions) {
+        for (NavigationAction action : actions)
+            menu.add(Menu.NONE, action.ordinal(), Menu.NONE, action.getTitle()).setIcon(action.getIcon());
+    }
+
+    /** Show the state of the actions, and which are available. Like in the context menu of the terminal. */
+    private void updateMenuState(@NonNull Menu menu) {
+        TerminalSession session = mActivity.getCurrentSession();
+        boolean isAutoFillEnabled = mActivity.getTerminalView().isAutoFillEnabled();
+
+        for (int i = 0; i < menu.size(); i++) {
+            MenuItem item = menu.getItem(i);
+            switch (NavigationAction.values()[item.getItemId()]) {
+                case EXTRA_KEYS:
+                    item.setTitle(mActivity.isTerminalToolbarShown() ?
+                        R.string.action_hide_extra_keys : R.string.action_show_extra_keys);
+                    break;
+                case KEEP_SCREEN_ON:
+                    item.setCheckable(true).setChecked(mActivity.getPreferences().shouldKeepScreenOn());
+                    break;
+                case KILL_PROCESS:
+                    if (session != null)
+                        item.setTitle(mActivity.getString(R.string.action_kill_process, session.getPid()));
+                    item.setEnabled(session != null && session.isRunning());
+                    break;
+                case AUTOFILL_USERNAME:
+                case AUTOFILL_PASSWORD:
+                    item.setVisible(isAutoFillEnabled);
+                    item.setEnabled(session != null);
+                    break;
+                case RENAME_SESSION:
+                case COPY_TRANSCRIPT:
+                case PASTE:
+                case CLEAR:
+                case SELECT_URL:
+                case SHARE_TRANSCRIPT:
+                case RESET_TERMINAL:
+                case REPORT_ISSUE:
+                    item.setEnabled(session != null);
+                    break;
+                default:
+                    break;
+            }
         }
-        return true;
     }
 
     private void toggleSoftKeyboard() {
