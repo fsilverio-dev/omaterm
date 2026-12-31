@@ -2,7 +2,7 @@
 
 **The planned W.A.T.T.S. Mobile terminal environment — an Omarchy-inspired Android fork of [Termux](https://github.com/termux/termux-app).**
 
-> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0, also source only, is implemented and owner-accepted, with its pull request and CI pending. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. There is no public APK release or physical-device acceptance. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0, also source only, is merged and tagged. v0.3.0, a source-only pre-release with selectable themes, is implemented and accepted by the owner, but not tagged yet; its pull request and GitHub CI are pending. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. There is no public APK release or physical-device acceptance. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
 OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal is to make WATTS CLI the primary experience once configured, with a regular local shell and SSH sessions always available. The canonical [WATTS repository](https://github.com/fsilverio-dev/watts) owns the shared CLI, runtime agent, inference-provider interface, knowledge, orchestration and authority; WATTS Desktop will also use that runtime. OmaTerm owns Android presentation, session launching and platform integration, not a duplicate agent or execution engine.
 
@@ -11,7 +11,7 @@ OmaTerm is an **independent community project**. It is not an official Termux or
 ## Scope
 
 - **Visual-first:** Native Android UI styling, icons, spacing, extra-key appearance, terminal palettes, and session presentation.
-- **Four themes, with Everforest first, Solitude next with native theme support (OMA-008A), and the other two later:** **Everforest → Solitude → Ethereal → Tokyo Night**. Source colours and assets must be verified against their official Omarchy theme repositories before implementation.
+- **Four themes:** **Everforest** (default), **Solitude**, **Ethereal** and **Tokyo Night**, with the colour values of Omarchy 4.6.3-1.
 - **Preserve the engine:** Avoid changes to terminal emulation, PTY handling, bootstrap installation, packages, Android lifecycle, security or SSH protocol behaviour.
 - **WATTS integration:** Native Android-compatible Python CLI first; local inference is optional, replaceable and started on demand. Keep model weights outside the APK. Do not assume desktop PyInstaller binaries run on Android. A missing model/runtime or unavailable remote host must not prevent normal terminal use.
 - **Connectivity:** Local Android shell and standards-based SSH connections to Omarchy/Arch Linux and Windows (OpenSSH), including over Tailscale. This is not a claim of platform-specific adapters.
@@ -25,14 +25,14 @@ The detailed milestone sequence, verification gates and non-goals live in **[ROA
 | --- | --- | --- |
 | OMA-001 | Reproducible unmodified upstream APK and test baseline | Owner-accepted emulator baseline; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged |
 | OMA-002 | Everforest visual foundation | Completed: [#4](https://github.com/fsilverio-dev/omaterm/pull/4) merged, four CI checks passed, [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) published as source only |
-| OMA-003 | WATTS Cloud/Local session launcher, WATTS and SSH settings | Implementation and owner acceptance complete for v0.2.0: [#5](https://github.com/fsilverio-dev/omaterm/issues/5). **PR and CI pending** |
+| OMA-003 | WATTS Cloud/Local session launcher, WATTS and SSH settings | Completed for v0.2.0: [#5](https://github.com/fsilverio-dev/omaterm/issues/5), [#6](https://github.com/fsilverio-dev/omaterm/pull/6) merged |
 | OMA-004 | Android-compatible shared WATTS CLI | Planned |
 | OMA-005 | On-demand local llama.cpp integration | Planned |
 | OMA-006 | Shared instructions, knowledge and routing integration | Planned |
 | OMA-007 | Mobile–desktop runtime connectivity | Planned |
-| OMA-008 | Native themes and Solitude (OMA-008A), later Ethereal and Tokyo Night | Planned; **OMA-008A is the next milestone** |
+| OMA-008 | Native theme engine with four themes (OMA-008A) | Implementation and owner acceptance complete for v0.3.0. **PR and GitHub CI pending** |
 | OMA-009 | Voice and hands-free interaction | Planned |
-| OMA-010 | Evidence-based optimization, update management and distribution review | Planned; OMA-010A, the signed APK updater, follows OMA-008A |
+| OMA-010 | Evidence-based optimization, update management and distribution review | Planned; **OMA-010A, signed APK releases and the native updater, is the next milestone** |
 
 WATTS CLI remains responsible for AI inference, model management and agent orchestration.
 
@@ -40,9 +40,15 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 **Completed:** OMA-002, the Everforest visual foundation, published as the source-only pre-release v0.1.0.
 
-**Accepted, PR and CI pending:** [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5), the WATTS Cloud/Local launcher and its settings, for the source-only v0.2.0.
+**Completed:** [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5), the WATTS Cloud/Local launcher and its settings, for the source-only v0.2.0.
 
-**Next milestone:** OMA-008A, native themes and Solitude. OMA-010A, the signed APK updater, follows it.
+**Implemented and owner-accepted, GitHub CI pending:** OMA-008A, the native theme engine, for the source-only v0.3.0.
+
+**Next milestone:** OMA-010A, signed APK releases and the native updater.
+
+## Themes
+
+**Settings → Themes** previews and applies Everforest, Solitude, Ethereal or Tokyo Night, for both the terminal and the app. Running sessions continue. Colours in `~/.termux/colors.properties` take precedence, and OmaTerm does not change that file. See [docs/themes.md](docs/themes.md) for the palettes, their source and the limitations.
 
 ## Shortcut bar
 
@@ -66,9 +72,17 @@ In local Bash sessions, `clear` also shows a compact header. Use `command clear`
 
 ## Build status
 
+### OMA-008A (v0.3.0)
+
+The owner accepted the theme engine. The settings regression tests and the full Gradle regression suite passed, and the debug APK was built and installed successfully. Solitude, Ethereal and Tokyo Night were validated visually with the WATTS Cloud interface. The pull request and GitHub CI are pending.
+
+Physical-device behaviour, accessibility, and whether session processes keep their PIDs when the theme changes have no recorded validation. See the [validation status](docs/themes.md#validation-status).
+
+v0.3.0 is a source-only pre-release, like v0.1.0 and v0.2.0. The requirements below for distributing an APK still apply, and so does the open question about the [origin of the palettes](docs/themes.md#licence).
+
 ### OMA-003 (v0.2.0)
 
-The owner accepted the launcher after regression tests and emulator validation. WATTS Cloud connected to a ThinkPad running WATTS CLI v0.3.0.dev1. The pull request and CI are pending, and v0.2.0 is not tagged yet. See the [validation record](ROADMAP.md#validation-record).
+The owner accepted the launcher after regression tests and emulator validation. WATTS Cloud connected to a ThinkPad running WATTS CLI v0.3.0.dev1. [PR #6](https://github.com/fsilverio-dev/omaterm/pull/6) is merged, and v0.2.0 is tagged. See the [validation record](ROADMAP.md#validation-record).
 
 v0.2.0 is source only, like v0.1.0. The requirements below for distributing an APK still apply.
 
@@ -120,6 +134,6 @@ These are preliminary emulator reference measurements, not physical ARM64-device
 
 OmaTerm is a derivative of [Termux](https://github.com/termux/termux-app), principally licensed under **GPLv3-only**. The full licence text is in [COPYING](COPYING). Upstream contains component-specific licensing exceptions, including Apache-2.0 code and `termux-shared` exceptions. See [LICENSE.md](LICENSE.md) and [termux-shared/LICENSE.md](termux-shared/LICENSE.md).
 
-The Everforest colour values come from [Omarchy](https://github.com/omacom/omarchy) ([MIT](docs/licenses/omarchy-MIT.txt)), whose theme is based on [Everforest](https://github.com/sainnhe/everforest) by sainnhe ([MIT](docs/licenses/everforest-MIT.txt)). Which Everforest file or version Omarchy took its values from is not known; see the [palette provenance](docs/everforest-palette.md#licence).
+The Everforest colour values come from [Omarchy](https://github.com/omacom/omarchy) ([MIT](docs/licenses/omarchy-MIT.txt)), whose theme is based on [Everforest](https://github.com/sainnhe/everforest) by sainnhe ([MIT](docs/licenses/everforest-MIT.txt)). Which Everforest file or version Omarchy took its values from is not known; see the [palette provenance](docs/everforest-palette.md#licence). The values of the other themes are also from Omarchy; see [what is not verified](docs/themes.md#licence).
 
 The OmaTerm name and original project branding do not imply endorsement by Termux or Omarchy. Theme artwork and bundled fonts must be reviewed under their respective licenses before redistribution.

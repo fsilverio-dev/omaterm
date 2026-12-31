@@ -186,7 +186,9 @@ public class ReportActivity extends AppCompatActivity {
         super.onDestroy();
         Logger.logVerbose(LOG_TAG, "onDestroy");
 
-        deleteReportInfoFile(this, mReportInfoFilePath);
+        // The recreated activity reads the file again, like after a rotation or theme change
+        if (!isChangingConfigurations())
+            deleteReportInfoFile(this, mReportInfoFilePath);
     }
 
     @Override

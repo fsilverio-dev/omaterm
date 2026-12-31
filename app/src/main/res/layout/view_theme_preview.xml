@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inflated and filled by ThemePreview, with the context of the theme that it shows. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/theme_card_background"
+    android:importantForAccessibility="noHideDescendants"
+    android:orientation="vertical"
+    android:padding="1dp">
+
+    <!-- The text direction is fixed, like in a terminal. -->
+    <TextView
+        android:id="@+id/theme_preview_terminal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:padding="8dp"
+        android:textDirection="ltr"
+        android:textSize="12sp" />
+
+    <!-- The normal and bright colours. -->
+    <LinearLayout
+        android:id="@+id/theme_preview_colors"
+        android:layout_width="match_parent"
+        android:layout_height="14dp"
+        android:orientation="horizontal" />
+
+    <LinearLayout
+        android:id="@+id/theme_preview_bright_colors"
+        android:layout_width="match_parent"
+        android:layout_height="14dp"
+        android:orientation="horizontal" />
+
+</LinearLayout>

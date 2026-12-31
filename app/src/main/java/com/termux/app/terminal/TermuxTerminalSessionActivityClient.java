@@ -5,7 +5,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.media.AudioAttributes;
@@ -27,16 +26,11 @@ import com.termux.app.TermuxService;
 import com.termux.shared.termux.settings.properties.TermuxPropertyConstants;
 import com.termux.shared.termux.terminal.io.BellHandler;
 import com.termux.shared.logger.Logger;
-import com.termux.terminal.TerminalColors;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import com.termux.terminal.TextStyle;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.Properties;
 
 /** The {@link TerminalSessionClient} implementation that may require an {@link Activity} for its interface methods. */
 public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionClientBase {
@@ -497,10 +491,9 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
     public void checkForFontAndColors() {
         try {
-            File colorsFile = TermuxConstants.TERMUX_COLOR_PROPERTIES_FILE;
             File fontFile = TermuxConstants.TERMUX_FONT_FILE;
 
-            TerminalColors.COLOR_SCHEME.updateWith(loadColorProperties(mActivity, colorsFile));
+            TerminalPalette.apply(mActivity);
             TerminalSession session = mActivity.getCurrentSession();
             if (session != null && session.getEmulator() != null) {
                 session.getEmulator().mColors.reset();
@@ -512,31 +505,6 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Error in checkForFontAndColors()", e);
         }
-    }
-
-    /** Load the default Everforest colors, overridden by any colors set in the user's {@code colorsFile}. */
-    @NonNull
-    static Properties loadColorProperties(@NonNull Context context, @NonNull File colorsFile) throws IOException {
-        final Properties props = new Properties();
-        try (InputStream in = context.getResources().openRawResource(R.raw.everforest_colors)) {
-            props.load(in);
-        }
-
-        if (colorsFile.isFile()) {
-            final Properties userProps = new Properties();
-            try (InputStream in = new FileInputStream(colorsFile)) {
-                userProps.load(in);
-            }
-
-            // The default cursor may not be visible on a custom background, so let
-            // TerminalColorScheme.setCursorColorForBackground() choose a contrasting one.
-            if (userProps.containsKey("background"))
-                props.remove("cursor");
-
-            props.putAll(userProps);
-        }
-
-        return props;
     }
 
     public void updateBackgroundColor() {

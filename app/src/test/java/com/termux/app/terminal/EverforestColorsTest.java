@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.ContextThemeWrapper;
 
 import com.termux.R;
+import com.termux.app.theme.OmaTermTheme;
 import com.termux.shared.termux.extrakeys.ExtraKeysView;
 import com.termux.shared.theme.ThemeUtils;
 import com.termux.terminal.TerminalColorScheme;
@@ -40,8 +41,8 @@ public class EverforestColorsTest {
 
     private int[] loadColors(File colorsFile) throws IOException {
         TerminalColorScheme scheme = new TerminalColorScheme();
-        scheme.updateWith(TermuxTerminalSessionActivityClient.loadColorProperties(
-            RuntimeEnvironment.getApplication(), colorsFile));
+        scheme.updateWith(TerminalPalette.loadProperties(
+            RuntimeEnvironment.getApplication(), OmaTermTheme.EVERFOREST, colorsFile));
         return scheme.mDefaultColors;
     }
 
