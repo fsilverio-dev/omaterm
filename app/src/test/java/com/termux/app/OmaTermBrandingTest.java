@@ -37,7 +37,8 @@ public class OmaTermBrandingTest {
 
         Assert.assertEquals("OmaTerm", getActivityLabel(TermuxActivity.class));
         Assert.assertEquals("OmaTerm Settings", getActivityLabel(SettingsActivity.class));
-        Assert.assertEquals("OmaTerm", mContext.getString(R.string.termux_preferences_title));
+        Assert.assertEquals("Terminal", mContext.getString(R.string.termux_preferences_title));
+        Assert.assertEquals("About OmaTerm", mContext.getString(R.string.about_preference_title));
     }
 
     private String getActivityLabel(Class<?> activity) throws Exception {
@@ -59,7 +60,7 @@ public class OmaTermBrandingTest {
 
     @Test
     public void testVersionsAreSeparate() {
-        Assert.assertEquals("0.1.0", BuildConfig.OMATERM_VERSION_NAME);
+        Assert.assertEquals("0.2.0", BuildConfig.OMATERM_VERSION_NAME);
 
         // Exported as TERMUX_VERSION. CI builds append the commit hash as build metadata.
         Assert.assertTrue(BuildConfig.VERSION_NAME, BuildConfig.VERSION_NAME.matches("0\\.118\\.0([-+].*)?"));
@@ -70,13 +71,25 @@ public class OmaTermBrandingTest {
     public void testAbout() {
         String about = OmaTermInfo.getAboutMarkdownString(mContext);
 
-        Assert.assertTrue(about, about.startsWith("## OmaTerm v0.1.0\n"));
+        Assert.assertTrue(about, about.startsWith("## OmaTerm v0.2.0\n"));
         Assert.assertTrue(about, about.contains(BuildConfig.VERSION_NAME));
         Assert.assertTrue(about, about.contains("https://github.com/termux/termux-app"));
         Assert.assertTrue(about, about.contains("https://github.com/termux/termux-app/graphs/contributors"));
         Assert.assertTrue(about, about.contains("not an official Termux or Omarchy release"));
         Assert.assertTrue(about, about.contains("GPLv3 only"));
         Assert.assertTrue(about, about.contains("Apache 2.0"));
+    }
+
+    @Test
+    public void testAboutLinksToUpstreamDonations() {
+        for (String digest : new String[]{TermuxConstants.APK_RELEASE_GITHUB_SIGNING_CERTIFICATE_SHA256_DIGEST, "other"})
+            Assert.assertTrue(digest, OmaTermInfo.getDonateMarkdownString(digest)
+                .contains("(" + TermuxConstants.TERMUX_DONATE_URL + ")"));
+
+        // Not allowed by the Play Store policy.
+        Assert.assertEquals("", OmaTermInfo.getDonateMarkdownString(
+            TermuxConstants.APK_RELEASE_GOOGLE_PLAYSTORE_SIGNING_CERTIFICATE_SHA256_DIGEST));
+        Assert.assertEquals("", OmaTermInfo.getDonateMarkdownString(null));
     }
 
     @Test

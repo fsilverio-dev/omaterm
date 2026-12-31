@@ -1,21 +1,26 @@
 package com.termux.app.activities;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Environment;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
 import com.termux.R;
 import com.termux.app.OmaTermInfo;
+import com.termux.app.fragments.settings.SshPreferencesFragment;
+import com.termux.app.fragments.settings.WattsPreferencesFragment;
 import com.termux.shared.activities.ReportActivity;
 import com.termux.shared.file.FileUtils;
 import com.termux.shared.models.ReportInfo;
 import com.termux.app.models.UserAction;
-import com.termux.shared.interact.ShareUtils;
 import com.termux.shared.android.PackageUtils;
 import com.termux.shared.termux.settings.preferences.TermuxAPIAppSharedPreferences;
 import com.termux.shared.termux.settings.preferences.TermuxFloatAppSharedPreferences;
@@ -29,6 +34,25 @@ import com.termux.shared.theme.NightMode;
 
 public class SettingsActivity extends AppCompatActivity {
 
+    /** The page to open instead of the root one. */
+    private static final String EXTRA_PAGE = "com.termux.app.settings.page";
+    public static final String PAGE_WATTS = "watts";
+    public static final String PAGE_SSH = "ssh";
+
+    @NonNull
+    public static Intent newInstance(@NonNull Context context, @NonNull String page) {
+        return new Intent(context, SettingsActivity.class).putExtra(EXTRA_PAGE, page);
+    }
+
+    /** This activity is exported, so only known pages are opened and never a class named by the intent. */
+    @NonNull
+    @VisibleForTesting
+    public static Fragment createPage(@Nullable String page) {
+        if (PAGE_WATTS.equals(page)) return new WattsPreferencesFragment();
+        if (PAGE_SSH.equals(page)) return new SshPreferencesFragment();
+        return new RootPreferencesFragment();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -39,7 +63,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             getSupportFragmentManager()
                 .beginTransaction()
-                .replace(R.id.settings, new RootPreferencesFragment())
+                .replace(R.id.settings, createPage(getIntent().getStringExtra(EXTRA_PAGE)))
                 .commit();
         }
 
@@ -69,7 +93,6 @@ public class SettingsActivity extends AppCompatActivity {
                     configureTermuxTaskerPreference(context);
                     configureTermuxWidgetPreference(context);
                     configureAboutPreference(context);
-                    configureDonatePreference(context);
                 }
             }.start();
         }
@@ -121,6 +144,8 @@ public class SettingsActivity extends AppCompatActivity {
 
                             StringBuilder aboutString = new StringBuilder();
                             aboutString.append(OmaTermInfo.getAboutMarkdownString(context));
+                            aboutString.append(OmaTermInfo.getDonateMarkdownString(
+                                PackageUtils.getSigningCertificateSHA256DigestForPackage(context)));
                             aboutString.append("\n\n").append(TermuxUtils.getAppInfoMarkdownString(context, TermuxUtils.AppInfoMode.TERMUX_AND_PLUGIN_PACKAGES));
                             aboutString.append("\n\n").append(AndroidUtils.getDeviceInfoMarkdownString(context, true));
                             aboutString.append("\n\n").append(TermuxUtils.getImportantLinksMarkdownString(context));
@@ -138,30 +163,6 @@ public class SettingsActivity extends AppCompatActivity {
                         }
                     }.start();
 
-                    return true;
-                });
-            }
-        }
-
-        private void configureDonatePreference(@NonNull Context context) {
-            Preference donatePreference = findPreference("donate");
-            if (donatePreference != null) {
-                String signingCertificateSHA256Digest = PackageUtils.getSigningCertificateSHA256DigestForPackage(context);
-                if (signingCertificateSHA256Digest != null) {
-                    // If APK is a Google Playstore release, then do not show the donation link
-                    // since Termux isn't exempted from the playstore policy donation links restriction
-                    // Check Fund solicitations: https://pay.google.com/intl/en_in/about/policy/
-                    String apkRelease = TermuxUtils.getAPKRelease(signingCertificateSHA256Digest);
-                    if (apkRelease == null || apkRelease.equals(TermuxConstants.APK_RELEASE_GOOGLE_PLAYSTORE_SIGNING_CERTIFICATE_SHA256_DIGEST)) {
-                        donatePreference.setVisible(false);
-                        return;
-                    } else {
-                        donatePreference.setVisible(true);
-                    }
-                }
-
-                donatePreference.setOnPreferenceClickListener(preference -> {
-                    ShareUtils.openUrl(context, TermuxConstants.TERMUX_DONATE_URL);
                     return true;
                 });
             }

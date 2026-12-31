@@ -1,0 +1,29 @@
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Stored by LauncherSettings. WATTS Cloud has its own host in watts_preferences.xml. -->
+    <ListPreference
+        app:key="ssh_default_host"
+        app:icon="@drawable/ic_shortcut_ssh"
+        app:title="@string/ssh_default_host_title"
+        app:persistent="false" />
+
+    <!-- The icon space of the headers is reserved explicitly, since the default depends on the screen width. -->
+    <PreferenceCategory
+        app:key="ssh_saved_hosts"
+        app:iconSpaceReserved="true"
+        app:title="@string/ssh_saved_hosts_header" />
+
+    <Preference
+        app:key="ssh_add_host"
+        app:icon="@drawable/ic_pref_add"
+        app:title="@string/ssh_add_host_title"
+        app:summary="@string/ssh_add_host_summary"
+        app:persistent="false" />
+
+    <!-- Read-only, since this file belongs to the user. -->
+    <PreferenceCategory
+        app:key="ssh_config_hosts"
+        app:iconSpaceReserved="true"
+        app:title="@string/ssh_config_hosts_header" />
+
+</PreferenceScreen>

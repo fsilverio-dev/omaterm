@@ -69,17 +69,54 @@
     <string name="shortcut_sessions">Sessions</string>
     <string name="shortcut_more">More</string>
 
-    <string name="title_watts_not_configured">WATTS CLI not available</string>
-    <string name="msg_watts_not_configured">No executable file was found at:\n%1$s\n\nInstall the WATTS CLI
-        yourself, or set the path of an existing one in ~/.termux/termux.properties:\n\n%2$s=~/bin/watts\n\nThe
-        path must be absolute, or start with ~/ or $PREFIX/. The file must be executable (chmod +x).</string>
+    <string name="watts_cloud" translatable="false">WATTS Cloud</string>
+    <string name="watts_local" translatable="false">WATTS Local</string>
+    <string name="session_name_watts_cloud" translatable="false">WATTS Cloud: %1$s</string>
+
+    <string name="title_watts_launcher">Start WATTS</string>
+    <string name="msg_watts_cloud_host">Runs on %1$s over SSH</string>
+    <string name="msg_watts_cloud_change_host">Runs on a remote host over SSH, which you choose next. Remembered: %1$s</string>
+    <string name="msg_watts_cloud_no_host">Runs on a remote host over SSH, which you choose next</string>
+    <string name="msg_watts_local">Runs on this device</string>
+    <string name="msg_watts_local_not_found">Runs on this device. Not installed yet</string>
+    <string name="action_watts_remember">Remember my selection</string>
+    <string name="title_watts_select_host">Host for WATTS Cloud</string>
+
+    <string name="title_watts_not_configured">WATTS Local not available</string>
+    <string name="msg_watts_not_configured">No executable file was found at:\n%1$s\n\nWATTS Local needs a WATTS
+        CLI that runs on Android, which &OMATERM_APP_NAME; does not install. Install it yourself, and make the file
+        executable (chmod +x).\n\nIf it is somewhere else, set its path in the settings, or as %2$s in
+        ~/.termux/termux.properties.</string>
+    <string name="action_open_shell">Open shell</string>
+
+    <string name="title_watts_cloud_failed">WATTS Cloud failed</string>
+    <string name="msg_watts_cloud_connection_failed">The SSH connection to %1$s failed or was lost. The terminal
+        shows the reason.\n\nCheck that the host is running and reachable, and that you can connect to it with the
+        SSH shortcut.</string>
+    <string name="msg_watts_cloud_not_executable">%1$s could not be run on %2$s. The terminal shows the
+        reason.\n\nSSH commands do not use a login shell, so its directory may not be in PATH. In that case, set the
+        full path in the settings, like ~/.local/bin/watts-cli.</string>
+    <string name="error_watts_invalid_remote_executable">Invalid remote executable. Use a command name, or a path
+        that starts with / or ~/. Only letters, digits and . _ + - are allowed, without arguments.</string>
+    <string name="error_watts_invalid_local_executable">Invalid local executable. The path must be absolute, or
+        start with ~/ or $PREFIX/.</string>
 
     <string name="title_ssh_not_installed">SSH client not installed</string>
     <string name="msg_ssh_not_installed">Install it from a shell session with:\n\npkg install openssh</string>
     <string name="title_ssh_select_host">Connect to SSH host</string>
     <string name="title_ssh_enter_host">SSH host: [user@]host[:port]</string>
     <string name="action_ssh_enter_host">Enter host…</string>
+    <string name="action_ssh_manage_hosts">Manage hosts</string>
+    <string name="msg_ssh_no_hosts">No hosts yet. Enter one to connect, or add it in Manage hosts.</string>
+    <string name="ssh_host_user">User %1$s</string>
+    <string name="ssh_host_port">Port %1$d</string>
+    <string name="ssh_host_from_config">From ~/.ssh/config</string>
+    <string name="ssh_host_saved">Saved host</string>
+    <string name="ssh_host_default">Remembered</string>
     <string name="action_ssh_connect">Connect</string>
+    <string name="action_ssh_save">Save</string>
+    <string name="action_ssh_edit">Edit</string>
+    <string name="action_ssh_remove">Remove</string>
     <string name="error_ssh_invalid_host">Invalid SSH host. Use [user@]host[:port], with IPv6 addresses in brackets.</string>
 
     <string name="action_show_extra_keys">Show extra keys</string>
@@ -175,8 +212,8 @@
     <string name="title_activity_termux_settings">&OMATERM_APP_NAME; Settings</string>
 
     <!-- Termux App Preferences -->
-    <string name="termux_preferences_title">&OMATERM_APP_NAME;</string>
-    <string name="termux_preferences_summary">Preferences for &OMATERM_APP_NAME; app</string>
+    <string name="termux_preferences_title">Terminal</string>
+    <string name="termux_preferences_summary">Terminal I/O, view and debugging</string>
 
         <!-- Debugging Preferences -->
         <string name="termux_debugging_preferences_title">Debugging</string>
@@ -241,6 +278,58 @@
 
 
 
+    <!-- WATTS Preferences -->
+    <string name="watts_preferences_title" translatable="false">WATTS</string>
+    <string name="watts_preferences_summary">Launch mode, remote host and executables</string>
+
+        <string name="watts_launch_header">Launch</string>
+        <string name="watts_launch_mode_title">Preferred launch mode</string>
+        <string-array name="watts_launch_mode_entries">
+            <item>Ask every time</item>
+            <item>@string/watts_cloud</item>
+            <item>@string/watts_local</item>
+        </string-array>
+        <!-- The values of LauncherSettings.LaunchMode. -->
+        <string-array name="watts_launch_mode_values" translatable="false">
+            <item>ask</item>
+            <item>cloud</item>
+            <item>local</item>
+        </string-array>
+        <string name="watts_reset_launch_mode_title">Reset remembered selection</string>
+        <string name="watts_reset_launch_mode_summary">Ask again when WATTS is tapped</string>
+        <string name="msg_watts_launch_mode_reset">WATTS will ask again</string>
+
+        <string name="watts_remote_host_title">Remote SSH host</string>
+        <string name="watts_remote_host_not_set">Not set. You are asked when WATTS Cloud starts</string>
+        <string name="watts_remote_executable_title">Remote executable</string>
+        <string name="watts_remote_executable_message">A command name, or a path that starts with / or ~/. Leave empty
+            for the default.</string>
+        <string name="watts_manage_hosts_title">Manage SSH hosts</string>
+
+        <string name="watts_local_executable_title">Local executable</string>
+        <string name="watts_local_executable_message">An absolute path, or one that starts with ~/ or $PREFIX/. Leave
+            empty to use termux.properties or the default.</string>
+        <string name="watts_local_executable_from_property">%1$s\nFrom %2$s in termux.properties</string>
+        <string name="watts_local_executable_default">%1$s\nDefault</string>
+
+
+
+    <!-- SSH Preferences -->
+    <string name="ssh_preferences_title" translatable="false">SSH</string>
+    <string name="ssh_preferences_summary">Saved hosts and those of ~/.ssh/config</string>
+
+        <string name="ssh_default_host_title">Default host</string>
+        <string name="ssh_default_host_not_set">Not set. You are asked when SSH is tapped</string>
+        <string name="ssh_host_ask">Ask every time</string>
+        <string name="ssh_saved_hosts_header">Saved hosts</string>
+        <string name="ssh_no_saved_hosts">No saved hosts</string>
+        <string name="ssh_add_host_title">Add host…</string>
+        <string name="ssh_add_host_summary">Passwords and keys are not stored. SSH asks for them, or uses your ~/.ssh files</string>
+        <string name="ssh_config_hosts_header">From ~/.ssh/config (read-only)</string>
+        <string name="ssh_no_config_hosts">No hosts found</string>
+
+
+
     <!-- Termux:API App Preferences -->
     <string name="termux_api_preferences_title">&TERMUX_API_APP_NAME;</string>
     <string name="termux_api_preferences_summary">Preferences for &TERMUX_API_APP_NAME; app</string>
@@ -267,8 +356,6 @@
 
     <!-- About Preference -->
     <string name="about_preference_title">About &OMATERM_APP_NAME;</string>
-
-    <!-- Donate Preference. Opens the donation page of the upstream project. -->
-    <string name="donate_preference_title">Donate to &TERMUX_APP_NAME;</string>
+    <string name="about_preference_summary">Version, licences and contributors</string>
 
 </resources>

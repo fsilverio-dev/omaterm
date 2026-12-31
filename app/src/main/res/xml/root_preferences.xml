@@ -2,12 +2,28 @@
 
     <Preference
         app:key="termux"
+        app:icon="@drawable/ic_shortcut_shell"
         app:title="@string/termux_preferences_title"
         app:summary="@string/termux_preferences_summary"
         app:fragment="com.termux.app.fragments.settings.TermuxPreferencesFragment"/>
 
     <Preference
+        app:key="watts"
+        app:icon="@drawable/ic_shortcut_watts"
+        app:title="@string/watts_preferences_title"
+        app:summary="@string/watts_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.WattsPreferencesFragment"/>
+
+    <Preference
+        app:key="ssh"
+        app:icon="@drawable/ic_shortcut_ssh"
+        app:title="@string/ssh_preferences_title"
+        app:summary="@string/ssh_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.SshPreferencesFragment"/>
+
+    <Preference
         app:key="termux_api"
+        app:icon="@drawable/ic_pref_plugin"
         app:title="@string/termux_api_preferences_title"
         app:summary="@string/termux_api_preferences_summary"
         app:isPreferenceVisible="false"
@@ -15,6 +31,7 @@
 
     <Preference
         app:key="termux_float"
+        app:icon="@drawable/ic_pref_plugin"
         app:title="@string/termux_float_preferences_title"
         app:summary="@string/termux_float_preferences_summary"
         app:isPreferenceVisible="false"
@@ -22,6 +39,7 @@
 
     <Preference
         app:key="termux_tasker"
+        app:icon="@drawable/ic_pref_plugin"
         app:title="@string/termux_tasker_preferences_title"
         app:summary="@string/termux_tasker_preferences_summary"
         app:isPreferenceVisible="false"
@@ -29,21 +47,19 @@
 
     <Preference
         app:key="termux_widget"
+        app:icon="@drawable/ic_pref_plugin"
         app:title="@string/termux_widget_preferences_title"
         app:summary="@string/termux_widget_preferences_summary"
         app:isPreferenceVisible="false"
         app:fragment="com.termux.app.fragments.settings.TermuxWidgetPreferencesFragment"/>
 
+    <!-- Also contains the donation link of the upstream project. -->
     <Preference
         app:key="about"
+        app:icon="@drawable/ic_pref_about"
         app:title="@string/about_preference_title"
+        app:summary="@string/about_preference_summary"
         app:persistent="false"/>
     <!-- app:layout="@layout/preference_markdown_text" -->
-
-    <Preference
-        app:key="donate"
-        app:title="@string/donate_preference_title"
-        app:persistent="false"
-        app:isPreferenceVisible="false"/>
 
 </PreferenceScreen>

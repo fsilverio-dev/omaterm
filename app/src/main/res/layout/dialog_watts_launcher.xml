@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scrolls if it does not fit, like in landscape or with a large font size. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="8dp">
+
+        <LinearLayout
+            android:id="@+id/watts_launcher_cloud"
+            style="@style/TermuxActivity.WattsLauncher.Item">
+
+            <ImageView
+                style="@style/TermuxActivity.WattsLauncher.Icon"
+                android:src="@drawable/ic_watts_cloud" />
+
+            <LinearLayout style="@style/TermuxActivity.WattsLauncher.Text">
+
+                <TextView
+                    style="@style/TermuxActivity.WattsLauncher.Title"
+                    android:text="@string/watts_cloud" />
+
+                <TextView
+                    android:id="@+id/watts_launcher_cloud_summary"
+                    style="@style/TermuxActivity.WattsLauncher.Summary" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/watts_launcher_local"
+            style="@style/TermuxActivity.WattsLauncher.Item">
+
+            <ImageView
+                style="@style/TermuxActivity.WattsLauncher.Icon"
+                android:src="@drawable/ic_watts_local" />
+
+            <LinearLayout style="@style/TermuxActivity.WattsLauncher.Text">
+
+                <TextView
+                    style="@style/TermuxActivity.WattsLauncher.Title"
+                    android:text="@string/watts_local" />
+
+                <TextView
+                    android:id="@+id/watts_launcher_local_summary"
+                    style="@style/TermuxActivity.WattsLauncher.Summary" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/watts_launcher_remember"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="24dp"
+            android:minHeight="48dp"
+            android:text="@string/action_watts_remember"
+            android:textColor="?attr/omatermTextColorPrimary" />
+    </LinearLayout>
+
+</ScrollView>

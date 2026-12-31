@@ -45,7 +45,7 @@ in the light and dark system modes, so the `night-mode` property no longer selec
 | `omatermTextColorPrimary` | Text | `foreground` | `#d3c6aa` |
 | `omatermTextColorSecondary` | Summaries, hints, disabled text | - | `#9da9a0` |
 | `omatermTextColorAction` | Positive dialog buttons; the others use `omatermTextColorPrimary` | `green` | `#a7c080` |
-| `omatermColorAction` | Buttons, shortcut and drawer icons | `green` | `#a7c080` |
+| `omatermColorAction` | Buttons, shortcut, settings and drawer icons | `green` | `#a7c080` |
 | `omatermColorFocus` | Focused field, cursor, links, switches, active modifier key | `accent` | `#7fbbb3` |
 | `omatermColorError` | Failed session | `red` | `#e67e80` |
 | `omatermColorRipple` | Touch feedback | `foreground`, 20% | `#33d3c6aa` |
@@ -65,6 +65,33 @@ Material attributes, including those of dialogs and popup menus. It contains no 
 Layouts and drawables should use native attributes like `?android:attr/textColorPrimary`, or else the `omaterm*` ones, and
 not `@color/everforest_*`. The base theme is dark, so a light theme would need another base. `background_markdown_code_block`
 is a colour and not an attribute, and must be updated separately.
+
+## Runtime theme switching
+
+Not implemented: the theme is chosen when the app is built. This is what OMA-008A needs, from an inspection of the code.
+
+**Already suitable:** layouts, dialogs, menus, extra keys and the shortcut and settings icons only use attributes, and
+terminal sessions belong to `TermuxService`, so they survive recreating an activity.
+
+**Required:**
+
+- **Registry and selection:** a stable ID per theme, with its style and terminal palette, stored in the app preferences.
+  Unknown IDs must fall back to Everforest.
+- **Applying the interface theme:** the manifest themes inherit from `Theme.OmaTerm.Everforest`. Since the base theme only
+  refers to `omaterm*` attributes, one overlay per theme that sets these should be enough. It must be applied before the
+  views are created, and again if AppCompat reapplies the activity theme for `night-mode`.
+- **All activities:** this includes `ReportActivity` and `TextIOActivity` of `termux-shared`, which do not know the themes
+  of the app, and so need a subclass or a hook.
+- **Terminal palette:** `loadColorProperties()` always reads `R.raw.everforest_colors`. `colors.properties` must still
+  override the selected theme.
+- **Running sessions:** `checkForFontAndColors()` only resets the colours of the current session, so the others would keep
+  the previous palette.
+- **Refreshing activities:** `TermuxActivity` ignores the reload broadcast while it is not visible, like when the settings
+  cover it. It has to compare the applied theme when it starts again. Open settings must be recreated too.
+- **Colours that are not attributes:** `background_markdown_code_block`, and the notification colour in `TermuxService`.
+- **Shown by the system:** the launcher icon, TV banner and startup window cannot follow the selection on all supported
+  Android versions. They can keep the Everforest colours.
+- **Tests:** `EverforestThemeTest` and `EverforestColorsTest` should run for each theme.
 
 ## Licence
 

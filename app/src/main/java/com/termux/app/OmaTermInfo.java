@@ -3,11 +3,13 @@ package com.termux.app;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.termux.BuildConfig;
 import com.termux.R;
 import com.termux.shared.markdown.MarkdownUtils;
 import com.termux.shared.termux.TermuxConstants;
+import com.termux.shared.termux.TermuxUtils;
 
 /** Branding, version and attribution info shown to users. */
 public final class OmaTermInfo {
@@ -47,6 +49,24 @@ public final class OmaTermInfo {
             " licence, with " +
             MarkdownUtils.getLinkMarkdownString("exceptions", GITHUB_REPO_URL + "/blob/HEAD/LICENSE.md") +
             " for some components.\n";
+    }
+
+    /**
+     * Get the markdown {@link String} with the donation link of the upstream project, for the About screen.
+     *
+     * It is empty for Google Play Store releases, since Termux isn't exempted from the donation links restriction
+     * of its policy, and if the signature is not known.
+     * Check Fund solicitations: https://pay.google.com/intl/en_in/about/policy/
+     */
+    @NonNull
+    public static String getDonateMarkdownString(@Nullable String signingCertificateSHA256Digest) {
+        if (signingCertificateSHA256Digest == null || TermuxConstants.APK_RELEASE_GOOGLE_PLAYSTORE.equals(
+            TermuxUtils.getAPKRelease(signingCertificateSHA256Digest))) return "";
+
+        String upstreamName = TermuxConstants.TERMUX_APP_NAME;
+        return "\n### Support " + upstreamName + "\n\n" +
+            MarkdownUtils.getLinkMarkdownString("Donate to " + upstreamName, TermuxConstants.TERMUX_DONATE_URL) +
+            ", the upstream project.\n";
     }
 
     /** Get the markdown {@link String} that directs reports to this project before the upstream ones. */

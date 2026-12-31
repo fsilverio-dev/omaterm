@@ -44,7 +44,7 @@ message again.
 In interactive local Bash sessions, `clear` also shows a compact header. The prompt below it is the normal one of the shell:
 
 ```text
->_ OmaTerm v0.1.0
+>_ OmaTerm v0.2.0
 
 ~ $
 ```
@@ -79,7 +79,8 @@ The source is `app/src/main/res/raw/omaterm_clear.sh`, and `OmaTermShellIntegrat
 - **Existing welcome messages keep their layout.** A `~/.termux/motd.sh` created by an earlier development build still shows
   the version on a separate line. To get the current one, edit the file.
 - **The version is not updated.** It is set from `omatermReleaseVersion` when the file is created. Since the file belongs to
-  the user, an app update does not change it. Edit the version in the file, or check **Settings → About OmaTerm**.
+  the user, an app update does not change it. For example, a file created by v0.1.0 still shows `v0.1.0` in v0.2.0, while
+  the header after `clear` shows `v0.2.0`. Edit the version in the file, or check **Settings → About OmaTerm**.
 - If another app starts a session through Termux before OmaTerm is first opened, the file is only created on a later start
   without open sessions.
 

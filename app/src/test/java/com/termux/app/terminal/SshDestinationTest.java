@@ -25,6 +25,29 @@ public class SshDestinationTest {
     }
 
     @Test
+    public void testToStringCanBeParsedAgain() {
+        for (String input : new String[]{"omarchy", "me@192.168.1.5:2222", "[::1]", "me@[fe80::1%wlan0]:22"}) {
+            SshDestination destination = SshDestination.parse(input);
+            Assert.assertNotNull(input, destination);
+            Assert.assertEquals(input, destination.toString());
+        }
+    }
+
+    @Test
+    public void testParts() {
+        SshDestination full = SshDestination.parse("me@[::1]:2222");
+        Assert.assertNotNull(full);
+        Assert.assertEquals("me", full.getUser());
+        Assert.assertEquals("::1", full.getHost());
+        Assert.assertEquals(Integer.valueOf(2222), full.getPort());
+
+        SshDestination hostOnly = SshDestination.parse("omarchy");
+        Assert.assertNotNull(hostOnly);
+        Assert.assertNull(hostOnly.getUser());
+        Assert.assertNull(hostOnly.getPort());
+    }
+
+    @Test
     public void testInvalidDestinations() {
         String[] inputs = {
             null, "", " ", "@host", "me@", "me@@host", "host:", "host:0", "host:65536", "host:22x", "fe80::1", "[host]",
