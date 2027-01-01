@@ -22,6 +22,7 @@ import android.widget.PopupWindow;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.ListPopupWindow;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.view.ViewCompat;
@@ -307,7 +308,7 @@ public final class ShortcutBarController {
                 row.setChecked(item.isChecked());
                 int checkmark = item.isChecked() ? android.R.drawable.checkbox_on_background :
                     android.R.drawable.checkbox_off_background;
-                row.setCheckMarkDrawable(item.isCheckable() ? checkmark : 0);
+                row.setCheckMarkDrawable(item.isCheckable() ? AppCompatResources.getDrawable(row.getContext(), checkmark) : null);
                 row.setCompoundDrawablesRelativeWithIntrinsicBounds(item.getIcon(), null, null, null);
                 row.setCompoundDrawablePadding(Math.round(12 * row.getResources().getDisplayMetrics().density));
                 return row;

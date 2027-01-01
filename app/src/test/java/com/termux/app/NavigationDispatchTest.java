@@ -18,9 +18,12 @@ import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.webkit.WebView;
+import android.widget.CheckedTextView;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 
+import androidx.appcompat.widget.AppCompatCheckedTextView;
 import androidx.appcompat.widget.ListPopupWindow;
 import androidx.appcompat.widget.PopupMenu;
 
@@ -32,6 +35,7 @@ import com.termux.app.chatgpt.AssistantProvider;
 import com.termux.app.chatgpt.AssistantSettings;
 import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.app.terminal.NavigationAction;
+import com.termux.app.terminal.NavigationSettings;
 import com.termux.app.terminal.ShortcutBarController;
 import com.termux.app.terminal.TerminalFixtures;
 import com.termux.app.terminal.TermuxTerminalViewClient;
@@ -269,6 +273,69 @@ public class NavigationDispatchTest {
             }
         }
         Assert.fail("Missing Tab action in Assistant More menu");
+    }
+
+    @Test
+    public void testMoreRendersAndRebindsAppCompatRowsInBothWorkspaces() throws Exception {
+        TerminalSession terminal = TerminalFixtures.createSession(20, 3, 100);
+        showSession(terminal);
+        ReflectionHelpers.setField(terminal, "mShellPid", 12345);
+        // The fixture skips Activity.onCreate, so install its normal AppCompat inflater explicitly.
+        mActivity.getDelegate().installViewFactory();
+        Assert.assertTrue(new NavigationSettings(mActivity).setVisible(
+            NavigationSettings.Menu.MORE, NavigationAction.KEEP_SCREEN_ON, true));
+        EmbeddedAssistant assistant = showAssistant();
+        assistant.hide();
+        mActivity.getPreferences().setKeepScreenOn(true);
+        mActivity.getTerminalView().setKeepScreenOn(true);
+
+        View more = mActivity.findViewById(R.id.shortcut_more);
+        more.performClick();
+        ListPopupWindow terminalPopup = ReflectionHelpers.getField(mController, "mMorePopup");
+        Assert.assertTrue(terminalPopup.isShowing());
+        ListView terminalRows = terminalPopup.getListView();
+        CheckedTextView row = bindMoreRow(terminalRows, NavigationAction.KEEP_SCREEN_ON, null);
+        Assert.assertTrue(row.isChecked());
+        Assert.assertNotNull(row.getCheckMarkDrawable());
+
+        Assert.assertSame(row, bindMoreRow(terminalRows, NavigationAction.TAB, row));
+        Assert.assertNull(row.getCheckMarkDrawable());
+        Assert.assertFalse(row.isChecked());
+        Assert.assertTrue(row.isEnabled());
+
+        clickMore(terminalPopup, NavigationAction.KEEP_SCREEN_ON);
+        Assert.assertTrue(terminalPopup.isShowing());
+        Assert.assertSame(row, bindMoreRow(terminalRows, NavigationAction.KEEP_SCREEN_ON, row));
+        Assert.assertFalse(row.isChecked());
+        Assert.assertNotNull(row.getCheckMarkDrawable());
+        Assert.assertTrue(mController.dismissMoreMenu());
+
+        AssistantLauncher.openPreferred(mActivity);
+        more.performClick();
+        ListPopupWindow assistantPopup = ReflectionHelpers.getField(mController, "mMorePopup");
+        Assert.assertTrue(assistantPopup.isShowing());
+        ListView assistantRows = assistantPopup.getListView();
+        CheckedTextView assistantRow = bindMoreRow(assistantRows, NavigationAction.TAB, null);
+        Assert.assertFalse(assistantRow.isEnabled());
+        Assert.assertNull(assistantRow.getCheckMarkDrawable());
+        Assert.assertSame(assistantRow, bindMoreRow(assistantRows, NavigationAction.PASTE, assistantRow));
+        Assert.assertTrue(assistantRow.isEnabled());
+        Assert.assertNull(assistantRow.getCheckMarkDrawable());
+    }
+
+    private static CheckedTextView bindMoreRow(ListView list, NavigationAction action, View recycled) {
+        for (int i = 0; i < list.getCount(); i++) {
+            MenuItem item = (MenuItem) list.getItemAtPosition(i);
+            if (item.getItemId() != action.ordinal()) continue;
+            View view = list.getAdapter().getView(i, recycled, list);
+            Assert.assertTrue(view instanceof AppCompatCheckedTextView);
+            CheckedTextView row = (CheckedTextView) view;
+            Assert.assertEquals(item.getTitle(), row.getText());
+            Assert.assertNotNull(item.getIcon());
+            Assert.assertSame(item.getIcon(), row.getCompoundDrawablesRelative()[0]);
+            return row;
+        }
+        throw new AssertionError("Missing More action " + action);
     }
 
     @Test
