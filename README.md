@@ -177,3 +177,19 @@ OmaTerm is a derivative of [Termux](https://github.com/termux/termux-app), princ
 The Everforest colour values come from [Omarchy](https://github.com/omacom/omarchy) ([MIT](docs/licenses/omarchy-MIT.txt)), whose theme is based on [Everforest](https://github.com/sainnhe/everforest) by sainnhe ([MIT](docs/licenses/everforest-MIT.txt)). Which Everforest file or version Omarchy took its values from is not known; see the [palette provenance](docs/everforest-palette.md#licence). The values of the other themes are also from Omarchy; see [what is not verified](docs/themes.md#licence).
 
 The OmaTerm name and original project branding do not imply endorsement by Termux or Omarchy. Theme artwork and bundled fonts must be reviewed under their respective licenses before redistribution.
+
+
+### v0.6.1 — Mobile workflow improvements
+
+- Improved embedded Assistant browser and popup handling.
+- More → Enter submits terminal input without opening
+  the software keyboard.
+- Remembered SSH destinations resume matching sessions.
+- Closing the final session reveals Start a shell.
+
+Embedded authentication remains subject to device
+validation.
+
+Keyboard-focus improvements are planned for v0.6.2:
+navigation should not automatically open the keyboard,
+while tapping terminal input should activate it.

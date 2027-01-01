@@ -693,6 +693,35 @@ Proposed after v0.6.0, pending native runtime validation.
 - Permit model unloading to reclaim memory.
 - No mandatory large model bundled into the APK.
 
+### v0.6.1 — Mobile workflow improvements
+
+- OMA-015A: improved embedded Assistant browser,
+  popup handling and authentication fallback.
+- OMA-015B: More-only Enter action.
+- Resume matching remembered SSH sessions.
+- Reveal the empty workspace after closing
+  the final session.
+- Preserve existing navigation preferences.
+
+Embedded authentication requires physical-device
+acceptance. The intermittent sidebar close-button
+issue remains under observation.
+
+### v0.6.2 — Keyboard and input focus
+
+- Prevent CLI, Shell, Sessions and SSH navigation
+  from automatically opening the software keyboard.
+- Open the keyboard when the terminal input area
+  is tapped, including interactive Codex sessions.
+- Preserve manual keyboard activation.
+- Preserve terminal input when switching sessions.
+- Preserve More Paste and Enter functionality.
+- Investigate the intermittent sidebar close-button
+  issue if it recurs.
+
+These keyboard changes are deferred from v0.6.1.
+A shared root cause has not yet been established.
+
 ### Custom navigation buttons — future work
 
 - Create, edit, add, remove and reorder user-defined buttons.

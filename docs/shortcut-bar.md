@@ -219,3 +219,16 @@ shortcuts, handlers, and the confirmation of Kill process.
 - The More menu with all actions: scrolling, icons and labels, in portrait and landscape.
 - TalkBack, keyboard navigation, narrow and wide screens, large fonts, and all four themes.
 - The configuration after a restart of the app, and after an update.
+
+
+### Deferred keyboard-focus improvements (v0.6.2)
+
+On the Galaxy M51, tapping CLI, Shell, Sessions or SSH
+can automatically open the software keyboard.
+Navigation should not summon the keyboard automatically.
+
+Tapping the interactive Codex terminal input area
+should activate the keyboard. Manual activation
+through More → Keyboard remains available.
+
+These issues will be investigated together in v0.6.2.
