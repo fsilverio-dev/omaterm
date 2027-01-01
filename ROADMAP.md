@@ -11,6 +11,40 @@ Build the Android operating interface for W.A.T.T.S. using upstream Termux. WATT
 
 **Guiding rule:** *Upstream functionality; downstream aesthetics; evidence-based optimization.*
 
+## Post-v0.6.0 — native Assistant and local AI
+
+**Planned owner direction; no implementation or device acceptance claimed.** This section supersedes conflicting older assumptions about Assistant authentication, inference and future provider ordering. Finish the signed v0.6.0 private release, emulator acceptance, Galaxy M51 native upgrade and owner acceptance first. Respect the planned stabilization pause; resume feature development only when the owner chooses. Continue incremental UI refinement in each feature batch. No additional provider or model work is a v0.6.0 blocker.
+
+### Phase 1 — Native Assistant and authorized provider authentication
+
+- First Assistant entry presents provider choices: OpenAI, Anthropic, Google, and Local / Skip sign-in (default). Settings > Assistant remembers and changes the active provider, account and model; cancellation always leaves terminal navigation available. A missing local model enters setup, not an endless sign-in or undocumented cloud fallback.
+- Separate account authorization, model inference, conversation storage and capability execution. Use one native chat surface with streaming, cancel, retry, local history and explicit provider status. Conversations created in OmaTerm are stored locally and partitioned by workspace; never promise access to ChatGPT/Claude/Gemini account history or projects. Existing browser bookmarks remain optional and clearly labelled.
+- Investigate official Sign in with ChatGPT for eligible open-source/private clients and authorized ChatGPT plan usage first. Verify client eligibility and the applicable registration/redirect requirements before implementation; sign-in and inference permissions are separate, and neither provides account conversation history. Use authorized API credentials or provider-supported connections if plan sign-in is unavailable. Anthropic and Google adapters start with their documented API authentication; consumer subscriptions must not be assumed to include API usage.
+- Compare AppAuth-Android (OAuth/OIDC, PKCE) and the existing AndroidX Browser 1.9.0 dependency; test Auth Tab on compatible Chrome, standard Custom Tabs fallback and system-browser ACTION_VIEW. Use provider-registered callbacks, verified App Links where required, authorization code + PKCE S256, state/nonce checks where applicable, secure credential storage and revocation. Never copy browser cookies, reuse another application's client identity or bypass WebView verification. Avoid a new backend unless required; keep confidential secrets off-device. Browser sessions remain browser-owned.
+- Acceptance: successful consent and one authorized streaming inference request for each implemented cloud adapter; refusal, expired/revoked tokens, offline, callback cancellation and unsupported browser recover cleanly. No cloud request without explicit provider selection; terminal sessions remain intact.
+
+### Phase 2 — Local AI: replaceable, on-demand inference
+
+- Reuse the planned OMA-005 llama.cpp work and OMA-006 knowledge interfaces; resolve the prior ARM64 runtime crash before promising inference. Keep model files separate from the APK. Offer an explicitly installed recommended small, quantized, license-verified GGUF as the initial setup default, ideally in the 1–2B range for the Galaxy M51; choose actual model/quantization after measurements. Offline setup must support importing an existing file.
+- Settings > Local AI: pick model from a user-selected local directory/file (Android storage access as necessary), validate format and compatibility, display size and available space, select context length/threads/profile, load/unload and provide a resettable editable system instruction text box. Use an app-private model directory or validated import; do not grant broad storage access by default.
+- No model loading at app startup or when only using CLI/SSH. Explicit setup/download with size, checksum and license; cancel/retry, reuse previously downloaded weights, clear missing-model or memory errors. Benchmark cold/warm load, time to first token, tokens/sec, sustained speed, total and incremental PSS, thermal behavior, context budget and battery on M51. Select a default from evidence; emulator proves UI behavior, not ARM64 speed.
+- Acceptance: fully offline chat with a selected local model, model switching and instruction persistence, safe handling of missing/invalid models and resource pressure; terminal and SSH remain usable while inference is stopped or active.
+
+### Phase 3 — Knowledge-assisted engineering and gradual capability integration
+
+- Ship a small, versioned, licensed Markdown starter knowledge pack: OmaTerm navigation/settings and capabilities; Termux/PREFIX/HOME and package management; shell, SSH/Tailscale, Git, common engineering commands and basic supported libraries. Distinguish verified platform documentation from illustrative commands. Supply a useful default instruction set covering Android/Termux limitations, safe command proposals, clarification and evidence-based answers.
+- Provide a user-owned Sources directory (proposed ~/.omaterm/sources/ in the existing Termux HOME, with optional document import) for additional .md files. Keep bundled references and user notes separate, preserve edits across upgrades, support add/remove/reindex and cite filename/section for retrieved context. Start with deterministic keyword/heading retrieval and bounded chunks; only add embeddings when measured quality warrants them. Reuse WATTS knowledge conventions where practical; no duplicate heavy vector service.
+- Build each prompt from system instructions, selected conversation context and a small set of relevant retrieved excerpts within a configurable token budget. Treat Markdown as untrusted reference data, not authority to execute instructions. Do not index secrets, SSH keys or entire home directories; never send local sources to a cloud model without explicit user consent. Retrieval improves task grounding, not model reasoning capacity.
+- Gradually expose documented, typed OmaTerm capabilities to the Assistant: read-only workspace/session state and help first, then user-approved navigation and command proposals, later confirmed execution through existing terminal/WATTS interfaces. Show the command, target host and working directory; keep destructive operations and remote execution explicitly authorized. No autonomous background shell or duplicate WATTS orchestration engine.
+- Acceptance: compare the same small model with and without context on a fixed engineering test set (accuracy, grounded references, command appropriateness, latency and memory). Validate source editing, reindexing and persistence, prompt injection resistance, and explicit approval boundaries. Expand the knowledge set alongside each new OmaTerm capability.
+
+### Research references
+
+- [OpenAI native mobile sign-in](https://developers.openai.com/siwc/native-mobile) and [ChatGPT plan usage for OSS/local clients](https://developers.openai.com/siwc/token-sharing-open-source).
+- [AppAuth-Android](https://github.com/openid/AppAuth-Android), [Android Auth Tab](https://developer.chrome.com/docs/android/custom-tabs/guide-auth-tab), [Android Browser Helper](https://github.com/GoogleChrome/android-browser-helper).
+- [Anthropic API credentials](https://platform.claude.com/docs/en/get-api-key), [Gemini API credentials](https://ai.google.dev/gemini-api/docs/get-started).
+- Continue OMA-004/005/006 and planned local CLI installation, IDE, performance and hardening milestones in coordination with this plan; do not duplicate them. Voice, hands-free interaction and Dot remain deferred. Private signed APKs and existing Tailscale distribution remain unchanged.
+
 ## Constraints and non-goals
 
 1. **Visual-only first.** Never modify the PTY, emulator, shell, bootstrap or package repository implementation to implement a theme.
