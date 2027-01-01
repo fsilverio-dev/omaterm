@@ -78,6 +78,10 @@ Assistant and navigation remain available while the workspace is empty.
 
 ## Terminal actions and links
 
+With the Android keyboard hidden, tap **More → Paste**, review the command or prompt, then tap **More → Enter** to submit it to the active terminal. Paste and Enter are separate actions. Enter is available in More for local shells, SSH sessions, WATTS, Codex and Claude Code, and can be hidden or moved in **Settings → Navigation**.
+
+**Known issue:** Tapping the input area of the interactive Codex CLI does not automatically open the Android software keyboard. Manual keyboard activation with **More → Keyboard** still works.
+
 **More → Copy transcript** copies the session with its scrollback to the clipboard. **More → Clear** clears the display without sending anything to the running process: the prompt moves to the top, and earlier output stays in the scrollback. Full-screen programs are not cleared. Tap an HTTP or HTTPS link to open it in the default browser, or set `terminal-onclick-url-open=false` in `termux.properties` to disable this. This is implemented for v0.5.0. Its automated tests and debug build passed, and device validation is pending. See [docs/terminal.md](docs/terminal.md) for the behaviour and limitations.
 
 ## Architecture and upstream compatibility

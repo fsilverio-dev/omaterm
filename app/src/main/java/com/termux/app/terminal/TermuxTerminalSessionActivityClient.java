@@ -17,6 +17,8 @@ import android.widget.ListView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.termux.R;
 import com.termux.shared.interact.ShareUtils;
@@ -399,6 +401,34 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         }
     }
 
+    /** Select an ordinary SSH session using its launch arguments, which include the host, user and port. */
+    public boolean resumeSshSession(@NonNull SshDestination destination) {
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null) return false;
+
+        WattsCommand command = WattsCommand.of(WattsCommand.SSH_EXECUTABLE, destination.toArguments());
+        TerminalSession current = mActivity.getCurrentSession();
+        TerminalSession match = null;
+        // Prefer the selected match, then the last matching session in the sidebar.
+        for (int i = service.getTermuxSessionsSize() - 1; i >= 0; i--) {
+            TermuxSession candidate = service.getTermuxSession(i);
+            if (candidate == null) continue;
+            TerminalSession session = candidate.getTerminalSession();
+            if (!session.isRunning() || mClosingSessions.contains(session) ||
+                service.getCliWorkspace().manages(session)) continue;
+
+            if (!command.matches(candidate.getExecutionCommand())) continue;
+
+            if (match == null || session == current) match = session;
+            if (session == current) break;
+        }
+        if (match == null) return false;
+
+        setCurrentSession(match);
+        mActivity.getDrawer().closeDrawers();
+        return true;
+    }
+
     @Nullable
     private TerminalSession findRecentLocalShell(@NonNull TermuxService service) {
         for (String handle : getRecentShells()) {
@@ -583,7 +613,9 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
         int size = service.getTermuxSessionsSize();
         if (size == 0) {
-            // Stay open with an empty workspace.
+            // Reveal Start a shell when the last row was closed with the drawer open.
+            DrawerLayout drawer = mActivity.getDrawer();
+            if (drawer != null) drawer.closeDrawer(GravityCompat.START, false);
             mActivity.updateWorkspace();
             termuxSessionListNotifyUpdated();
         } else if (currentSession != finishedSession && service.getIndexOfSession(currentSession) >= 0) {

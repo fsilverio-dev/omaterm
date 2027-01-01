@@ -6,7 +6,7 @@ The shortcut bar is shown below the terminal and stays above the software keyboa
 | --- | --- |
 | CLI | Starts or resumes the CLI workspace. Long press to choose a CLI profile |
 | Shell | Returns to the most recently used local shell, and starts one only if there is none |
-| SSH | Connects to the remembered host, or asks for one. Long press to choose again if a host was remembered |
+| SSH | Resumes or connects to the remembered host, or asks for one. Long press to choose a host for a new session |
 | [Assistant](chatgpt.md) | Opens the Assistant. Long press to choose a conversation |
 | Sessions | Opens or closes the session drawer |
 | More | Opens the [More menu](#more-menu). Always shown on the right |
@@ -21,10 +21,11 @@ The **+** button of the drawer starts a new session. Long press it to name the s
 **Terminal settings** at the bottom opens **Settings → Terminal**. New local shells are named `Shell [0]`, `Shell [1]` and so
 on, with the lowest free number. Icons show whether a session is a local shell, SSH, CLI, recovery or another command.
 
-Each session has a close button (**X**). An exited session is closed immediately, and a running one after
-confirming to kill it. Closing another session does not switch the current one. Closing the last one shows an empty workspace
-with **Start a shell**; the app stays open. A session that another app started in the background and that was never opened has
-no process yet, and must be opened before it can be closed.
+Each session has a close button (**X**). An exited session is removed immediately. For a running session, confirmation
+closes the session in that row. Cancel keeps it running. Closing the active session selects a neighbouring session, and
+closing another session keeps the active one selected. Closing the final session dismisses the drawer and shows
+**Start a shell** in the open app. Notification **Exit** still closes the app. A background session without a process
+must be opened before it can be closed.
 
 A line above the terminal shows the OmaTerm version and the name of the current session. The soft keyboard is hidden when the
 app is started; tap the terminal to show it.
@@ -45,11 +46,19 @@ to move it. The terminal uses the changes when you return to it. Running session
 
 ## More menu
 
-The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear,
+The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Enter, Clear,
 Assistant conversations and Settings. Assistant is also included if it is absent from the bar. See
-[terminal actions](terminal.md) for **Copy transcript** and **Clear**. A customized menu keeps its order. New entries are
-inserted after their related actions, with Copy transcript after Keyboard, Clear after Paste, and Assistant conversations
-after Assistant.
+[terminal actions](terminal.md) for **Copy transcript** and **Clear**. A customized menu keeps the order and visibility
+of its existing actions. New entries are inserted after their default predecessors, including Enter immediately after
+Paste in the saved order.
+
+To submit a command or prompt on a phone with the keyboard hidden, choose **More → Paste**, review the text, then
+choose **More → Enter**. Enter sends the same key as a terminal keyboard and leaves the clipboard and keyboard alone.
+It works with terminal sessions for local shells, SSH, WATTS, Codex and Claude Code. Enter is a More-only action and can
+be moved or hidden in **Settings → Navigation**. It is disabled when there is no active terminal ready for input.
+
+**Known issue:** Tapping the input area of the interactive Codex CLI does not automatically open the Android software
+keyboard. Manual activation through **More → Keyboard** still works.
 
 These are hidden by default: Select URL, Share transcript, Autofill username, Autofill password, Reset terminal, Kill process,
 Keep screen on, Help, Report issue, and the shortcuts of the bar. The autofill actions only appear if autofill is enabled in
@@ -144,10 +153,16 @@ Hosts are read from literal `Host` names in `~/.ssh/config`.
 Patterns are skipped and `Include` is not followed, but included hosts can still be entered by name.
 
 Tap a host to connect to it. Each one is shown with its user, port and source, as far as OmaTerm knows them. Select
-**Remember my selection** first to connect directly next time. A host that you enter is always saved, so that it is in the list
+**Remember my selection** first to skip the picker next time. A host that you enter is always saved, so that it is in the list
 the next time. Up to v0.5.0, it was only saved if it was also remembered, and otherwise lost. Long press
-**SSH** to choose another host: the remembered one is kept unless you select the option again. To forget it, set **Settings →
-SSH → Default host** to **Ask every time**. **Manage hosts** opens the same settings.
+**SSH** to choose a host and start a new session, including for the remembered host. The remembered choice is kept unless
+you select the option again. To forget it, set **Settings → SSH → Default host** to **Ask every time**.
+**Manage hosts** opens the same settings.
+
+A tap on **SSH** with a remembered host switches to a matching running ordinary SSH session. OmaTerm matches the original
+SSH arguments, including the destination or alias, explicit user and port. If several sessions match, the current one takes
+priority, followed by the last match in the sidebar. With no running match, OmaTerm checks OpenSSH before connecting.
+Use the picker to start a fresh connection after editing options behind an existing SSH config alias.
 
 SSH and remote CLI profiles remember hosts separately. The host picker initially enables remembering when a profile has no configured host.
 

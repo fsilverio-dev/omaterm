@@ -1,6 +1,7 @@
 package com.termux.app;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -13,6 +14,7 @@ import com.termux.app.terminal.NavigationAction;
 import com.termux.app.terminal.ShortcutBarController;
 import com.termux.app.terminal.TerminalFixtures;
 import com.termux.app.terminal.TermuxTerminalViewClient;
+import com.termux.shared.termux.settings.properties.TermuxAppSharedProperties;
 import com.termux.terminal.TerminalSession;
 import com.termux.view.TerminalView;
 
@@ -26,7 +28,9 @@ import org.robolectric.Shadows;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
 
+import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 
 /**
@@ -92,7 +96,7 @@ public class NavigationDispatchTest {
         mActivity.mTerminalView.setTerminalViewClient(mActivity.mTermuxTerminalViewClient);
         mActivity.mTerminalView.attachSession(session);
         // The view only sets it once it has a size.
-        mActivity.mTerminalView.mEmulator = session.getEmulator();
+        mActivity.mTerminalView.mEmulator = session == null ? null : session.getEmulator();
     }
 
     private void assertToast(int message) {
@@ -115,6 +119,52 @@ public class NavigationDispatchTest {
         Assert.assertNotNull(clipboard.getPrimaryClip());
         Assert.assertEquals("1\n2\n3\n4", String.valueOf(clipboard.getPrimaryClip().getItemAt(0).getText()));
         Assert.assertNull("Must not open the share sheet", Shadows.shadowOf(mActivity).getNextStartedActivity());
+    }
+
+    @Test
+    public void testPasteAndEnterAreSeparateTerminalInputs() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        showSession(session);
+        ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
+        // Capture PTY input without starting a native process.
+        ReflectionHelpers.setField(session, "mShellPid", 1);
+        Object input = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+
+        ClipboardManager clipboard = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("command", "echo hello"));
+        mController.run(NavigationAction.PASTE);
+        Assert.assertEquals("echo hello", readTerminalInput(input));
+
+        mController.run(NavigationAction.ENTER);
+        Assert.assertEquals("\r", readTerminalInput(input));
+        Assert.assertEquals("echo hello", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+        Assert.assertFalse(mActivity.mTerminalView.hasFocus());
+    }
+
+    private static String readTerminalInput(Object input) {
+        byte[] bytes = new byte[64];
+        int length = ReflectionHelpers.callInstanceMethod(input, "read",
+            ReflectionHelpers.ClassParameter.from(byte[].class, bytes),
+            ReflectionHelpers.ClassParameter.from(boolean.class, false));
+        return new String(bytes, 0, length, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void testEnterWithEmptyOrUnavailableWorkspace() throws Exception {
+        showSession(null);
+        mController.run(NavigationAction.ENTER);
+        Assert.assertNull(mActivity.getCurrentSession());
+
+        TerminalSession uninitialized = TerminalFixtures.createSessionWithoutEmulator();
+        showSession(uninitialized);
+        mController.run(NavigationAction.ENTER);
+        Assert.assertSame(uninitialized, mActivity.getCurrentSession());
+
+        TerminalSession finished = TerminalFixtures.createSession(20, 3, 100);
+        ReflectionHelpers.setField(finished, "mShellPid", -1);
+        showSession(finished);
+        mController.run(NavigationAction.ENTER);
+        Assert.assertSame(finished, mActivity.getCurrentSession());
     }
 
     @Test

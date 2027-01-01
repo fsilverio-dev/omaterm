@@ -1,18 +1,24 @@
 package com.termux.app;
 
 import android.app.AlertDialog;
-import android.content.Context;
 import android.content.DialogInterface;
-import android.view.ContextThemeWrapper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ListView;
 
 import com.termux.R;
+import com.termux.app.terminal.LauncherSettings;
+import com.termux.app.terminal.NavigationAction;
+import com.termux.app.terminal.ShortcutBarController;
+import com.termux.app.terminal.SshDestination;
 import com.termux.app.terminal.TerminalFixtures;
 import com.termux.app.terminal.TermuxSessionsListViewController;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.app.terminal.TermuxTerminalViewClient;
 import com.termux.shared.shell.command.ExecutionCommand;
+import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.shell.TermuxShellManager;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.terminal.TerminalSession;
@@ -26,9 +32,12 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -45,14 +54,15 @@ public class SessionCloseTest {
     private static final int RUNNING_PID = 12345;
     private static final int EXITED = -1;
 
-    private final List<TerminalSession> mSessions = new ArrayList<>();
     private TermuxShellManager mShellManager;
     private TermuxActivity mActivity;
+    private ActivityController<TermuxActivity> mActivityController;
     private TermuxTerminalSessionActivityClient mClient;
 
     @Before
     public void setUp() throws Exception {
-        mActivity = Robolectric.buildActivity(TermuxActivity.class).get();
+        mActivityController = Robolectric.buildActivity(TermuxActivity.class);
+        mActivity = mActivityController.get();
         mActivity.setTheme(R.style.Theme_TermuxActivity_DayNight_NoActionBar);
 
         // The service is not created, since that would need a notification.
@@ -84,14 +94,16 @@ public class SessionCloseTest {
     }
 
     private TerminalSession addSession(int pid) throws Exception {
-        TerminalSession session = TerminalFixtures.createSessionWithoutEmulator();
+        return addSession(TerminalFixtures.createSessionWithoutEmulator(), pid);
+    }
+
+    private TerminalSession addSession(TerminalSession session, int pid) throws Exception {
         setPid(session, pid);
         Constructor<TermuxSession> constructor = TermuxSession.class.getDeclaredConstructor(TerminalSession.class,
             ExecutionCommand.class, TermuxSession.TermuxSessionClient.class, boolean.class);
         constructor.setAccessible(true);
         TermuxSession.TermuxSessionClient client = mShellManager.mTermuxSessions::remove;
         mShellManager.mTermuxSessions.add(constructor.newInstance(session, new ExecutionCommand(0), client, false));
-        mSessions.add(session);
         return session;
     }
 
@@ -110,6 +122,43 @@ public class SessionCloseTest {
     private static void clickClose(View row) {
         row.findViewById(R.id.session_close).performClick();
         ShadowLooper.idleMainLooper();
+    }
+
+    @Test
+    @Config(sdk = {28, 33})
+    public void testSidebarTouchOpensConfirmationForInactiveRow() throws Exception {
+        mActivity.setContentView(R.layout.activity_termux);
+        TerminalSession first = addSession(RUNNING_PID);
+        TerminalSession second = addSession(RUNNING_PID);
+        mActivity.mTerminalView.attachSession(second);
+        ListView list = mActivity.findViewById(R.id.terminal_sessions_list);
+        TermuxSessionsListViewController controller =
+            new TermuxSessionsListViewController(mActivity, mShellManager.mTermuxSessions);
+        list.setAdapter(controller);
+        list.setOnItemClickListener(controller);
+        mActivityController.visible();
+        View drawer = mActivity.getDrawer();
+        mActivity.getDrawer().openDrawer(mActivity.findViewById(R.id.left_drawer), false);
+        drawer.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY));
+        drawer.layout(0, 0, 400, 700);
+
+        View row = list.getChildAt(0);
+        View close = row.findViewById(R.id.session_close);
+        int x = list.getLeft() + row.getLeft() + close.getLeft() + close.getWidth() / 2;
+        int y = list.getTop() + row.getTop() + close.getTop() + close.getHeight() / 2;
+        Assert.assertTrue(close.isAttachedToWindow());
+        long time = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(time, time, action, x, y, 0);
+            drawer.dispatchTouchEvent(event);
+            event.recycle();
+        }
+        ShadowLooper.idleMainLooper();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        Assert.assertNotNull(dialog);
+        Assert.assertSame(second, mActivity.getCurrentSession());
+        assertSessions(first, second);
     }
 
     @Test
@@ -189,6 +238,105 @@ public class SessionCloseTest {
         Assert.assertNull(mActivity.getCurrentSession());
         Assert.assertEquals(View.INVISIBLE, mActivity.mTerminalView.getVisibility());
         Assert.assertFalse(mActivity.isFinishing());
+    }
+
+    @Test
+    public void testConfirmedCloseRemovesOnlyTheTargetAfterProcessExit() throws Exception {
+        mActivity.setContentView(R.layout.activity_termux);
+        TerminalSession first = addSession(Integer.MAX_VALUE);
+        TerminalSession second = addSession(Integer.MAX_VALUE);
+        mActivity.mTerminalView.attachSession(second);
+
+        confirmCloseRow(0, first);
+        assertSessions(second);
+        Assert.assertSame(second, mActivity.getCurrentSession());
+        Assert.assertTrue(second.isRunning());
+
+        TerminalSession third = addSession(Integer.MAX_VALUE);
+        confirmCloseRow(0, second);
+        assertSessions(third);
+        Assert.assertSame(third, mActivity.getCurrentSession());
+
+        mActivity.getDrawer().openDrawer(mActivity.findViewById(R.id.left_drawer), false);
+        confirmCloseRow(0, third);
+        assertSessions();
+        Assert.assertFalse(mActivity.getDrawer().isDrawerOpen(mActivity.findViewById(R.id.left_drawer)));
+        Assert.assertEquals(View.VISIBLE, mActivity.findViewById(R.id.empty_workspace).getVisibility());
+        Assert.assertFalse(mActivity.isFinishing());
+    }
+
+    private void confirmCloseRow(int position, TerminalSession target) throws Exception {
+        clickClose(getRow(position));
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        Assert.assertTrue(dialog.isShowing());
+        // Use an impossible PID and simulate the asynchronous process exit after confirmation.
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        Assert.assertNotNull(mActivity.mTermuxService.getTermuxSessionForTerminalSession(target));
+        setPid(target, EXITED);
+        ReflectionHelpers.setField(target, "mShellExitStatus", -9);
+        mClient.onSessionFinished(target);
+    }
+
+    @Test
+    public void testResumeSshUsesLaunchIdentityAndPrefersTheCurrentMatch() throws Exception {
+        mActivity.setContentView(R.layout.activity_termux);
+        TerminalSession first = addSession(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID);
+        setSshCommand("me@thinkpad:2222");
+        TerminalFixtures.append(first, "original transcript");
+        TerminalSession last = addSsh(RUNNING_PID, "me@thinkpad:2222");
+        TerminalSession otherHost = addSsh(RUNNING_PID, "me@desktop:2222");
+        TerminalSession otherPort = addSsh(RUNNING_PID, "me@thinkpad:2223");
+        TerminalSession otherUser = addSsh(RUNNING_PID, "other@thinkpad:2222");
+        TerminalSession exited = addSsh(EXITED, "me@thinkpad:2222");
+        first.mSessionName = "Renamed work";
+        mClient.setCurrentSession(first);
+        SshDestination destination = SshDestination.parse("me@thinkpad:2222");
+
+        LauncherSettings settings = new LauncherSettings(mActivity);
+        settings.addSavedHost(destination);
+        settings.setDefaultSshHost(destination);
+        ShortcutBarController shortcuts = new ShortcutBarController(mActivity);
+
+        shortcuts.run(NavigationAction.SSH);
+        shortcuts.run(NavigationAction.SSH);
+        Assert.assertSame(first, mActivity.getCurrentSession());
+        Assert.assertEquals("Renamed work", first.mSessionName);
+        Assert.assertEquals("original transcript", first.getEmulator().getScreen().getTranscriptText().trim());
+        assertSessions(first, last, otherHost, otherPort, otherUser, exited);
+
+        mClient.setCurrentSession(otherHost);
+        shortcuts.run(NavigationAction.SSH);
+        Assert.assertSame(last, mActivity.getCurrentSession());
+        Assert.assertTrue(mClient.resumeSshSession(SshDestination.parse("me@desktop:2222")));
+        Assert.assertSame(otherHost, mActivity.getCurrentSession());
+
+        setPid(first, EXITED);
+        setPid(last, EXITED);
+        TerminalSession cli = addSession(RUNNING_PID);
+        ExecutionCommand cliCommand = mShellManager.mTermuxSessions
+            .get(mShellManager.mTermuxSessions.size() - 1).getExecutionCommand();
+        cliCommand.executable = TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/ssh";
+        cliCommand.arguments = new String[]{"ssh", "-t", "-p", "2222", "--", "me@thinkpad", "exec codex"};
+        Assert.assertTrue(cli.isRunning());
+        Assert.assertFalse(mClient.resumeSshSession(destination));
+        Assert.assertSame(otherHost, mActivity.getCurrentSession());
+    }
+
+    private TerminalSession addSsh(int pid, String host) throws Exception {
+        TerminalSession session = addSession(pid);
+        setSshCommand(host);
+        return session;
+    }
+
+    private void setSshCommand(String host) {
+        ExecutionCommand command = mShellManager.mTermuxSessions
+            .get(mShellManager.mTermuxSessions.size() - 1).getExecutionCommand();
+        command.executable = TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/ssh";
+        String[] arguments = SshDestination.parse(host).toArguments();
+        command.arguments = new String[arguments.length + 1];
+        command.arguments[0] = "ssh";
+        System.arraycopy(arguments, 0, command.arguments, 1, arguments.length);
     }
 
     private TerminalSession addShell(int pid) throws Exception {
