@@ -53,7 +53,7 @@ public class EmbeddedAssistantTest {
 
     @Before
     public void setUp() {
-        mActivity = Robolectric.buildActivity(ChatGptLauncherTest.TestActivity.class).setup().get();
+        mActivity = Robolectric.buildActivity(AssistantLauncherTest.TestActivity.class).setup().get();
         mContainer = new FrameLayout(mActivity);
         mContainer.setVisibility(View.GONE);
         mTerminal = new TerminalView(mActivity, null);
@@ -108,7 +108,6 @@ public class EmbeddedAssistantTest {
     public void testLazySwitchAndResumePreserveTerminal() {
         TerminalSession existing = new TerminalSession("/bin/false", "/", new String[0], new String[0], null, null);
         mTerminal.attachSession(existing);
-        Assert.assertFalse(EmbeddedAssistant.isEnabled(mActivity));
         Assert.assertFalse(mAssistant.showLoaded());
         Assert.assertTrue(mAssistant.open(AssistantProvider.CHATGPT));
         WebView old = parent();
@@ -170,11 +169,14 @@ public class EmbeddedAssistantTest {
 
     @Test
     public void testPopupPolicyCompletionAndStaleCallbacks() {
+        AssistantSettings.preferences(mActivity).edit().putBoolean("automatic_auth_popups", true).apply();
         mAssistant.open(AssistantProvider.CHATGPT);
         WebView parent = parent();
-        finishNavigation(parent, CONVERSATION);
+        finishNavigation(parent, AUTH);
+        Assert.assertFalse(parent.getSettings().getJavaScriptCanOpenWindowsAutomatically());
         Assert.assertFalse(shadowOf(parent).getWebChromeClient().onCreateWindow(
             parent, false, false, popupRequest(parent)));
+        finishNavigation(parent, CONVERSATION);
         WebView child = openPopup(parent);
         Assert.assertEquals(1, webFrame().getChildCount());
         startAuthentication(child);
@@ -217,13 +219,13 @@ public class EmbeddedAssistantTest {
         startAuthentication(child);
         Assert.assertTrue(shadowOf(child).getWebViewClient().shouldOverrideUrlLoading(child,
             "https://login.microsoftonline.com/auth?client_id=synthetic"));
-        Assert.assertTrue(((ChatGptLauncherTest.TestActivity) mActivity).mStarted.isEmpty());
+        Assert.assertTrue(((AssistantLauncherTest.TestActivity) mActivity).mStarted.isEmpty());
         Assert.assertEquals(2, webFrame().getChildCount());
         TextView message = mContainer.findViewById(R.id.assistant_error_message);
         Assert.assertEquals(mActivity.getString(R.string.assistant_sign_in_blocked), message.getText());
         mContainer.findViewById(R.id.assistant_browser).performClick();
         Assert.assertEquals(AssistantProvider.CHATGPT.home,
-            ((ChatGptLauncherTest.TestActivity) mActivity).mStarted.get(0).getDataString());
+            ((AssistantLauncherTest.TestActivity) mActivity).mStarted.get(0).getDataString());
         mAssistant.refresh();
         Assert.assertEquals(AssistantProvider.CHATGPT.home, shadowOf(parent).getLastLoadedUrl());
         Assert.assertEquals(View.GONE, mContainer.findViewById(R.id.assistant_error).getVisibility());
@@ -263,7 +265,6 @@ public class EmbeddedAssistantTest {
 
         // A stale finish, an activity return, and a callback URL are insufficient completion evidence.
         client.onPageFinished(child, AssistantProvider.CHATGPT.home);
-        EmbeddedAssistant.setEnabled(mActivity, true);
         mAssistant.onStop();
         mAssistant.onStart();
         finishNavigation(child, AssistantProvider.CHATGPT.home + "?code=synthetic&state=synthetic");
@@ -363,7 +364,6 @@ public class EmbeddedAssistantTest {
 
     @Test
     public void testRestoreUsesSafeProviderPageAndDropsAuthHistory() {
-        EmbeddedAssistant.setEnabled(mActivity, true);
         mAssistant.open(AssistantProvider.CHATGPT);
         WebView parent = parent();
         Assert.assertTrue(CookieManager.getInstance().acceptCookie());
@@ -379,7 +379,9 @@ public class EmbeddedAssistantTest {
 
     @Test
     public void testResetInvalidatesLoadedAndSavedWorkspace() {
-        EmbeddedAssistant.setEnabled(mActivity, true);
+        ChatGptBookmarks archive = new ChatGptBookmarks(mActivity);
+        Assert.assertTrue(archive.saveProject(null, "Archived",
+            "https://chatgpt.com/g/g-p-0123abcd/project"));
         mAssistant.open(AssistantProvider.CLAUDE);
         WebView parent = parent();
         finishNavigation(parent, "https://claude.ai/chat/synthetic-123");
@@ -390,6 +392,7 @@ public class EmbeddedAssistantTest {
         java.util.concurrent.atomic.AtomicBoolean finished = new java.util.concurrent.atomic.AtomicBoolean();
         EmbeddedAssistant.resetWebsiteData(mActivity, () -> finished.set(true));
         Assert.assertTrue(finished.get());
+        Assert.assertEquals("Archived", new ChatGptBookmarks(mActivity).getProjects().get(0).name);
         for (AssistantProvider provider : AssistantProvider.values())
             Assert.assertEquals(provider.home, AssistantSettings.pageToOpen(mActivity, provider));
         Assert.assertTrue(shadowOf(parent).wasDestroyCalled());

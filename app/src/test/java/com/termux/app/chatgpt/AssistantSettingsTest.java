@@ -4,7 +4,6 @@ import android.content.Context;
 import android.net.Uri;
 import android.widget.ListView;
 
-import androidx.preference.ListPreference;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -29,9 +28,8 @@ public class AssistantSettingsTest {
     public void testPreferredProviderAndLegacyMode() {
         Assert.assertNull(AssistantSettings.preferred(context));
         AssistantSettings.preferences(context).edit()
-            .putBoolean(AssistantSettings.EMBEDDED, true)
+            .putBoolean("embedded", true)
             .putString(AssistantSettings.DEFAULT, AssistantProvider.CLAUDE.name()).apply();
-        Assert.assertTrue(EmbeddedAssistant.isEnabled(context));
         Assert.assertEquals(AssistantProvider.CLAUDE, AssistantSettings.preferred(context));
         AssistantSettings.select(context, AssistantProvider.GEMINI);
         Assert.assertEquals(AssistantProvider.GEMINI, AssistantSettings.preferred(context));
@@ -43,8 +41,8 @@ public class AssistantSettingsTest {
 
     @Test
     public void testPickerOpensOfficialProviderAndRemembersIt() {
-        ChatGptLauncherTest.TestActivity activity =
-            Robolectric.buildActivity(ChatGptLauncherTest.TestActivity.class).setup().get();
+        AssistantLauncherTest.TestActivity activity =
+            Robolectric.buildActivity(AssistantLauncherTest.TestActivity.class).setup().get();
         AssistantLauncher.openPreferred(activity);
         AssistantPicker picker = (AssistantPicker) activity.getSupportFragmentManager()
             .findFragmentByTag(AssistantPicker.TAG);
@@ -71,17 +69,15 @@ public class AssistantSettingsTest {
     }
 
     @Test
-    public void testModePersistsAndResetRequiresConfirmation() {
+    public void testObsoleteSettingsAbsentAndResetRequiresConfirmation() {
         SettingsActivity activity = Robolectric.buildActivity(SettingsActivity.class,
             SettingsActivity.newInstance(context, SettingsActivity.PAGE_CHATGPT)).setup().get();
         ShadowLooper.idleMainLooper();
         AssistantPreferencesFragment fragment = (AssistantPreferencesFragment)
             activity.getSupportFragmentManager().findFragmentById(R.id.settings);
-        ListPreference mode = fragment.findPreference("assistant_browser_mode");
-        Assert.assertNotNull(mode);
-        Assert.assertEquals("custom_tab", mode.getValue());
-        Assert.assertTrue(mode.callChangeListener("embedded"));
-        Assert.assertTrue(EmbeddedAssistant.isEnabled(context));
+        Assert.assertNull(fragment.findPreference("assistant_browser_mode"));
+        Assert.assertNull(fragment.findPreference("partial_tab"));
+        Assert.assertNull(fragment.findPreference("automatic_auth_popups"));
         Assert.assertNull(fragment.findPreference("chatgpt_add_project"));
         androidx.preference.CheckBoxPreference continuation = fragment.findPreference(AssistantSettings.CONTINUE_SESSION);
         Assert.assertTrue(continuation.isChecked());

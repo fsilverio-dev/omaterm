@@ -7,12 +7,9 @@ import androidx.annotation.Nullable;
 
 public final class AssistantSettings {
     public static final String STORE = "omaterm_assistant_view";
-    public static final String EMBEDDED = "embedded";
-    public static final String PARTIAL_TAB = "partial_tab";
     public static final String DEFAULT = "default_provider";
     public static final String CONTINUE_SESSION = "continue_session";
     public static final String REMEMBER = "remember_provider";
-    public static final String AUTOMATIC_POPUPS = "automatic_auth_popups";
     static final String RESET = "website_reset";
     private static final String SELECTED = "selected_provider";
 

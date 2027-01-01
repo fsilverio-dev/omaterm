@@ -8,10 +8,12 @@ import android.content.DialogInterface;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
+import android.view.DragEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ListView;
+import android.widget.TextView;
 
 import com.termux.R;
 import com.termux.app.terminal.LauncherSettings;
@@ -138,47 +140,47 @@ public class SessionCloseTest {
         ShadowLooper.idleMainLooper();
     }
 
-    private String nextShellName() {
-        return ReflectionHelpers.callInstanceMethod(mClient, "getNextShellName",
-            ClassParameter.from(TermuxService.class, mActivity.mTermuxService));
-    }
-
     @Test
-    public void testShellNumbersStartAtOneAndReuseClosedSlots() throws Exception {
-        TerminalSession first = addSession(RUNNING_PID);
-        first.mSessionName = nextShellName();
-        Assert.assertEquals("Shell [1]", first.mSessionName);
-        TerminalSession second = addSession(RUNNING_PID);
-        second.mSessionName = nextShellName();
-        Assert.assertEquals("Shell [2]", second.mSessionName);
-        Assert.assertEquals("Shell [3]", nextShellName());
-
-        setPid(first, EXITED);
-        clickClose(getRow(0));
-        assertSessions(second);
-        TerminalSession replacement = addSession(RUNNING_PID);
-        replacement.mSessionName = nextShellName();
-        Assert.assertEquals("Shell [1]", replacement.mSessionName);
-        Assert.assertEquals("Shell [2]", second.mSessionName);
-        Assert.assertEquals("Shell [3]", nextShellName());
-    }
-
-    @Test
-    public void testShellAllocatorPreservesExistingNames() throws Exception {
+    public void testReorderRenumbersRowsAndHeaderWithoutSwitchingSessions() throws Exception {
+        mActivity.setContentView(R.layout.activity_termux);
+        TerminalSession shell = addSession(RUNNING_PID);
+        shell.mSessionName = mActivity.getString(R.string.session_name_shell);
+        TerminalSession codex = addSession(RUNNING_PID);
+        codex.mSessionName = "Codex · watts@thinkpad";
         TerminalSession custom = addSession(RUNNING_PID);
         custom.mSessionName = "Shell [1]";
-        TerminalSession ssh = addSession(RUNNING_PID);
-        ssh.mSessionName = "SSH workstation";
-        TerminalSession cli = addSession(RUNNING_PID);
-        cli.mSessionName = "Codex";
-        TerminalSession legacy = addSession(RUNNING_PID);
-        legacy.mSessionName = "Shell [0]";
+        mActivity.mTerminalView.attachSession(codex);
+        Assert.assertEquals("[2] Codex · watts@thinkpad", mActivity.getSessionDisplayName(codex));
 
-        Assert.assertEquals("Shell [2]", nextShellName());
-        Assert.assertEquals("Shell [1]", custom.mSessionName);
-        Assert.assertEquals("SSH workstation", ssh.mSessionName);
-        Assert.assertEquals("Codex", cli.mSessionName);
-        Assert.assertEquals("Shell [0]", legacy.mSessionName);
+        TermuxSession moved = mShellManager.mTermuxSessions.get(2);
+        ReflectionHelpers.callInstanceMethod(mActivity, "setTermuxSessionsListView");
+        ListView list = mActivity.findViewById(R.id.terminal_sessions_list);
+        list.measure(View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY));
+        list.layout(0, 0, 360, 600);
+        DragEvent drop = ReflectionHelpers.newInstance(DragEvent.class);
+        ReflectionHelpers.setField(drop, "mAction", DragEvent.ACTION_DROP);
+        ReflectionHelpers.setField(drop, "mLocalState", moved);
+        ReflectionHelpers.setField(drop, "mX", 10f);
+        ReflectionHelpers.setField(drop, "mY", list.getChildAt(0).getTop() + 10f);
+        TermuxSessionsListViewController controller = (TermuxSessionsListViewController) list.getAdapter();
+        Assert.assertTrue(controller.onDrag(list, drop));
+        assertSessions(custom, shell, codex);
+        Assert.assertSame(codex, mActivity.getCurrentSession());
+        Assert.assertEquals("[1] Shell [1]", mActivity.getSessionDisplayName(custom));
+        Assert.assertEquals("[2] Termux Shell", mActivity.getSessionDisplayName(shell));
+        Assert.assertEquals("[3] Codex · watts@thinkpad", mActivity.getSessionDisplayName(codex));
+        TextView header = mActivity.findViewById(R.id.workspace_name);
+        Assert.assertEquals("[3] Codex · watts@thinkpad", header.getText().toString());
+        TextView row = getRow(2).findViewById(R.id.session_title);
+        Assert.assertEquals(header.getText().toString(), row.getText().toString());
+        Assert.assertEquals(2, list.getCheckedItemPosition());
+        Assert.assertFalse(mActivity.mTermuxService.moveTermuxSession(moved, -1));
+
+        setPid(custom, EXITED);
+        clickClose(getRow(0));
+        assertSessions(shell, codex);
+        Assert.assertEquals("[1] Termux Shell", mActivity.getSessionDisplayName(shell));
     }
 
     @Test

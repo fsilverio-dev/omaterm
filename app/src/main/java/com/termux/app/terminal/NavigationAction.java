@@ -22,7 +22,6 @@ public enum NavigationAction {
     SESSIONS("sessions", R.string.shortcut_sessions, R.drawable.ic_shortcut_sessions),
     CHATGPT("chatgpt", R.string.shortcut_assistant, R.drawable.ic_shortcut_chatgpt),
     /** Opens the same picker as a long press on the Assistant shortcut. */
-    CHATGPT_CONVERSATIONS("chatgpt_conversations", R.string.action_assistant_conversations, R.drawable.ic_shortcut_chatgpt),
 
     RENAME_SESSION("rename_session", R.string.title_rename_session, R.drawable.ic_action_rename),
     RECOVERY_SESSION("recovery_session", R.string.action_new_failsafe_session, R.drawable.ic_action_recovery),

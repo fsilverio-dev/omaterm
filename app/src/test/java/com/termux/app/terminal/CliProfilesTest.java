@@ -130,11 +130,15 @@ public class CliProfilesTest {
         assertSame(wattsSession, workspace.findRunning(WattsCommand.forProfile(watts, mHost)));
         assertSame(codexSession, workspace.findRunning(WattsCommand.forProfile(codex, mHost)));
         assertNull(workspace.findRunning(WattsCommand.forProfile(codex, SshDestination.parse("another-host"))));
+        assertSame(codexSession, workspace.findRunningRemote(codex));
+        assertNull(workspace.findRunningRemote(profile(CliProfile.WATTS, LaunchMode.LOCAL)));
         CliProfile custom = new CliProfile("custom-test", "My Codex", LaunchMode.CLOUD, "codex",
             Collections.emptyList(), "", mHost);
         assertNull(workspace.findRunning(WattsCommand.forProfile(custom, mHost)));
 
         mSettings.addSavedHost(mHost);
+        codex = codex.withHost(mHost);
+        assertTrue(mSettings.saveProfile(codex));
         workspace.select(codexSession, codex, mSettings, false);
         assertSame(codexSession, workspace.getSelected());
         assertNull(mSettings.getRememberedProfile());
@@ -186,6 +190,45 @@ public class CliProfilesTest {
         assertNull(workspace.getSelected());
         assertEquals(CliProfile.WATTS, mSettings.getRememberedProfile().id);
         assertEquals(LaunchMode.LOCAL, mSettings.getRememberedProfile().mode);
+    }
+
+    @Test
+    public void rememberedHostsArePerProfileAndFollowChanges() {
+        SshDestination otherHost = SshDestination.parse("other@laptop");
+        mSettings.addSavedHost(mHost);
+        mSettings.addSavedHost(otherHost);
+        CliProfile codex = profile(CliProfile.CODEX, LaunchMode.CLOUD).withHost(mHost);
+        CliProfile claude = profile(CliProfile.CLAUDE, LaunchMode.CLOUD).withHost(otherHost);
+        assertTrue(mSettings.saveProfile(codex));
+        assertTrue(mSettings.saveProfile(claude));
+        mSettings.rememberProfile(codex, mHost);
+
+        LauncherSettings recreated = new LauncherSettings(mContext);
+        assertEquals(mHost.toString(), recreated.availableCliHost(recreated.getRememberedProfile()).toString());
+        assertEquals(otherHost.toString(), recreated.availableCliHost(profile(CliProfile.CLAUDE, LaunchMode.CLOUD)).toString());
+        assertTrue(recreated.saveProfile(codex.withHost(otherHost)));
+        assertEquals(otherHost.toString(), recreated.availableCliHost(recreated.getRememberedProfile()).toString());
+
+        recreated.removeSavedHost(otherHost.toString());
+        assertNull(recreated.availableCliHost(recreated.getRememberedProfile()));
+        assertNull(recreated.availableCliHost(profile(CliProfile.CLAUDE, LaunchMode.CLOUD)));
+        assertNull(recreated.availableCliHost(profile(CliProfile.WATTS, LaunchMode.LOCAL).withHost(mHost)));
+    }
+
+    @Test
+    public void rememberingProfileDoesNotSaveOneTimeHost() {
+        mSettings.addSavedHost(mHost);
+        CliProfile codex = profile(CliProfile.CODEX, LaunchMode.CLOUD);
+        CliWorkspace workspace = new CliWorkspace();
+        TerminalSession session = runningSession();
+        workspace.register(session, WattsCommand.forProfile(codex, mHost));
+        workspace.select(session, codex, mSettings, true);
+        settleStartup();
+
+        LauncherSettings recreated = new LauncherSettings(mContext);
+        assertEquals(CliProfile.CODEX, recreated.getRememberedProfile().id);
+        assertNull(recreated.getRememberedProfile().host);
+        assertSame(session, workspace.findRunningRemote(recreated.getRememberedProfile()));
     }
 
     @Test
@@ -246,6 +289,76 @@ public class CliProfilesTest {
         selector = ShadowAlertDialog.getLatestAlertDialog();
         ((ViewGroup) selector.findViewById(R.id.cli_profile_rows)).getChildAt(0).performClick();
         assertEquals(1, starts[0]);
+    }
+
+    @Test
+    public void remoteSelectorRemembersHostAndSkipsPickerOnSubsequentLaunches() {
+        mSettings.addSavedHost(mHost);
+        TermuxService service = Robolectric.buildService(TermuxService.class).get();
+        int[] starts = {0};
+        TerminalSession[] selected = {null};
+        CliLauncher launcher = remoteLauncher(service, starts, selected);
+        launcher.choose();
+        selectCodex();
+        AlertDialog picker = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(picker.isShowing());
+        ((ViewGroup) picker.findViewById(R.id.ssh_hosts_list)).getChildAt(0).performClick();
+        assertEquals(1, starts[0]);
+
+        CliLauncher recreated = remoteLauncher(service, starts, selected);
+        recreated.choose();
+        selectCodex();
+        assertEquals(1, starts[0]);
+        assertNotNull(selected[0]);
+        assertFalse(ShadowAlertDialog.getLatestAlertDialog().isShowing());
+
+        CliLauncher restarted = remoteLauncher(Robolectric.buildService(TermuxService.class).get(), starts, selected);
+        restarted.choose();
+        selectCodex();
+        assertEquals(2, starts[0]);
+        assertFalse(ShadowAlertDialog.getLatestAlertDialog().isShowing());
+    }
+
+    private CliLauncher remoteLauncher(TermuxService service, int[] starts, TerminalSession[] selected) {
+        TermuxActivity activity = Robolectric.buildActivity(TermuxActivity.class).get();
+        activity.setTheme(R.style.Theme_TermuxActivity_DayNight_NoActionBar);
+        DrawerLayout drawer = new DrawerLayout(activity);
+        drawer.setId(R.id.drawer_layout);
+        activity.getWindow().setContentView(drawer);
+        ReflectionHelpers.setField(activity, "mTermuxService", service);
+        ReflectionHelpers.setField(activity, "mTermuxTerminalSessionActivityClient",
+            new TermuxTerminalSessionActivityClient(activity) {
+                @Override
+                public void setCurrentSession(TerminalSession session) {
+                    selected[0] = session;
+                }
+
+                @Override
+                public TerminalSession addNewSession(String path, String[] argv, boolean failsafe, String name) {
+                    starts[0]++;
+                    assertEquals(WattsCommand.SSH_EXECUTABLE.getPath(), path);
+                    assertEquals("Codex · " + mHost, name);
+                    assertArrayEquals(WattsCommand.forProfile(profile(CliProfile.CODEX, LaunchMode.CLOUD), mHost)
+                        .getArguments(), argv);
+                    return runningSession();
+                }
+
+                @Override
+                public void termuxSessionListNotifyUpdated() {}
+            });
+        SshRecovery recovery = new SshRecovery(activity, WattsCommand.SSH_EXECUTABLE,
+            executable -> new SshHealth.Result(SshHealth.Status.HEALTHY, ""), Runnable::run, Runnable::run,
+            new SshRecovery.Sessions() {
+                @Override public boolean showRunningInstall() { return false; }
+                @Override public void startInstall(WattsCommand command) { fail("Unexpected SSH installation"); }
+            });
+        return new CliLauncher(activity, new LauncherSettings(activity), recovery);
+    }
+
+    private static void selectCodex() {
+        AlertDialog selector = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(selector.isShowing());
+        ((ViewGroup) selector.findViewById(R.id.cli_profile_rows)).getChildAt(0).performClick();
     }
 
     private CliProfile profile(String id, LaunchMode mode) {

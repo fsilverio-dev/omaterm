@@ -29,13 +29,13 @@ final class CliDialogs {
         void onSelected(CliProfile profile, boolean remember);
     }
 
-    private static String remoteSummary(Activity activity, CliProfile profile, boolean chooseHost) {
+    private static String remoteSummary(Activity activity, CliProfile profile) {
         return profile.host == null ? activity.getString(R.string.msg_watts_cloud_no_host) :
-            activity.getString(chooseHost ? R.string.msg_watts_cloud_change_host : R.string.msg_watts_cloud_host,
+            activity.getString(R.string.msg_watts_cloud_host,
                 profile.host.toString());
     }
 
-    static void showProfiles(Activity activity, List<CliProfile> profiles, boolean chooseHost, ProfileListener listener) {
+    static void showProfiles(Activity activity, List<CliProfile> profiles, ProfileListener listener) {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         View view = LayoutInflater.from(builder.getContext()).inflate(R.layout.dialog_watts_launcher, null);
         AlertDialog dialog = builder
@@ -51,7 +51,7 @@ final class CliDialogs {
             boolean local = profile.mode == LaunchMode.LOCAL;
             boolean available = !local || profile.isLocalAvailable();
             String summary = local ? activity.getString(available ? R.string.msg_watts_local :
-                R.string.msg_watts_local_not_found) : remoteSummary(activity, profile, chooseHost);
+                R.string.msg_watts_local_not_found) : remoteSummary(activity, profile);
             View row;
             if (CliProfile.WATTS.equals(profile.id)) {
                 row = view.findViewById(local ? R.id.watts_launcher_local : R.id.watts_launcher_cloud);

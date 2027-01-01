@@ -40,13 +40,5 @@ public class SessionKindTest {
         Assert.assertFalse(SessionKind.isLocalShell(recovery));
     }
 
-    @Test
-    public void testDefaultShellNames() {
-        Assert.assertTrue(SessionKind.isDefaultShellName("Shell [0]"));
-        Assert.assertTrue(SessionKind.isDefaultShellName("Shell [12]"));
-        Assert.assertFalse(SessionKind.isDefaultShellName("Shell"));
-        Assert.assertFalse(SessionKind.isDefaultShellName("my Shell [0]"));
-        Assert.assertFalse(SessionKind.isDefaultShellName(null));
-    }
 
 }

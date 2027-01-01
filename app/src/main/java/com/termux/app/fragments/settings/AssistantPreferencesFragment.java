@@ -1,7 +1,6 @@
 package com.termux.app.fragments.settings;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Toast;
 
@@ -45,19 +44,6 @@ public final class AssistantPreferencesFragment extends PreferenceFragmentCompat
         defaultProvider.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
         screen.addPreference(defaultProvider);
 
-        SharedPreferences settings = getPreferenceManager().getSharedPreferences();
-        ListPreference mode = new ListPreference(context);
-        mode.setTitle(R.string.assistant_browser_mode);
-        mode.setIcon(R.drawable.ic_pref_view);
-        mode.setKey("assistant_browser_mode");
-        mode.setPersistent(false);
-        mode.setEntries(new CharSequence[]{getString(R.string.assistant_mode_custom_tab),
-            getString(R.string.assistant_mode_embedded)});
-        mode.setEntryValues(new CharSequence[]{"custom_tab", "embedded"});
-        mode.setValue(settings.getBoolean(AssistantSettings.EMBEDDED, false) ? "embedded" : "custom_tab");
-        mode.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
-        screen.addPreference(mode);
-
         SwitchPreferenceCompat remember = addSwitch(screen, AssistantSettings.REMEMBER, R.string.assistant_remember, true);
         remember.setOnPreferenceChangeListener((preference, value) -> {
             if (Boolean.FALSE.equals(value)) AssistantSettings.forgetSelection(context);
@@ -70,23 +56,6 @@ public final class AssistantPreferencesFragment extends PreferenceFragmentCompat
         continueSession.setIconSpaceReserved(true);
         continueSession.setDefaultValue(true);
         screen.addPreference(continueSession);
-
-        SwitchPreferenceCompat partial = addSwitch(screen, AssistantSettings.PARTIAL_TAB,
-            R.string.assistant_partial_tab_title, false);
-        partial.setSummary(R.string.assistant_partial_tab_summary);
-        SwitchPreferenceCompat popups = addSwitch(screen, AssistantSettings.AUTOMATIC_POPUPS,
-            R.string.assistant_auto_popup, false);
-        popups.setSummary(R.string.assistant_auto_popup_summary);
-        boolean embedded = "embedded".equals(mode.getValue());
-        partial.setEnabled(!embedded);
-        popups.setEnabled(embedded);
-        mode.setOnPreferenceChangeListener((preference, value) -> {
-            boolean useEmbedded = "embedded".equals(value);
-            settings.edit().putBoolean(AssistantSettings.EMBEDDED, useEmbedded).apply();
-            partial.setEnabled(!useEmbedded);
-            popups.setEnabled(useEmbedded);
-            return true;
-        });
 
         Preference reset = new Preference(context);
         reset.setKey("reset_website_data");

@@ -896,6 +896,15 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         return mShellManager.mTermuxSessions.size();
     }
 
+    /** Change drawer order while preserving the existing session and its process. */
+    public synchronized boolean moveTermuxSession(TermuxSession session, int position) {
+        List<TermuxSession> sessions = mShellManager.mTermuxSessions;
+        int previous = sessions.indexOf(session);
+        if (previous < 0 || position < 0 || position >= sessions.size() || previous == position) return false;
+        sessions.add(position, sessions.remove(previous));
+        return true;
+    }
+
     public synchronized List<TermuxSession> getTermuxSessions() {
         return mShellManager.mTermuxSessions;
     }

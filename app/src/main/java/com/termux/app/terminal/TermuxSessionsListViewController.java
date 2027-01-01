@@ -3,15 +3,18 @@ package com.termux.app.terminal;
 import android.annotation.SuppressLint;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.StyleSpan;
+import android.view.DragEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -25,7 +28,8 @@ import com.termux.terminal.TerminalSession;
 
 import java.util.List;
 
-public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession> implements AdapterView.OnItemClickListener, AdapterView.OnItemLongClickListener {
+public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession>
+    implements AdapterView.OnItemClickListener, AdapterView.OnItemLongClickListener, View.OnDragListener {
 
     final TermuxActivity mActivity;
 
@@ -61,7 +65,7 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         // Bound to the session and not the position, which changes when another session is closed.
         closeButton.setOnClickListener(v -> mActivity.getTermuxTerminalSessionClient().closeSession(sessionAtRow));
 
-        String name = sessionAtRow.mSessionName;
+        String name = mActivity.getSessionDisplayName(sessionAtRow);
         String sessionTitle = sessionAtRow.getTitle();
 
         TermuxService service = mActivity.getTermuxService();
@@ -69,18 +73,14 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
             SessionKind.of(getItem(position).getExecutionCommand());
         sessionTitleView.setCompoundDrawablesRelativeWithIntrinsicBounds(kind.getIcon(), 0, 0, 0);
 
-        String numberPart = SessionKind.isDefaultShellName(name) ? "" : "[" + (position + 1) + "] ";
-        String sessionNamePart = (TextUtils.isEmpty(name) ? "" : name);
-        String sessionTitlePart = (TextUtils.isEmpty(sessionTitle) ? "" : ((sessionNamePart.isEmpty() ? "" : "\n") + sessionTitle));
-
-        String fullSessionTitle = numberPart + sessionNamePart + sessionTitlePart;
-        SpannableString fullSessionTitleStyled = new SpannableString(fullSessionTitle);
-        fullSessionTitleStyled.setSpan(boldSpan, 0, numberPart.length() + sessionNamePart.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        fullSessionTitleStyled.setSpan(italicSpan, numberPart.length() + sessionNamePart.length(), fullSessionTitle.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-        sessionTitleView.setText(fullSessionTitleStyled);
-        closeButton.setContentDescription(mActivity.getString(R.string.action_close_session_description,
-            (numberPart + sessionNamePart).trim()));
+        String title = TextUtils.isEmpty(sessionTitle) || sessionTitle.equals(sessionAtRow.mSessionName) ||
+            TextUtils.isEmpty(sessionAtRow.mSessionName) ? "" : "\n" + sessionTitle;
+        SpannableString styled = new SpannableString(name + title);
+        styled.setSpan(boldSpan, 0, name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (!title.isEmpty())
+            styled.setSpan(italicSpan, name.length(), styled.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sessionTitleView.setText(styled);
+        closeButton.setContentDescription(mActivity.getString(R.string.action_close_session_description, name));
 
         boolean sessionRunning = sessionAtRow.isRunning();
 
@@ -102,11 +102,33 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         mActivity.getDrawer().closeDrawers();
     }
 
+    @SuppressWarnings("deprecation")
     @Override
     public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
-        final TermuxSession selectedSession = getItem(position);
-        mActivity.getTermuxTerminalSessionClient().renameSession(selectedSession.getTerminalSession());
-        return true;
+        TermuxSession session = getItem(position);
+        View.DragShadowBuilder shadow = new View.DragShadowBuilder(view);
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ?
+            view.startDragAndDrop(null, shadow, session, 0) : view.startDrag(null, shadow, session, 0);
     }
 
+    @Override
+    public boolean onDrag(View view, DragEvent event) {
+        if (!(event.getLocalState() instanceof TermuxSession)) return false;
+        ListView list = (ListView) view;
+        if (event.getAction() == DragEvent.ACTION_DRAG_LOCATION) {
+            int edge = list.getHeight() / 8;
+            if (event.getY() < edge) list.smoothScrollBy(-edge, 150);
+            else if (event.getY() > list.getHeight() - edge) list.smoothScrollBy(edge, 150);
+        }
+        if (event.getAction() != DragEvent.ACTION_DROP) return true;
+        int position = list.pointToPosition((int) event.getX(), (int) event.getY());
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null || !service.moveTermuxSession((TermuxSession) event.getLocalState(), position))
+            return false;
+        mActivity.termuxSessionListNotifyUpdated();
+        list.clearChoices();
+        int checked = service.getIndexOfSession(mActivity.getCurrentSession());
+        if (checked >= 0) list.setItemChecked(checked, true);
+        return true;
+    }
 }

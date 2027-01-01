@@ -56,7 +56,7 @@ public final class ShortcutBarController {
     private static final Set<NavigationAction> ASSISTANT_INPUT = EnumSet.of(NavigationAction.KEYBOARD,
         NavigationAction.PASTE, NavigationAction.ENTER);
     private static final Set<NavigationAction> GLOBAL_ACTIONS = EnumSet.of(NavigationAction.CHATGPT,
-        NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.KEEP_SCREEN_ON, NavigationAction.HELP,
+        NavigationAction.KEEP_SCREEN_ON, NavigationAction.HELP,
         NavigationAction.SETTINGS);
 
     private final TermuxActivity mActivity;
@@ -75,7 +75,7 @@ public final class ShortcutBarController {
         mSshLauncher = new SshLauncher(activity, settings, mSshRecovery,
             host -> activity.getTermuxTerminalSessionClient().resumeSshSession(host), host ->
             activity.getTermuxTerminalSessionClient().addNewSession(WattsCommand.SSH_EXECUTABLE.getPath(),
-                host.toArguments(), false, host.toString()));
+                host.toArguments(), false, activity.getString(R.string.session_name_ssh, host)));
         addHandlers();
     }
 
@@ -87,7 +87,6 @@ public final class ShortcutBarController {
         mHandlers.put(NavigationAction.SSH, mSshLauncher::open);
         mHandlers.put(NavigationAction.SESSIONS, this::toggleSessionsDrawer);
         mHandlers.put(NavigationAction.CHATGPT, () -> AssistantLauncher.openPreferred(mActivity));
-        mHandlers.put(NavigationAction.CHATGPT_CONVERSATIONS, () -> AssistantPicker.show(mActivity));
 
         mHandlers.put(NavigationAction.RENAME_SESSION, () ->
             mActivity.getTermuxTerminalSessionClient().renameSession(mActivity.getCurrentSession()));
@@ -95,7 +94,9 @@ public final class ShortcutBarController {
             mActivity.getTermuxTerminalSessionClient().addNewSession(true, null));
         mHandlers.put(NavigationAction.EXTRA_KEYS, mActivity::toggleTerminalToolbar);
         mHandlers.put(NavigationAction.KEYBOARD, () ->
-            runWithWindowFocus(mActivity.getTerminalView(), this::toggleSoftKeyboard));
+            runWithWindowFocus(mActivity.getTerminalView(), () -> {
+                if (visibleAssistant() == null) toggleSoftKeyboard();
+            }));
         mHandlers.put(NavigationAction.COPY_TRANSCRIPT, () ->
             mActivity.getTermuxTerminalViewClient().copySessionTranscript());
         mHandlers.put(NavigationAction.PASTE, () -> mActivity.getTermuxTerminalViewClient().doPaste());
@@ -132,7 +133,9 @@ public final class ShortcutBarController {
     @VisibleForTesting
     public void run(@NonNull NavigationAction action) {
         EmbeddedAssistant assistant = visibleAssistant();
-        if (assistant != null && !GLOBAL_ACTIONS.contains(action)) {
+        if (WORKSPACE_SHORTCUTS.contains(action)) {
+            hideAssistant();
+        } else if (assistant != null && !GLOBAL_ACTIONS.contains(action)) {
             if (ASSISTANT_INPUT.contains(action)) runAssistantInput(assistant, action);
             return;
         }
@@ -179,10 +182,7 @@ public final class ShortcutBarController {
     /** Should be called when mActivity.onCreate() is called, after its clients have been set. */
     public void onCreate() {
         for (NavigationSettings.Item item : mNavigationSettings.getItems(NavigationSettings.Menu.SHORTCUT_BAR))
-            mActivity.findViewById(getShortcutViewId(item.action)).setOnClickListener(v -> {
-                if (WORKSPACE_SHORTCUTS.contains(item.action)) hideAssistant();
-                run(item.action);
-            });
+            mActivity.findViewById(getShortcutViewId(item.action)).setOnClickListener(v -> run(item.action));
 
         mActivity.findViewById(R.id.shortcut_watts).setOnLongClickListener(v -> {
             hideAssistant();
@@ -195,7 +195,7 @@ public final class ShortcutBarController {
             return true;
         });
         mActivity.findViewById(R.id.shortcut_chatgpt).setOnLongClickListener(v -> {
-            run(NavigationAction.CHATGPT_CONVERSATIONS);
+            AssistantPicker.show(mActivity);
             return true;
         });
         mActivity.findViewById(R.id.shortcut_more).setOnClickListener(this::showMoreMenu);
@@ -258,13 +258,17 @@ public final class ShortcutBarController {
 
     private void showMoreMenu(@NonNull View anchor) {
         EmbeddedAssistant assistantAtOpen = visibleAssistant();
+        TerminalSession sessionAtOpen = mActivity.getCurrentSession();
         PopupMenu popup = new PopupMenu(mActivity, anchor);
         popup.setForceShowIcon(true);
         addMenuItems(popup.getMenu(), mNavigationSettings.getVisibleActions(NavigationSettings.Menu.MORE));
         updateMenuState(popup.getMenu());
         popup.setOnMenuItemClickListener(item -> {
             if (assistantAtOpen != visibleAssistant()) return false;
-            run(NavigationAction.values()[item.getItemId()]);
+            NavigationAction action = NavigationAction.values()[item.getItemId()];
+            if (!GLOBAL_ACTIONS.contains(action) && !WORKSPACE_SHORTCUTS.contains(action) &&
+                assistantAtOpen == null && sessionAtOpen != mActivity.getCurrentSession()) return false;
+            run(action);
             return true;
         });
         popup.show();
@@ -287,10 +291,11 @@ public final class ShortcutBarController {
         for (int i = 0; i < menu.size(); i++) {
             MenuItem item = menu.getItem(i);
             NavigationAction action = NavigationAction.values()[item.getItemId()];
-            if (assistant != null && !GLOBAL_ACTIONS.contains(action)) {
+            if (assistant != null && !GLOBAL_ACTIONS.contains(action) && !WORKSPACE_SHORTCUTS.contains(action)) {
                 item.setEnabled(ASSISTANT_INPUT.contains(action) && assistant.getInputView() != null);
                 continue;
             }
+            if (assistant != null && WORKSPACE_SHORTCUTS.contains(action)) continue;
             switch (action) {
                 case EXTRA_KEYS:
                     item.setTitle(mActivity.isTerminalToolbarShown() ?

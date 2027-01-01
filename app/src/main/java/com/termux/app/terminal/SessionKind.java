@@ -2,12 +2,9 @@ package com.termux.app.terminal;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.termux.R;
 import com.termux.shared.shell.command.ExecutionCommand;
-
-import java.util.regex.Pattern;
 
 /** What a session runs, decided by the command that it was started with and not by its name, which can be changed. */
 public enum SessionKind {
@@ -19,7 +16,6 @@ public enum SessionKind {
     /** Any other command, like a package installation. */
     COMMAND(R.drawable.ic_action_settings);
 
-    private static final Pattern DEFAULT_SHELL_NAME = Pattern.compile("Shell \\[[0-9]+]");
 
     private final int mIcon;
 
@@ -30,11 +26,6 @@ public enum SessionKind {
     @DrawableRes
     public int getIcon() {
         return mIcon;
-    }
-
-    /** Whether {@code name} is one that OmaTerm gives to a local shell, which already contains a number. */
-    static boolean isDefaultShellName(@Nullable String name) {
-        return name != null && DEFAULT_SHELL_NAME.matcher(name).matches();
     }
 
     /** Launcher-managed sessions are identified by the terminal service. */

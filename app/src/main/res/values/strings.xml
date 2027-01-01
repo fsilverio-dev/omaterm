@@ -46,7 +46,9 @@
 
     <!-- Terminal Sidebar and Shortcuts -->
     <string name="action_new_session">New session</string>
-    <string name="session_name_shell" translatable="false">Shell [%1$d]</string>
+    <string name="session_name_shell">Termux Shell</string>
+    <string name="session_name_ssh">SSH · %1$s</string>
+    <string name="session_name_remote_cli">%1$s · %2$s</string>
     <string name="action_terminal_settings">Terminal settings</string>
     <string name="msg_empty_workspace">No open sessions</string>
     <string name="action_start_shell">Start a shell</string>
@@ -77,12 +79,10 @@
     <string name="shortcut_ssh" translatable="false">SSH</string>
     <string name="shortcut_sessions">Sessions</string>
     <string name="shortcut_assistant">Assistant</string>
-    <string name="action_assistant_conversations">Choose assistant</string>
     <string name="shortcut_more">More</string>
 
     <string name="watts_cloud" translatable="false">WATTS Cloud</string>
     <string name="watts_local" translatable="false">WATTS Local</string>
-    <string name="session_name_watts_cloud" translatable="false">WATTS Cloud: %1$s</string>
 
     <string name="title_watts_launcher">CLI</string>
     <string name="watts_launcher_provider" translatable="false">WATTS</string>
@@ -109,7 +109,6 @@
     <string name="cli_mode_remote">Remote</string>
     <string name="cli_mode_local">Local</string>
     <string name="msg_watts_cloud_host">Runs on %1$s over SSH</string>
-    <string name="msg_watts_cloud_change_host">Runs on a remote host over SSH, which you choose next. Remembered: %1$s</string>
     <string name="msg_watts_cloud_no_host">Runs on a remote host over SSH, which you choose next</string>
     <string name="msg_watts_local">Runs on this device</string>
     <string name="msg_watts_local_not_found">Unavailable · executable missing or not runnable</string>
@@ -148,26 +147,17 @@
     <string name="action_ssh_check_again">Check again</string>
     <string name="action_ssh_continue">Connect anyway</string>
     <string name="msg_ssh_works">SSH works now. Try the connection again.</string>
-    <string name="assistant_partial_tab_title">Partial Custom Tab (experimental)</string>
-    <string name="assistant_partial_tab_summary">Open browser tabs as a resizable sheet when supported by your browser</string>
-    <string name="assistant_embedded_title">Embedded view (experimental)</string>
-    <string name="assistant_embedded_summary">Show ChatGPT above the shortcut bar. Sign-in may not work, and Google sign-in does not. Its sign-in is separate from your browser</string>
     <string name="msg_clear_shell_only">Clear is available for local and SSH shell prompts.</string>
     <string name="assistant_action_overflow">Assistant menu</string>
     <string name="assistant_action_back">Back</string>
     <string name="assistant_action_home">Home</string>
     <string name="assistant_action_settings">Assistant settings</string>
-    <string name="assistant_preferences_summary">Assistant provider, browser mode and website data</string>
+    <string name="assistant_preferences_summary">Assistant provider and website data</string>
     <string name="assistant_default">Default assistant</string>
     <string name="assistant_choose_on_open">Ask when opening</string>
-    <string name="assistant_browser_mode">Browser mode</string>
-    <string name="assistant_mode_custom_tab">Custom Tab</string>
-    <string name="assistant_mode_embedded">Embedded (experimental)</string>
     <string name="assistant_continue_session">Continue last session</string>
     <string name="assistant_continue_session_summary">Reopen the last conversation or project when switching assistants.</string>
     <string name="assistant_remember">Remember selected assistant</string>
-    <string name="assistant_auto_popup">Automatic sign-in popups (experimental)</string>
-    <string name="assistant_auto_popup_summary">Allow popups without a tap while on a recognised sign-in page</string>
     <string name="assistant_reset">Reset website data</string>
     <string name="assistant_reset_summary">Clear embedded cookies, cache, site storage and last pages</string>
     <string name="assistant_reset_confirm">This signs you out of the embedded assistants and clears their website data and last pages. Browser sign-ins and saved bookmarks are kept.</string>
@@ -178,7 +168,6 @@
     <string name="assistant_action_browser">Open in browser</string>
     <string name="assistant_error">The page could not be loaded. Use Reload or open the assistant in your browser.</string>
     <string name="assistant_sign_in_blocked">This sign-in step could not finish here. Open the assistant in your browser and sign in there.</string>
-    <string name="chatgpt_load_more">Load more</string>
     <string name="title_ssh_select_host">Connect to SSH host</string>
     <string name="title_ssh_enter_host">SSH host: [user@]host[:port]</string>
     <string name="action_ssh_enter_host">Enter host…</string>
@@ -195,25 +184,8 @@
     <string name="action_ssh_remove">Remove</string>
     <string name="error_ssh_invalid_host">Invalid SSH host. Use [user@]host[:port], with IPv6 addresses in brackets.</string>
 
-    <string name="chatgpt" translatable="false">ChatGPT</string>
-    <string name="action_chatgpt_open">Open ChatGPT</string>
-    <string name="chatgpt_open_summary">Your projects and history are in ChatGPT</string>
-    <string name="chatgpt_no_project">No project</string>
-    <string name="chatgpt_continue">Continue: %1$s</string>
-    <string name="chatgpt_project_page">Project page</string>
-    <string name="chatgpt_last_opened">Last opened</string>
-    <string name="chatgpt_no_conversations">No links yet. Add one in Manage</string>
-    <string name="msg_chatgpt_no_projects">No saved links yet. Add them in Manage. They are stored on this device, and
-        are not a list from your account.</string>
-    <string name="action_chatgpt_manage">Manage</string>
-    <string name="title_chatgpt_custom_tab_unavailable">ChatGPT cannot be opened here</string>
-    <string name="msg_chatgpt_custom_tab_unavailable">No installed browser could open it over the terminal. This needs a
-        browser that supports Custom Tabs.\n\nOpen it in a separate browser window instead? Your terminal sessions
-        continue.</string>
-    <string name="action_chatgpt_open_browser">Open browser</string>
     <string name="error_chatgpt_no_browser">No browser was found. Install or enable one to open the assistant. Your terminal
         sessions are not affected.</string>
-    <string name="error_chatgpt_bookmark_unavailable">This link was removed or is not valid</string>
 
     <string name="action_show_extra_keys">Show extra keys</string>
     <string name="action_hide_extra_keys">Hide extra keys</string>
@@ -415,7 +387,7 @@
         <string name="navigation_bar_full_summary">Hide another shortcut to show it</string>
         <string name="navigation_last_shortcut_summary">At least one shortcut is shown</string>
         <string name="navigation_required_summary">Shown, since it is not in the shortcut bar</string>
-        <string name="navigation_in_bar_summary">In the shortcut bar, long press for conversations</string>
+        <string name="navigation_in_bar_summary">Shown in the shortcut bar</string>
         <string name="navigation_autofill_summary">Only shown if autofill is enabled in Android</string>
         <string name="navigation_kill_process">Kill process</string>
         <string name="navigation_reset_title">Restore defaults</string>
@@ -471,45 +443,6 @@
         <string name="ssh_add_host_summary">Passwords and keys are not stored. SSH asks for them, or uses your ~/.ssh files</string>
         <string name="ssh_config_hosts_header">From ~/.ssh/config (read-only)</string>
         <string name="ssh_no_config_hosts">No hosts found</string>
-
-
-
-    <!-- ChatGPT Preferences -->
-    <string name="chatgpt_preferences_summary">ChatGPT: projects and conversations to open in your browser</string>
-
-        <string name="chatgpt_add_project">Add project…</string>
-        <string name="chatgpt_add_project_summary">Only names and links are stored, on this device. Your browser handles
-            the sign-in</string>
-        <string name="chatgpt_edit_project">Edit project</string>
-        <string name="chatgpt_add_conversation">Add conversation…</string>
-        <string name="chatgpt_reset">Remove all saved links</string>
-        <string name="chatgpt_reset_summary">Also forgets the last opened conversations</string>
-
-        <string name="title_chatgpt_add_project">Add project</string>
-        <string name="title_chatgpt_edit_project">Edit project</string>
-        <string name="title_chatgpt_add_conversation">Add conversation</string>
-        <string name="title_chatgpt_edit_conversation">Edit conversation</string>
-        <string name="action_chatgpt_save">Save</string>
-        <string name="action_chatgpt_remove">Remove</string>
-        <string name="title_chatgpt_remove_project">Remove project and its conversations?</string>
-        <string name="title_chatgpt_remove_conversation">Remove conversation?</string>
-        <string name="title_chatgpt_reset">Remove all saved links?</string>
-        <string name="msg_chatgpt_remove">Only removes the links saved in &OMATERM_APP_NAME;. Nothing is deleted in
-            ChatGPT.</string>
-
-        <string name="chatgpt_name_label">Name</string>
-        <string name="chatgpt_project_url_label">ChatGPT project link</string>
-        <string name="chatgpt_project_url_hint" translatable="false">https://chatgpt.com/g/g-p-…/project</string>
-        <string name="chatgpt_conversation_url_label">Private conversation link</string>
-        <string name="chatgpt_conversation_url_hint" translatable="false">https://chatgpt.com/c/…</string>
-
-        <string name="error_chatgpt_invalid_name">Enter a name of up to 200 characters</string>
-        <string name="error_chatgpt_invalid_project_url">Enter a link like https://chatgpt.com/g/g-p-…/project. Shared links
-            are not supported</string>
-        <string name="error_chatgpt_invalid_conversation_url">Enter a link like https://chatgpt.com/c/…, copied from the
-            address bar of your browser. Shared links are not supported</string>
-
-
 
     <!-- Termux:API App Preferences -->
     <string name="termux_api_preferences_title">&TERMUX_API_APP_NAME;</string>

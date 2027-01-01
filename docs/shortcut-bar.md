@@ -18,8 +18,10 @@ This is the default. A customized bar is kept as it is, also if it does not have
 ### Sessions list
 
 The **+** button of the drawer starts a new session. Long press it to name the session or to start a recovery session.
-**Terminal settings** at the bottom opens **Settings → Terminal**. New local shells are named `Shell [1]`, `Shell [2]` and so
-on, using the lowest free positive number. Existing shell names, custom names, and SSH and CLI profile names are kept. Icons show whether a session is a local shell, SSH, CLI, recovery or another command.
+**Terminal settings** at the bottom opens **Settings → Terminal**. Long press a session row and drag it onto
+another row to move it in the list. The drawer and header number sessions by their current order, for example
+`[1] Termux Shell`, `[2] Codex · watts@thinkpad` and `[3] SSH · watts@thinkpad`. Use **More → Set session name**
+to rename the current session. Icons identify local shells, SSH, CLI, recovery and other commands.
 
 Each session has a close button (**X**). An exited session is removed immediately. For a running session, confirmation
 closes the session in that row. Cancel keeps it running. Closing the active session selects a neighbouring session, and
@@ -39,9 +41,8 @@ to move it. The terminal uses the changes when you return to it. Running session
   each on a 320dp wide screen. Labels that are too long, like with a large font, are shortened.
 - **More menu:** any of the actions below, in any order.
 - **More** is always the last shortcut, and **Settings** the last entry of the More menu. They cannot be hidden or moved.
-- A shortcut that is not in the bar is always in the More menu, so that it stays accessible.
-- Long press **Assistant** to choose a destination. **Choose assistant** is also available in More by default.
-  Without the shortcut, both Assistant actions stay in More.
+- Each navigation action appears in either the shortcut bar or More. Hiding a shortcut moves access to More.
+- Use the provider selector in the Assistant header or long press the **Assistant** shortcut to switch provider.
 - **Restore defaults** resets the order and visibility of both.
 
 ## More menu
@@ -50,8 +51,8 @@ When the embedded Assistant is visible, More keeps it open. Paste, Enter and Key
 editor. Terminal-only actions are disabled. Settings and other global actions remain available. Use a terminal
 shortcut to switch back to a terminal workspace.
 
-The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Enter, Clear,
-Choose assistant and Settings. Assistant is also included if it is absent from the bar. See
+The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Enter, Clear
+and Settings. Navigation actions appear as needed for hidden shortcuts. See
 [terminal actions](terminal.md) for **Copy transcript** and **Clear**. A customized menu keeps the order and visibility
 of its existing actions. New entries are inserted after their default predecessors, including Enter immediately after
 Paste in the saved order.
@@ -66,7 +67,7 @@ mouse reporting. **More → Keyboard** also works once the terminal is ready for
 navigation leave a hidden keyboard hidden. These changes still need physical Galaxy M51 acceptance.
 
 These are hidden by default: Select URL, Share transcript, Autofill username, Autofill password, Reset terminal, Kill process,
-Keep screen on, Help, Report issue, and the shortcuts of the bar. The autofill actions only appear if autofill is enabled in
+Keep screen on, Help and Report issue. The autofill actions only appear if autofill is enabled in
 Android. Kill process and Report issue ask first, as before.
 
 The hidden terminal actions are also in the context menu of the terminal, whatever is configured here: select text and tap
@@ -99,15 +100,21 @@ optional arguments and working directory, plus an optional SSH host for Remote. 
   A host configured with SSH `RemoteCommand` needs a separate SSH entry for launching a profile.
 
 The first tap opens the selector if no selection is remembered. A normal tap returns to the selected running session,
-including after activity recreation. Long press opens the selector, with the host picker available for Remote.
-Matching profile, mode, host and launch command resume the existing session. A different profile or configuration can
+including after activity recreation. Long press opens the profile selector. A remote profile uses its saved
+host, or resumes a matching running session if no saved host is available. Otherwise, the host picker opens.
+Local profiles run directly without OpenSSH. A different profile or configuration can
 run alongside it. Ordinary Shell and SSH sessions are tracked separately.
 
 **Remember across app restarts** saves the selection after a short startup grace period. A launch that exits during
 that period is skipped. If a newly saved session later reports a positive exit status, OmaTerm restores the previous
 default if the saved selection is still current. The terminal cannot distinguish a late startup failure from a
 nonzero exit after successful use. Remote errors leave the transcript available. Tap CLI to retry the remembered
-profile or long press to choose a profile or host.
+profile or long press to choose a profile.
+
+In the host picker, **Remember across app restarts** saves the destination on that profile independently of the default
+CLI profile. To use a different host, open **Settings → CLI**, edit that remote profile and choose another host.
+Select **Choose at launch** to clear the saved destination. Hosts removed from the saved list and SSH config
+are unavailable for new launches. Existing connections remain available in **Sessions**.
 
 **Settings → CLI → Reset remembered selection** clears the workspace and saved selections. Profile changes can
 invalidate the workspace selection. Running terminals remain available from **Sessions** after a reset, edit or deletion.
@@ -243,8 +250,15 @@ Simulated Android tests can observe these requests. Check the actual keyboard an
 
 ### Galaxy M51 terminal acceptance
 
-- Start with no sessions. Open three shells and check `Shell [1]`, `Shell [2]` and `Shell [3]`. Close the second,
-  open another, and verify the free number is reused.
+- Open a Termux shell, Codex and regular SSH to the ThinkPad. Check the default names and numbering in the
+  drawer and header. Rename one session, drag the active and inactive rows, rotate, and close a middle session.
+  Check the numbering, active selection, custom name, PIDs, draft input, transcripts and live SSH connections.
+- Hide each navigation shortcut in turn and find it in More. Verify visible shortcuts appear once and the
+  Assistant header still switches providers. Check contextual actions with the keyboard hidden on both workspaces.
+- For two remote CLI profiles, remember different hosts. Reopen each through the selector, after rotation and
+  after restarting the app. Check that active sessions resume directly. Change one host in CLI settings, remove
+  the other saved host, and verify a new session prompts only when it needs a host. Launch a local profile on an
+  installation without OpenSSH.
 - At empty prompts in local and SSH shells, generate enough output to scroll. Copy the transcript, scroll up, then
   invoke **More → Clear**. Verify the prompt redraws, the keyboard stays hidden and the clipboard retains the previous
   copy. Copy again and confirm it matches the screen and any scrollback retained by that shell’s `clear`.

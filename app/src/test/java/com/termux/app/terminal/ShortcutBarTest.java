@@ -162,7 +162,7 @@ public class ShortcutBarTest {
                 Assert.assertEquals(dpToPx(context, 22), item.getIcon().getIntrinsicWidth());
             }
             Assert.assertEquals(Arrays.asList("Set session name", "Recovery session", "Show extra keys", "Keyboard",
-                "Copy transcript", "Paste", "Enter", "Clear", "Choose assistant", "Settings"), titles);
+                "Copy transcript", "Paste", "Enter", "Clear", "Settings"), titles);
         }
     }
 

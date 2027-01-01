@@ -29,7 +29,6 @@ import android.widget.Toast;
 import com.termux.BuildConfig;
 import com.termux.R;
 import com.termux.app.api.file.FileReceiverActivity;
-import com.termux.app.chatgpt.AssistantLauncher;
 import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.app.terminal.ShortcutBarController;
 import com.termux.app.terminal.TermuxActivityRootView;
@@ -589,6 +588,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         termuxSessionsListView.setAdapter(mTermuxSessionListViewController);
         termuxSessionsListView.setOnItemClickListener(mTermuxSessionListViewController);
         termuxSessionsListView.setOnItemLongClickListener(mTermuxSessionListViewController);
+        termuxSessionsListView.setOnDragListener(mTermuxSessionListViewController);
     }
 
 
@@ -735,20 +735,18 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (wasEmpty && !isEmpty) mTerminalView.requestFocus();
 
         TextView name = findViewById(R.id.workspace_name);
-        if (name != null) name.setText(getWorkspaceName());
+        if (name != null) name.setText(getSessionDisplayName(getCurrentSession()));
     }
 
-    private String getWorkspaceName() {
-        TerminalSession session = getCurrentSession();
-        if (session == null) return "";
-        if (!TextUtils.isEmpty(session.mSessionName)) return session.mSessionName;
-        if (!TextUtils.isEmpty(session.getTitle())) return session.getTitle();
-        return "[" + (mTermuxService.getIndexOfSession(session) + 1) + "]";
+    public String getSessionDisplayName(@Nullable TerminalSession session) {
+        if (session == null || mTermuxService == null) return "";
+        int position = mTermuxService.getIndexOfSession(session);
+        if (position < 0) return "";
+        String name = session.mSessionName;
+        if (TextUtils.isEmpty(name)) name = session.getTitle();
+        String number = "[" + (position + 1) + "]";
+        return TextUtils.isEmpty(name) ? number : number + " " + name;
     }
-
-
-
-
 
     // Back is handled explicitly by the Assistant,
     // session drawer, or guarded activity finish.
@@ -934,7 +932,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == AssistantLauncher.REQUEST_PARTIAL_TAB) return;
         Logger.logVerbose(LOG_TAG, "onActivityResult: requestCode: " + requestCode + ", resultCode: "  + resultCode + ", data: "  + IntentUtils.getIntentString(data));
         if (requestCode == PermissionUtils.REQUEST_GRANT_STORAGE_PERMISSION) {
             requestStoragePermission(true);

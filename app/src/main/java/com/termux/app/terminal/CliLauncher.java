@@ -31,20 +31,15 @@ final class CliLauncher {
             return;
         }
         CliProfile remembered = mSettings.getRememberedProfile();
-        if (remembered == null) choose(false);
-        else launch(remembered, false, false);
+        if (remembered == null) choose();
+        else launch(remembered, false);
     }
 
     void choose() {
-        choose(true);
+        CliDialogs.showProfiles(mActivity, mSettings.getProfiles(), this::launch);
     }
 
-    private void choose(boolean chooseHost) {
-        CliDialogs.showProfiles(mActivity, mSettings.getProfiles(), chooseHost,
-            (profile, remember) -> launch(profile, chooseHost, remember));
-    }
-
-    private void launch(CliProfile profile, boolean chooseHost, boolean remember) {
+    private void launch(CliProfile profile, boolean remember) {
         if (profile.mode == LaunchMode.LOCAL) {
             WattsCommand command = WattsCommand.forProfile(profile, null);
             if (resume(profile, command, remember)) return;
@@ -70,24 +65,36 @@ final class CliLauncher {
             return;
         }
 
-        SshDestination host = profile.host;
-        if (host != null && !chooseHost) {
+        SshDestination host = mSettings.availableCliHost(profile);
+        if (host != null) {
             launchRemote(profile, host, remember);
-        } else {
-            Object revision = LauncherSettings.launchModeRevision;
-            mRecovery.runIfHealthy(() -> {
-                if (revision != LauncherSettings.launchModeRevision) return;
-                SshHostPicker.pick(mActivity, R.string.title_cli_select_host, mSettings, host, host == null,
-                    (selectedHost, rememberHost) -> {
-                        if (revision != LauncherSettings.launchModeRevision) return;
-                        if (rememberHost) {
-                            if (CliProfile.WATTS.equals(profile.id)) mSettings.setRemoteHost(selectedHost);
-                            else mSettings.saveProfile(profile.withHost(selectedHost));
-                        }
-                        launchRemote(profile, selectedHost, remember);
-                    });
-            });
+            return;
         }
+
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null) return;
+        CliWorkspace workspace = service.getCliWorkspace();
+        TerminalSession running = workspace.findRunningRemote(profile);
+        if (running != null) {
+            showSession(running);
+            workspace.select(running, profile, mSettings, remember);
+            return;
+        }
+
+        Object revision = LauncherSettings.launchModeRevision;
+        mRecovery.runIfHealthy(() -> {
+            if (revision != LauncherSettings.launchModeRevision) return;
+            SshHostPicker.pick(mActivity, R.string.title_cli_select_host, mSettings, null, true,
+                (selectedHost, rememberHost) -> {
+                    if (revision != LauncherSettings.launchModeRevision) return;
+                    CliProfile selectedProfile = profile.withHost(selectedHost);
+                    if (rememberHost && mSettings.saveProfile(selectedProfile)) {
+                        launchRemote(selectedProfile, selectedHost, remember);
+                    } else {
+                        launchRemote(profile, selectedHost, remember);
+                    }
+                });
+        });
     }
 
     private void launchRemote(CliProfile profile, SshDestination host, boolean remember) {
@@ -109,11 +116,10 @@ final class CliLauncher {
         TermuxService service = mActivity.getTermuxService();
         if (service == null) return;
         String name = profile.name;
-        if (CliProfile.WATTS.equals(profile.id)) {
-            name = command.remoteHost == null ? mActivity.getString(R.string.watts_local) :
-                mActivity.getString(R.string.session_name_watts_cloud, command.remoteHost);
-        } else if (command.remoteHost != null) {
-            name += " · " + command.remoteHost;
+        if (command.remoteHost != null) {
+            name = mActivity.getString(R.string.session_name_remote_cli, name, command.remoteHost);
+        } else if (CliProfile.WATTS.equals(profile.id)) {
+            name = mActivity.getString(R.string.watts_local);
         }
         TermuxTerminalSessionActivityClient client = mActivity.getTermuxTerminalSessionClient();
         TerminalSession session = command.workingDirectory == null ?

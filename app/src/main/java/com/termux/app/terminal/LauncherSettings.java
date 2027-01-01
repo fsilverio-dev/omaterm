@@ -223,10 +223,17 @@ public final class LauncherSettings {
         }
         CliProfile profile = findProfile(getProfiles(), fields[0],
             CliProfile.WATTS.equals(fields[0]) ? LaunchMode.of(fields[1]) : LaunchMode.ASK);
-        if (profile == null || profile.mode != LaunchMode.of(fields[1])) return profile;
+        if (profile == null || profile.mode != LaunchMode.of(fields[1]) || availableCliHost(profile) != null)
+            return profile;
         SshDestination host = SshDestination.parse(fields[2]);
         return profile.mode == LaunchMode.CLOUD && host != null &&
             getHosts().contains(host.toString()) ? profile.withHost(host) : profile;
+    }
+
+    @Nullable
+    SshDestination availableCliHost(CliProfile profile) {
+        if (profile.mode != LaunchMode.CLOUD) return null;
+        return profile.host != null && getHosts().contains(profile.host.toString()) ? profile.host : null;
     }
 
     @Nullable
@@ -319,6 +326,7 @@ public final class LauncherSettings {
     }
 
     public void setRemoteHost(@Nullable SshDestination host) {
+        if (!Objects.equals(hostValue(host), hostValue(getRemoteHost()))) launchModeRevision = new Object();
         SharedPreferences.Editor editor = mPreferences.edit().putString(KEY_REMOTE_HOST, hostValue(host));
         String[] fields = getSelectionFields();
         if (CliProfile.WATTS.equals(fields[0]) && LaunchMode.CLOUD.getValue().equals(fields[1]))

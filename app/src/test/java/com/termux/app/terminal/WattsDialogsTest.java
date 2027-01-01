@@ -57,7 +57,7 @@ public class WattsDialogsTest {
             Collections.emptyList(), "", null);
         CliProfile local = new CliProfile(CliProfile.WATTS, "WATTS", LaunchMode.LOCAL,
             localAvailable ? mExecutable.getPath() : "/missing/watts-cli", Collections.emptyList(), "", null);
-        CliDialogs.showProfiles(mActivity, Arrays.asList(remote, local), false,
+        CliDialogs.showProfiles(mActivity, Arrays.asList(remote, local),
             (profile, remember) -> mSelections.add(profile.mode + " " + remember));
         return getDialog();
     }

@@ -36,8 +36,7 @@ public final class NavigationSettings {
         MORE("more_menu", 0, Integer.MAX_VALUE,
             Arrays.asList(NavigationAction.RENAME_SESSION, NavigationAction.RECOVERY_SESSION,
                 NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT,
-                NavigationAction.PASTE, NavigationAction.ENTER, NavigationAction.CLEAR, NavigationAction.CHATGPT,
-                NavigationAction.CHATGPT_CONVERSATIONS),
+                NavigationAction.PASTE, NavigationAction.ENTER, NavigationAction.CLEAR, NavigationAction.CHATGPT),
             Arrays.asList(NavigationAction.SELECT_URL, NavigationAction.SHARE_TRANSCRIPT,
                 NavigationAction.AUTOFILL_USERNAME, NavigationAction.AUTOFILL_PASSWORD,
                 NavigationAction.RESET_TERMINAL, NavigationAction.KILL_PROCESS, NavigationAction.KEEP_SCREEN_ON,
@@ -116,21 +115,16 @@ public final class NavigationSettings {
 
     /** Whether the More menu always shows {@code action}, since it is a shortcut that is hidden from the bar. */
     public boolean isRequiredInMore(@NonNull NavigationAction action) {
-        // Without the Assistant shortcut, its long press is missing too.
-        if (action == NavigationAction.CHATGPT_CONVERSATIONS) action = NavigationAction.CHATGPT;
         List<Item> shortcuts = load(Menu.SHORTCUT_BAR);
         int index = indexOf(shortcuts, action);
         return index >= 0 && !shortcuts.get(index).isVisible;
     }
 
-    /**
-     * Whether the More menu never shows {@code action}, since the Assistant shortcut in the bar provides it. What the
-     * user has chosen for the More menu stays stored.
-     */
+    /** Whether a visible shortcut already provides this action. */
     public boolean isRedundantInMore(@NonNull NavigationAction action) {
-        if (action != NavigationAction.CHATGPT) return false;
         List<Item> shortcuts = load(Menu.SHORTCUT_BAR);
-        return shortcuts.get(indexOf(shortcuts, NavigationAction.CHATGPT)).isVisible;
+        int index = indexOf(shortcuts, action);
+        return index >= 0 && shortcuts.get(index).isVisible;
     }
 
     /** Whether {@code action} can be shown if it is hidden, or hidden if it is shown. */

@@ -46,6 +46,17 @@ public final class CliWorkspace {
     }
 
     @Nullable
+    TerminalSession findRunningRemote(CliProfile profile) {
+        if (!profile.isValid() || profile.mode != LauncherSettings.LaunchMode.CLOUD) return null;
+        for (Map.Entry<TerminalSession, Launch> entry : mCommands.entrySet()) {
+            WattsCommand command = entry.getValue().command;
+            if (entry.getKey().isRunning() && command.remoteHost != null && profile.id.equals(command.profileId) &&
+                command.sameCommand(WattsCommand.forProfile(profile, command.remoteHost))) return entry.getKey();
+        }
+        return null;
+    }
+
+    @Nullable
     TerminalSession getSelected() {
         if (mSelectionRevision != LauncherSettings.launchModeRevision ||
             mSelected == null || !mSelected.isRunning()) return null;
@@ -64,7 +75,7 @@ public final class CliWorkspace {
 
         Runnable persist = () -> {
             if (mSelection != selection || getSelected() != session || session.getPid() <= 0) return;
-            Runnable rollback = settings.rememberProfile(profile, launch.command.remoteHost);
+            Runnable rollback = settings.rememberProfile(profile, settings.availableCliHost(profile));
             if (rollback != null) launch.rollbackDefault = rollback;
         };
         long remaining = launch.startedAt + STARTUP_GRACE_MS - SystemClock.uptimeMillis();

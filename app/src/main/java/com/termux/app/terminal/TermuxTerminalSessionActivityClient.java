@@ -468,21 +468,6 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         getRecentShellPreferences().edit().putString(KEY_RECENT_SHELLS, TextUtils.join(",", handles)).apply();
     }
 
-    /** The first "Shell [n]" that no session has. */
-    private String getNextShellName(@NonNull TermuxService service) {
-        Set<String> names = new HashSet<>();
-        for (int i = 0; i < service.getTermuxSessionsSize(); i++) {
-            TermuxSession session = service.getTermuxSession(i);
-            if (session != null) names.add(session.getTerminalSession().mSessionName);
-        }
-        int number = 1;
-        String name;
-        do {
-            name = mActivity.getString(R.string.session_name_shell, number++);
-        } while (names.contains(name));
-        return name;
-    }
-
     /**
      * Add a new session that runs {@code executablePath} directly with {@code arguments}, without a shell.
      * The default shell is started if {@code executablePath} is {@code null}.
@@ -514,7 +499,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             }
 
             if (executablePath == null && !isFailSafe && TextUtils.isEmpty(sessionName))
-                sessionName = getNextShellName(service);
+                sessionName = mActivity.getString(R.string.session_name_shell);
 
             // The service asked to be stopped and left the foreground when the last session was closed.
             if (service.isTermuxSessionsEmpty())
@@ -647,7 +632,11 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
         termuxSessionsListView.setItemChecked(indexOfSession, true);
         // Delay is necessary otherwise sometimes scroll to newly added session does not happen
-        termuxSessionsListView.postDelayed(() -> termuxSessionsListView.smoothScrollToPosition(indexOfSession), 1000);
+        termuxSessionsListView.postDelayed(() -> {
+            if (session != mActivity.getCurrentSession()) return;
+            int position = service.getIndexOfSession(session);
+            if (position >= 0) termuxSessionsListView.smoothScrollToPosition(position);
+        }, 1000);
     }
 
 
@@ -657,20 +646,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
         final int indexOfSession = service.getIndexOfSession(session);
         if (indexOfSession < 0) return null;
-        StringBuilder toastTitle = new StringBuilder();
-        if (SessionKind.isDefaultShellName(session.mSessionName)) {
-            toastTitle.append(session.mSessionName);
-        } else {
-            toastTitle.append("[").append(indexOfSession + 1).append("]");
-            if (!TextUtils.isEmpty(session.mSessionName))
-                toastTitle.append(" ").append(session.mSessionName);
-        }
+        StringBuilder toastTitle = new StringBuilder(mActivity.getSessionDisplayName(session));
         String title = session.getTitle();
-        if (!TextUtils.isEmpty(title)) {
-            // Space to "[${NR}] or newline after session name:
-            toastTitle.append(session.mSessionName == null ? " " : "\n");
-            toastTitle.append(title);
-        }
+        if (!TextUtils.isEmpty(title) && !title.equals(session.mSessionName))
+            toastTitle.append("\n").append(title);
         return toastTitle.toString();
     }
 

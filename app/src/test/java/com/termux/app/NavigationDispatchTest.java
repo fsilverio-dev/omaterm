@@ -151,9 +151,9 @@ public class NavigationDispatchTest {
         mController.onCreate();
         EmbeddedAssistant assistant = new EmbeddedAssistant(mActivity, browser);
         ReflectionHelpers.setField(mActivity, "mEmbeddedAssistant", assistant);
-        EmbeddedAssistant.setEnabled(mActivity, true);
         mActivity.getSharedPreferences(AssistantSettings.STORE, Context.MODE_PRIVATE)
-            .edit().putString(AssistantSettings.DEFAULT, AssistantProvider.CHATGPT.name()).apply();
+            .edit().putBoolean("embedded", false).putBoolean("partial_tab", true)
+            .putString(AssistantSettings.DEFAULT, AssistantProvider.CHATGPT.name()).apply();
         AssistantLauncher.openPreferred(mActivity);
         return assistant;
     }
@@ -170,13 +170,14 @@ public class NavigationDispatchTest {
         mController.updateMenuState(menu);
         for (NavigationAction action : Arrays.asList(NavigationAction.CLEAR, NavigationAction.COPY_TRANSCRIPT,
             NavigationAction.RENAME_SESSION, NavigationAction.RESET_TERMINAL, NavigationAction.SHARE_TRANSCRIPT,
-            NavigationAction.REPORT_ISSUE, NavigationAction.SHELL)) {
+            NavigationAction.REPORT_ISSUE)) {
             Assert.assertFalse(action.name(), menu.findItem(action.ordinal()).isEnabled());
             mController.run(action); // Exercise the dispatch guard independently of the menu.
             Assert.assertTrue(assistant.isShown());
         }
         for (NavigationAction action : Arrays.asList(NavigationAction.PASTE, NavigationAction.ENTER,
-            NavigationAction.KEYBOARD, NavigationAction.SETTINGS, NavigationAction.HELP))
+            NavigationAction.KEYBOARD, NavigationAction.SETTINGS, NavigationAction.HELP, NavigationAction.SHELL,
+            NavigationAction.SESSIONS, NavigationAction.WATTS, NavigationAction.SSH))
             Assert.assertTrue(action.name(), menu.findItem(action.ordinal()).isEnabled());
         assertStarts(NavigationAction.SETTINGS, SettingsActivity.class);
         Assert.assertTrue(assistant.isShown());

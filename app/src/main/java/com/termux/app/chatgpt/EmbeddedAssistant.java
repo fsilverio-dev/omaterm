@@ -85,22 +85,6 @@ public final class EmbeddedAssistant {
         return AssistantSettings.preferences(context);
     }
 
-    public static boolean isEnabled(@NonNull Context context) {
-        return getPreferences(context).getBoolean(AssistantSettings.EMBEDDED, false);
-    }
-
-    public static void setEnabled(@NonNull Context context, boolean enabled) {
-        getPreferences(context).edit().putBoolean(AssistantSettings.EMBEDDED, enabled).apply();
-    }
-
-    public static boolean isPartialTabEnabled(@NonNull Context context) {
-        return getPreferences(context).getBoolean(AssistantSettings.PARTIAL_TAB, false);
-    }
-
-    public static void setPartialTabEnabled(@NonNull Context context, boolean enabled) {
-        getPreferences(context).edit().putBoolean(AssistantSettings.PARTIAL_TAB, enabled).apply();
-    }
-
     public boolean isShown() {
         return mContainer.getVisibility() == View.VISIBLE;
     }
@@ -204,8 +188,7 @@ public final class EmbeddedAssistant {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(!popup);
-        settings.setJavaScriptCanOpenWindowsAutomatically(!popup &&
-            getPreferences(mActivity).getBoolean(AssistantSettings.AUTOMATIC_POPUPS, false));
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(webView, popup);
@@ -231,9 +214,7 @@ public final class EmbeddedAssistant {
                 diagnostic("popup rejected: inactive or invalid transport", null);
                 return false;
             }
-            if (mPopup != null || (!isUserGesture &&
-                (!getPreferences(mActivity).getBoolean(AssistantSettings.AUTOMATIC_POPUPS, false) ||
-                    !(client.inSignIn || isAuthPage(view.getUrl()))))) {
+            if (mPopup != null || !isUserGesture) {
                 diagnostic(mPopup != null ? "popup rejected: child already open" : "popup rejected: no gesture", null);
                 return false;
             }
@@ -409,14 +390,9 @@ public final class EmbeddedAssistant {
     }
 
     public void onStart() {
-        if (!isEnabled(mActivity)) destroy();
-        else if (mWebView != null) {
-            mWebView.getSettings().setJavaScriptCanOpenWindowsAutomatically(
-                getPreferences(mActivity).getBoolean(AssistantSettings.AUTOMATIC_POPUPS, false));
-            if (!isShown()) return;
-            mWebView.onResume();
-            if (mPopup != null) mPopup.onResume();
-        }
+        if (mWebView == null || !isShown()) return;
+        mWebView.onResume();
+        if (mPopup != null) mPopup.onResume();
     }
 
     public void onStop() {
@@ -436,7 +412,7 @@ public final class EmbeddedAssistant {
     }
 
     public void restoreState(@Nullable Bundle state) {
-        if (state == null || !state.getBoolean(STATE_VISIBLE) || !isEnabled(mActivity) || sResetting ||
+        if (state == null || !state.getBoolean(STATE_VISIBLE) || sResetting ||
             state.getLong(STATE_RESET) != getPreferences(mActivity).getLong(AssistantSettings.RESET, 0)) return;
         AssistantProvider provider = AssistantProvider.fromId(state.getString(STATE_PROVIDER));
         if (provider == null) return;

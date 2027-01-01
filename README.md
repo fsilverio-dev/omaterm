@@ -67,10 +67,10 @@ The bar below the terminal puts **CLI** first, followed by **Shell**, **SSH**, *
 
 ## Assistant
 
-Tap **Assistant** to open ChatGPT, Claude or Google Gemini. Long press the shortcut or use **More → Choose assistant**
-to switch providers. **Settings → Assistant** controls the default provider, selection memory and browser mode.
-Custom Tabs use the browser’s sign-in. The experimental embedded workspace keeps the shortcut bar visible
-and has its own website data. See [the Assistant guide](docs/chatgpt.md).
+Tap **Assistant** to open ChatGPT, Claude or Google Gemini in OmaTerm. Use the provider button in the Assistant
+header or long press the shortcut to switch providers. **Settings → Assistant** controls provider selection,
+conversation continuation and website data reset. **Open in browser** opens the provider in your default browser.
+See the [Assistant guide](docs/chatgpt.md).
 
 Closing the last shell or exiting it successfully leaves the workspace open. **Start a shell** opens a new session, and
 Assistant and navigation remain available while the workspace is empty.

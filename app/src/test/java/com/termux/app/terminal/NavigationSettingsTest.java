@@ -29,7 +29,7 @@ public class NavigationSettingsTest {
     private static final List<NavigationAction> DEFAULT_MORE = Arrays.asList(NavigationAction.RENAME_SESSION,
         NavigationAction.RECOVERY_SESSION, NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD,
         NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.ENTER, NavigationAction.CLEAR,
-        NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.SETTINGS);
+        NavigationAction.SETTINGS);
 
     private final Context mContext = RuntimeEnvironment.getApplication();
     private final NavigationSettings mSettings = new NavigationSettings(mContext);
@@ -191,8 +191,6 @@ public class NavigationSettingsTest {
     @Test
     public void testHiddenShortcutsStayInMore() {
         for (NavigationAction shortcut : DEFAULT_BAR) {
-            // Assistant is also an entry of the More menu of its own.
-            if (shortcut == NavigationAction.CHATGPT) continue;
             Assert.assertFalse(getMore().contains(shortcut));
             Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, shortcut, false));
             Assert.assertTrue(shortcut.getId(), getMore().contains(shortcut));
@@ -206,20 +204,18 @@ public class NavigationSettingsTest {
     }
 
     @Test
-    public void testAssistantPickerRespectsStoredVisibilityWhenShortcutIsPresent() {
-        // A stored More menu with the picker hidden.
-        store(Menu.MORE, "chatgpt:1,chatgpt_conversations:0,paste:1");
+    public void testLegacyProviderPickerEntryIsIgnored() {
+        store(Menu.MORE, "chatgpt:1,chatgpt_conversations:1,paste:1,watts:1,shell:1,ssh:1,sessions:1");
+        Assert.assertEquals(DEFAULT_MORE, getMore());
         Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT));
-        Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT_CONVERSATIONS));
         Assert.assertFalse(mSettings.canToggle(Menu.MORE, NavigationAction.CHATGPT));
 
         Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
         Assert.assertTrue(getMore().contains(NavigationAction.CHATGPT));
-        Assert.assertTrue("Also if hidden before", getMore().contains(NavigationAction.CHATGPT_CONVERSATIONS));
 
         Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
         Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT));
-        Assert.assertEquals("The choice is kept", "chatgpt:1,chatgpt_conversations:0,paste:1",
+        Assert.assertEquals("The choice is kept", "chatgpt:1,chatgpt_conversations:1,paste:1,watts:1,shell:1,ssh:1,sessions:1",
             getPreferences().getString(Menu.MORE.getKey(), null));
     }
 
@@ -255,7 +251,7 @@ public class NavigationSettingsTest {
         Assert.assertEquals(Arrays.asList(NavigationAction.SSH, NavigationAction.WATTS, NavigationAction.SHELL), getBar());
     }
 
-    /** A menu that was changed before Copy transcript, Clear and Assistant conversations were added. */
+    /** A menu that was changed before Copy transcript and Clear were added. */
     @Test
     public void testNewActionsAreAddedToCustomizedMenu() {
         store(Menu.MORE, "chatgpt:1,paste:0,keyboard:1,help:1,rename_session:1,recovery_session:0,extra_keys:1," +
@@ -264,7 +260,7 @@ public class NavigationSettingsTest {
 
         // With Assistant hidden from the bar, so that it belongs into this menu.
         Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
-        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.CHATGPT_CONVERSATIONS,
+        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT,
             NavigationAction.ENTER, NavigationAction.CLEAR, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT,
             NavigationAction.HELP, NavigationAction.RENAME_SESSION,
             NavigationAction.EXTRA_KEYS, NavigationAction.SHARE_TRANSCRIPT, NavigationAction.SETTINGS), getMore());
@@ -272,8 +268,8 @@ public class NavigationSettingsTest {
         // They can then be hidden and moved like any other.
         Assert.assertTrue(mSettings.setVisible(Menu.MORE, NavigationAction.CLEAR, false));
         Assert.assertTrue(mSettings.move(Menu.MORE, NavigationAction.COPY_TRANSCRIPT, true));
-        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.CHATGPT_CONVERSATIONS,
-            NavigationAction.ENTER, NavigationAction.COPY_TRANSCRIPT, NavigationAction.KEYBOARD), getMore().subList(0, 5));
+        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT,
+            NavigationAction.ENTER, NavigationAction.COPY_TRANSCRIPT, NavigationAction.KEYBOARD), getMore().subList(0, 4));
     }
 
     @Test
