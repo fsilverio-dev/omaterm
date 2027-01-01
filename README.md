@@ -67,7 +67,14 @@ The bar below the terminal puts **CLI** first, followed by **Shell**, **SSH**, *
 
 ## Assistant
 
-**More → Assistant** opens ChatGPT in a Custom Tab of your browser, at the conversation that you last opened from OmaTerm if there is one, and closing it returns to the terminal session. **More → Assistant conversations** selects another one. Projects and links are optional, are entered in **Settings → Assistant**, and are stored only on the device. The browser handles the sign-in, and there is no API key or embedded client. Opening ChatGPT without a saved link is prepared for v0.5.1, with automated validation passed; physical-device acceptance remains pending. See [docs/chatgpt.md](docs/chatgpt.md) for the accepted links and limitations.
+Tap **Assistant** to choose a ChatGPT destination on first use and reopen it on later taps. Long press the shortcut or use
+**More → Assistant conversations** to choose again. Saved projects and links are optional and stay on the device. Regular
+Custom Tabs use your browser's sign-in by default. **Settings → Assistant** offers an experimental resizable Partial Custom
+Tab on compatible browsers. The separate experimental embedded view still has sign-in restrictions. See
+[the Assistant guide](docs/chatgpt.md).
+
+Closing the last shell or exiting it successfully leaves the workspace open. **Start a shell** opens a new session, and
+Assistant and navigation remain available while the workspace is empty.
 
 ## Terminal actions and links
 

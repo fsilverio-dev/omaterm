@@ -137,6 +137,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         termuxSessionListNotifyUpdated();
     }
 
+    public void onServiceStopping() {
+        mActivity.finishActivityIfNotFinishing();
+    }
+
     @Override
     public void onSessionFinished(@NonNull TerminalSession finishedSession) {
         TermuxService service = mActivity.getTermuxService();
@@ -176,7 +180,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             CliLauncher.onCurrentSessionFinished(mActivity, termuxSession);
         }
 
-        if (isClosedByUser) {
+        if (isClosedByUser || finishedSession.getExitStatus() == 0) {
             removeFinishedSession(finishedSession);
         } else if (mActivity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
             // On Android TV devices we need to use older behaviour because we may
@@ -186,8 +190,8 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             }
         } else {
             // Once we have a separate launcher icon for the failsafe session, it
-            // should be safe to auto-close session on exit code '0' or '130'.
-            if (finishedSession.getExitStatus() == 0 || finishedSession.getExitStatus() == 130 || isPluginExecutionCommandWithPendingResult) {
+            // should be safe to auto-close session on exit code '130'.
+            if (finishedSession.getExitStatus() == 130 || isPluginExecutionCommandWithPendingResult) {
                 removeFinishedSession(finishedSession);
             }
         }

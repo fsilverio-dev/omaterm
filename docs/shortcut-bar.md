@@ -39,16 +39,17 @@ to move it. The terminal uses the changes when you return to it. Running session
 - **More menu:** any of the actions below, in any order.
 - **More** is always the last shortcut, and **Settings** the last entry of the More menu. They cannot be hidden or moved.
 - A shortcut that is not in the bar is always in the More menu, so that it stays accessible.
-- While **Assistant** is in the bar, the More menu shows neither it nor **Assistant conversations**: long press the shortcut,
-  or use the switch button of the embedded view. Without the shortcut, both are in the More menu.
+- Long press **Assistant** to choose a destination. **Assistant conversations** is also available in More by default.
+  Without the shortcut, both Assistant actions stay in More.
 - **Restore defaults** resets the order and visibility of both.
 
 ## More menu
 
-By default, in this order: Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear
-and Settings, plus Assistant and Assistant conversations if Assistant is not in the bar. See [terminal actions](terminal.md) for **Copy transcript** and **Clear**. If you
-had already changed the menu, your order is kept: Copy transcript is added after Keyboard, Clear after Paste, and Assistant
-conversations after Assistant.
+The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear,
+Assistant conversations and Settings. Assistant is also included if it is absent from the bar. See
+[terminal actions](terminal.md) for **Copy transcript** and **Clear**. A customized menu keeps its order. New entries are
+inserted after their related actions, with Copy transcript after Keyboard, Clear after Paste, and Assistant conversations
+after Assistant.
 
 These are hidden by default: Select URL, Share transcript, Autofill username, Autofill password, Reset terminal, Kill process,
 Keep screen on, Help, Report issue, and the shortcuts of the bar. The autofill actions only appear if autofill is enabled in

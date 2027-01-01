@@ -148,6 +148,8 @@
     <string name="action_ssh_check_again">Check again</string>
     <string name="action_ssh_continue">Connect anyway</string>
     <string name="msg_ssh_works">SSH works now. Try the connection again.</string>
+    <string name="assistant_partial_tab_title">Partial Custom Tab (experimental)</string>
+    <string name="assistant_partial_tab_summary">Open browser tabs as a resizable sheet when supported by your browser</string>
     <string name="assistant_embedded_title">Embedded view (experimental)</string>
     <string name="assistant_embedded_summary">Show ChatGPT above the shortcut bar. Sign-in may not work, and Google sign-in does not. Its sign-in is separate from your browser</string>
     <string name="assistant_action_switch">Switch conversation</string>

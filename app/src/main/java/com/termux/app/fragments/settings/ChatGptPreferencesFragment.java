@@ -66,6 +66,19 @@ public class ChatGptPreferencesFragment extends PreferenceFragmentCompat {
         });
         screen.addPreference(embedded);
 
+        SwitchPreferenceCompat partialTab = new SwitchPreferenceCompat(screen.getContext());
+        partialTab.setKey("chatgpt_partial_tab");
+        partialTab.setPersistent(false);
+        partialTab.setIconSpaceReserved(true);
+        partialTab.setTitle(R.string.assistant_partial_tab_title);
+        partialTab.setSummary(R.string.assistant_partial_tab_summary);
+        partialTab.setChecked(EmbeddedAssistant.isPartialTabEnabled(requireContext()));
+        partialTab.setOnPreferenceChangeListener((preference, value) -> {
+            EmbeddedAssistant.setPartialTabEnabled(requireContext(), (Boolean) value);
+            return true;
+        });
+        screen.addPreference(partialTab);
+
         ChatGptBookmarks bookmarks = new ChatGptBookmarks(requireContext());
         ChatGptProject unassigned = bookmarks.getUnassigned();
         addConversations(addCategory(screen, getString(R.string.chatgpt_no_project)), unassigned);

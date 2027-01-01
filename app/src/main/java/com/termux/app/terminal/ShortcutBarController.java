@@ -69,7 +69,7 @@ public final class ShortcutBarController {
             mActivity.getTermuxTerminalSessionClient().openLocalShell());
         mHandlers.put(NavigationAction.SSH, mSshLauncher::open);
         mHandlers.put(NavigationAction.SESSIONS, this::toggleSessionsDrawer);
-        mHandlers.put(NavigationAction.CHATGPT, () -> ChatGptLauncher.openLastOrHome(mActivity));
+        mHandlers.put(NavigationAction.CHATGPT, () -> ChatGptLauncher.openLastOrChoose(mActivity));
         mHandlers.put(NavigationAction.CHATGPT_CONVERSATIONS, () -> ChatGptPickerDialogFragment.show(mActivity));
 
         mHandlers.put(NavigationAction.RENAME_SESSION, () ->

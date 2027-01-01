@@ -205,6 +205,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         // clients with references to the activity.
         if (mTermuxTerminalSessionActivityClient != null)
             unsetTermuxTerminalSessionClient();
+        if (!mWantsToStop && isIdle()) requestStopService();
         return false;
     }
 
@@ -230,6 +231,9 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
     private void actionStopService() {
         mWantsToStop = true;
         killAllTermuxExecutionCommands();
+        // A bound activity keeps the service alive until it unbinds, even after stopSelf().
+        if (mTermuxTerminalSessionActivityClient != null)
+            mTermuxTerminalSessionActivityClient.onServiceStopping();
         requestStopService();
     }
 
@@ -857,10 +861,15 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
             getString(R.string.application_name), NotificationManager.IMPORTANCE_LOW);
     }
 
+    private boolean isIdle() {
+        return mWakeLock == null && mShellManager.mTermuxSessions.isEmpty() && mShellManager.mTermuxTasks.isEmpty();
+    }
+
     /** Update the shown foreground service notification after making any changes that affect it. */
     private synchronized void updateNotification() {
-        if (mWakeLock == null && mShellManager.mTermuxSessions.isEmpty() && mShellManager.mTermuxTasks.isEmpty()) {
-            // Exit if we are updating after the user disabled all locks with no sessions or tasks running.
+        if (mWantsToStop) return;
+        if (isIdle()) {
+            // Release the foreground service. The activity binding preserves an open workspace.
             requestStopService();
         } else {
             ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(TermuxConstants.TERMUX_APP_NOTIFICATION_ID, buildNotification());

@@ -128,7 +128,7 @@ public final class NavigationSettings {
      * user has chosen for the More menu stays stored.
      */
     public boolean isRedundantInMore(@NonNull NavigationAction action) {
-        if (action != NavigationAction.CHATGPT && action != NavigationAction.CHATGPT_CONVERSATIONS) return false;
+        if (action != NavigationAction.CHATGPT) return false;
         List<Item> shortcuts = load(Menu.SHORTCUT_BAR);
         return shortcuts.get(indexOf(shortcuts, NavigationAction.CHATGPT)).isVisible;
     }

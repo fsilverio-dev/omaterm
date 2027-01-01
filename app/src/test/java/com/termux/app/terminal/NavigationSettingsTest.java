@@ -28,7 +28,8 @@ public class NavigationSettingsTest {
         NavigationAction.SHELL, NavigationAction.SSH, NavigationAction.CHATGPT, NavigationAction.SESSIONS);
     private static final List<NavigationAction> DEFAULT_MORE = Arrays.asList(NavigationAction.RENAME_SESSION,
         NavigationAction.RECOVERY_SESSION, NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD,
-        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.CLEAR, NavigationAction.SETTINGS);
+        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.CLEAR,
+        NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.SETTINGS);
 
     private final Context mContext = RuntimeEnvironment.getApplication();
     private final NavigationSettings mSettings = new NavigationSettings(mContext);
@@ -205,8 +206,8 @@ public class NavigationSettingsTest {
     }
 
     @Test
-    public void testAssistantIsNotDuplicatedInMore() {
-        // A stored More menu that shows both entries.
+    public void testAssistantPickerRespectsStoredVisibilityWhenShortcutIsPresent() {
+        // A stored More menu with the picker hidden.
         store(Menu.MORE, "chatgpt:1,chatgpt_conversations:0,paste:1");
         Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT));
         Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT_CONVERSATIONS));

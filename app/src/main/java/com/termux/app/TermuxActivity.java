@@ -307,7 +307,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
             // Attempt to bind to the service, this will call the {@link #onServiceConnected(ComponentName, IBinder)}
             // callback if it succeeds.
-            if (!bindService(serviceIntent, this, 0))
+            if (!bindService(serviceIntent, this, Context.BIND_AUTO_CREATE))
                 throw new RuntimeException("bindService() failed");
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG,"TermuxActivity failed to start TermuxService", e);
@@ -453,6 +453,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         mTermuxService = ((TermuxService.LocalBinder) service).service;
 
+        if (mTermuxService.wantsToStop()) {
+            finishActivityIfNotFinishing();
+            return;
+        }
+
         setTermuxSessionsListView();
 
         final Intent intent = getIntent();
@@ -500,7 +505,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     public void onServiceDisconnected(ComponentName name) {
         Logger.logDebug(LOG_TAG, "onServiceDisconnected");
 
-        // Respect being stopped from the {@link TermuxService} notification action.
+        // The service was lost unexpectedly. Explicit Exit is delivered before stopping it.
         finishActivityIfNotFinishing();
     }
 

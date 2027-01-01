@@ -44,6 +44,7 @@ public final class EmbeddedAssistant {
 
     private static final String PREFERENCES_NAME = "omaterm_assistant_view";
     private static final String KEY_ENABLED = "embedded";
+    private static final String KEY_PARTIAL_TAB = "partial_tab";
 
     private static final String STATE_WEB = "web";
     private static final String STATE_PROJECT = "project";
@@ -81,6 +82,14 @@ public final class EmbeddedAssistant {
         getPreferences(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
     }
 
+    public static boolean isPartialTabEnabled(@NonNull Context context) {
+        return getPreferences(context).getBoolean(KEY_PARTIAL_TAB, false);
+    }
+
+    public static void setPartialTabEnabled(@NonNull Context context, boolean enabled) {
+        getPreferences(context).edit().putBoolean(KEY_PARTIAL_TAB, enabled).apply();
+    }
+
     public boolean isShown() {
         return mContainer.getVisibility() == View.VISIBLE;
     }
@@ -94,10 +103,15 @@ public final class EmbeddedAssistant {
 
     /** Load {@code url} and show it. Returns {@code false} if there is no usable WebView. */
     boolean open(@NonNull String url, @Nullable String projectId, @Nullable String conversationId) {
+        boolean alreadyLoaded = mWebView != null && url.equals(mUrl);
         if (!create()) return false;
         mUrl = url;
         mProjectId = projectId;
         mConversationId = conversationId;
+        if (alreadyLoaded) {
+            updateTitle(mWebView.getUrl());
+            return showLoaded();
+        }
         hideError();
         updateTitle(url);
         mWebView.loadUrl(url);

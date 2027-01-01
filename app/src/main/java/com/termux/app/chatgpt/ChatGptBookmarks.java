@@ -32,6 +32,7 @@ public final class ChatGptBookmarks {
     @VisibleForTesting
     static final String KEY_PROJECTS = "projects";
     private static final String KEY_LAST_PROJECT = "last_project";
+    private static final String KEY_LAST_PAGE = "last_page";
     private static final String KEY_UNASSIGNED = "unassigned";
 
     /** Holds the conversations without a project. It is used like a project, but is not one of {@link #getProjects}. */
@@ -121,7 +122,17 @@ public final class ChatGptBookmarks {
         if (project == null || project.getConversation(conversationId) == null) return;
         replaceProject(new ChatGptProject(project.id, project.name, project.locationType, project.location,
             project.url, project.conversations, conversationId));
-        mPreferences.edit().putString(KEY_LAST_PROJECT, projectId).apply();
+        mPreferences.edit().putString(KEY_LAST_PROJECT, projectId).remove(KEY_LAST_PAGE).apply();
+    }
+
+    /** Null means use the remembered conversation. An empty string represents the start page. */
+    @Nullable
+    String getLastPage() {
+        return mPreferences.getString(KEY_LAST_PAGE, null);
+    }
+
+    void rememberPage(@Nullable String projectId) {
+        mPreferences.edit().putString(KEY_LAST_PAGE, projectId == null ? "" : projectId).apply();
     }
 
     /**

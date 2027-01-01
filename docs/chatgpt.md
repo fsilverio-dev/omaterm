@@ -1,14 +1,14 @@
 # Assistant: ChatGPT companion
 
-**More → Assistant** opens ChatGPT over the terminal, in a Custom Tab of your browser. Close the tab, or go back, to return to the
-terminal session that you left. It can also be a shortcut in the bar, see
-[navigation settings](shortcut-bar.md#navigation-settings). ChatGPT is the only provider. OmaTerm is not affiliated with OpenAI.
+**Assistant** opens a saved ChatGPT link or the start page in your browser's Custom Tab by default. Close the tab to
+return to the workspace you left. Assistant is also available with no shell running. See
+[navigation settings](shortcut-bar.md#navigation-settings).
 
 | Action | Opens |
 | --- | --- |
-| Tap **Assistant** | The conversation that you last opened from OmaTerm, or else the start page of ChatGPT. No project is needed |
-| Long press **Assistant** in the bar, or **More → Assistant conversations** if it is not in the bar | The picker, with **Open ChatGPT**, your saved conversations, and **Manage** |
-| **Settings → Assistant** | The saved projects and links |
+| Tap **Assistant** | The picker on first use or if the saved destination is unavailable. Otherwise it reopens the selected conversation, project page or start page |
+| Long press **Assistant** in the bar, or choose **More → Assistant conversations** | The picker, with **Open ChatGPT**, your saved conversations, and **Manage** |
+| **Settings → Assistant** | Browser options and saved projects and links |
 
 OmaTerm only knows the links that you saved. It cannot see which conversation is open in the tab, or go to another one in it, so
 a conversation that you start or select in ChatGPT is not remembered.
@@ -29,8 +29,9 @@ A folder or remote label that an earlier version stored with a project is kept, 
 an earlier version without a link is kept too.
 
 The picker lists **Open ChatGPT** first, then **Open in browser** if the embedded view is on, and the last opened
-conversation as **Continue**. Each list marks the one that was last opened. Opening the start page or a project page does not
-change this. If a remembered conversation is removed, nothing takes its place.
+conversation as **Continue**. Each list marks the conversation that was last opened. Selecting the start page or a project
+page makes it the next destination while keeping **Continue** available. If you remove the selected bookmark, the next tap
+opens the picker.
 
 **Edit project** and each conversation have a **Remove** button, and **Remove all saved links** resets everything. This only
 removes the links in OmaTerm, and nothing in ChatGPT or the browser.
@@ -80,6 +81,17 @@ The browser owns the sign-in, cookies, cache and page. OmaTerm sets the colours 
 the selected theme, as far as the browser supports it. It does not read or change the page, connect to the browser service,
 or load anything before you open a link. There are no new permissions.
 
+### Partial Custom Tab (experimental)
+
+Enable **Settings → Assistant → Partial Custom Tab** to request a sheet at roughly 80% of the available window height.
+A supporting browser lets you resize and dismiss it. Closing it returns to the existing workspace and terminal session.
+Sizing, resizing and whether the tab appears as a sheet depend on the browser and device. Browsers without partial-tab
+support can open a regular Custom Tab, and the existing ordinary-browser fallback applies if Custom Tabs are unavailable.
+
+The sheet uses the browser's own authentication and cookies, including for existing bookmarks. This is an alternative
+browser surface for signed-in use. The embedded WebView's authentication restrictions still apply. With the embedded view
+enabled, **Open in browser** uses the selected Custom Tab option.
+
 ## Storage and privacy
 
 The names and links are in the private `omaterm_chatgpt` preferences of the app. They are not encrypted separately, not
@@ -126,8 +138,8 @@ links only. It is part of [OMA-011B](../ROADMAP.md#oma-011b--embedded-assistant-
 
 ## Validation status
 
-**OMA-013 (v0.5.1), not run yet:** the tests for opening ChatGPT without a project and for the remembered conversation were
-written, but have not been run, and neither was checked on a device. The results below are from v0.5.0.
+**OMA-014E:** Browser sheet sizing, resizing, sign-in and return to the terminal require device acceptance. The
+build results below are from v0.5.0.
 
 **Passed**, reported by the owner and recorded on 2026-12-31: the full Gradle regression suite, the debug APK build, and the
 resolution of AndroidX Browser 1.9.0.

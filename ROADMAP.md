@@ -643,9 +643,22 @@ meaningful validated feature batches and release candidates to the physical Gala
 
 Accept on the emulator first. Validate the release candidate on the physical Galaxy M51 before v0.6.0 release.
 
+### OMA-014E — Final workspace and Assistant fixes
+
+- Closing or successfully exiting the last shell leaves an empty workspace with **Start a shell**, Assistant and navigation.
+  Idle service cleanup still runs, and explicit service Exit closes the activity.
+- Assistant offers the saved-link picker on first use, remembers the selected destination, and exposes the picker by long
+  press and through More.
+- Regular Custom Tabs are the default. An opt-in Partial Custom Tab requests a resizable browser sheet at about 80% of the
+  available window height. Authentication stays in the browser. The embedded WebView still has sign-in restrictions.
+
+Emulator and Galaxy M51 acceptance remain pending. Check explicit close and natural shell exit, relaunch from the empty
+workspace, notification Exit, and Assistant selection, resize and return on a supporting browser. Check regular browser
+behavior on a browser without partial-tab support.
+
 ### v0.6.0 — Stable private-use release
 
-Complete OMA-011B and OMA-014 through OMA-014D.
+Complete OMA-011B and OMA-014 through OMA-014E.
 
 Validate on emulator and physical Galaxy M51:
 - Full Gradle regression suite.
