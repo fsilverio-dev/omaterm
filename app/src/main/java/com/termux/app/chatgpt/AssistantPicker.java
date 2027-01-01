@@ -2,6 +2,10 @@ package com.termux.app.chatgpt;
 
 import android.app.Dialog;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -23,11 +27,23 @@ public final class AssistantPicker extends DialogFragment {
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         AssistantProvider[] providers = AssistantProvider.values();
-        String[] titles = new String[providers.length];
-        for (int i = 0; i < providers.length; i++) titles[i] = providers[i].title;
+        ArrayAdapter<AssistantProvider> rows = new ArrayAdapter<AssistantProvider>(requireContext(),
+            android.R.layout.simple_list_item_1, android.R.id.text1, providers) {
+            @NonNull
+            @Override
+            public View getView(int position, View convertView, @NonNull ViewGroup parent) {
+                View row = super.getView(position, convertView, parent);
+                TextView label = row.findViewById(android.R.id.text1);
+                AssistantProvider provider = providers[position];
+                label.setText(provider.title);
+                label.setCompoundDrawablesRelativeWithIntrinsicBounds(provider.icon, 0, 0, 0);
+                label.setCompoundDrawablePadding(Math.round(12 * getResources().getDisplayMetrics().density));
+                return row;
+            }
+        };
         return new AlertDialog.Builder(requireContext())
             .setTitle(R.string.shortcut_assistant)
-            .setItems(titles, (dialog, which) -> AssistantLauncher.open(requireActivity(), providers[which]))
+            .setAdapter(rows, (dialog, which) -> AssistantLauncher.open(requireActivity(), providers[which]))
             .setNegativeButton(android.R.string.cancel, null)
             .create();
     }

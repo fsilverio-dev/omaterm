@@ -53,6 +53,12 @@ public class AssistantSettingsTest {
         Assert.assertEquals("Assistant", title.getText().toString());
         ListView providers = ((AlertDialog) picker.requireDialog()).getListView();
         Assert.assertEquals(3, providers.getCount());
+        for (int i = 0; i < providers.getCount(); i++) {
+            android.widget.TextView label = providers.getAdapter().getView(i, null, providers)
+                .findViewById(android.R.id.text1);
+            Assert.assertEquals(AssistantProvider.values()[i].title, label.getText().toString());
+            Assert.assertNotNull(label.getCompoundDrawablesRelative()[0]);
+        }
         providers.performItemClick(providers.getAdapter().getView(1, null, providers), 1, 1);
         Assert.assertEquals(AssistantProvider.CLAUDE, AssistantSettings.preferred(activity));
         Assert.assertEquals("https://claude.ai/", activity.mStarted.get(0).getDataString());
@@ -77,6 +83,11 @@ public class AssistantSettingsTest {
         Assert.assertTrue(mode.callChangeListener("embedded"));
         Assert.assertTrue(EmbeddedAssistant.isEnabled(context));
         Assert.assertNull(fragment.findPreference("chatgpt_add_project"));
+        androidx.preference.CheckBoxPreference continuation = fragment.findPreference(AssistantSettings.CONTINUE_SESSION);
+        Assert.assertTrue(continuation.isChecked());
+        continuation.setChecked(false);
+        Assert.assertFalse(AssistantSettings.continuesSession(context));
+        Assert.assertTrue(AssistantSettings.preferences(context).getBoolean(AssistantSettings.REMEMBER, true));
 
         androidx.preference.Preference reset = fragment.findPreference("reset_website_data");
         Assert.assertNotNull(reset);

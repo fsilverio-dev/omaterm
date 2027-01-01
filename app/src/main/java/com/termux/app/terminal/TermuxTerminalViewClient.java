@@ -19,6 +19,7 @@ import android.widget.Toast;
 import com.termux.R;
 import com.termux.app.OmaTermInfo;
 import com.termux.app.TermuxActivity;
+import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.shared.file.FileUtils;
 import com.termux.shared.interact.MessageDialogUtils;
 import com.termux.shared.interact.ShareUtils;
@@ -573,13 +574,13 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
             mActivity.getPreferences().isSoftKeyboardEnabled(),
             mActivity.getPreferences().isSoftKeyboardEnabledOnlyIfNoHardware());
 
-        if (softKeyboardDisabled) {
-            KeyboardUtils.disableSoftKeyboard(mActivity, terminal);
-            if (isStartup && mActivity.isOnResumeAfterOnCreate())
-                mShowSoftKeyboardWithDelayOnce = true;
-        } else {
-            KeyboardUtils.clearDisableSoftKeyboardFlags(mActivity);
+        EmbeddedAssistant assistant = mActivity.getEmbeddedAssistant();
+        if (assistant == null || !assistant.deferTerminalKeyboardState(softKeyboardDisabled)) {
+            if (softKeyboardDisabled) KeyboardUtils.disableSoftKeyboard(mActivity, terminal);
+            else KeyboardUtils.clearDisableSoftKeyboardFlags(mActivity);
         }
+        if (softKeyboardDisabled && isStartup && mActivity.isOnResumeAfterOnCreate())
+            mShowSoftKeyboardWithDelayOnce = true;
 
         // Do not let window focus changes implicitly show the IME for the terminal editor.
         mActivity.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE |

@@ -163,12 +163,14 @@
     <string name="assistant_browser_mode">Browser mode</string>
     <string name="assistant_mode_custom_tab">Custom Tab</string>
     <string name="assistant_mode_embedded">Embedded (experimental)</string>
+    <string name="assistant_continue_session">Continue last session</string>
+    <string name="assistant_continue_session_summary">Reopen the last conversation or project when switching assistants.</string>
     <string name="assistant_remember">Remember selected assistant</string>
     <string name="assistant_auto_popup">Automatic sign-in popups (experimental)</string>
     <string name="assistant_auto_popup_summary">Allow popups without a tap while on a recognised sign-in page</string>
     <string name="assistant_reset">Reset website data</string>
-    <string name="assistant_reset_summary">Clear embedded cookies, cache and site storage</string>
-    <string name="assistant_reset_confirm">This signs you out of the embedded assistants and clears their website data. Browser sign-ins and saved bookmarks are kept.</string>
+    <string name="assistant_reset_summary">Clear embedded cookies, cache, site storage and last pages</string>
+    <string name="assistant_reset_confirm">This signs you out of the embedded assistants and clears their website data and last pages. Browser sign-ins and saved bookmarks are kept.</string>
     <string name="assistant_reset_done">Embedded website data cleared</string>
     <string name="assistant_reset_failed">Embedded website data could not be cleared</string>
     <string name="assistant_action_switch">Choose assistant</string>

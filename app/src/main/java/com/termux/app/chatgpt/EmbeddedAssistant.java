@@ -28,6 +28,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
@@ -35,10 +36,10 @@ import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.FragmentActivity;
 import androidx.appcompat.widget.PopupMenu;
 
-import com.termux.app.activities.SettingsActivity;
-
 import com.termux.BuildConfig;
 import com.termux.R;
+import com.termux.app.activities.SettingsActivity;
+import com.termux.shared.view.KeyboardUtils;
 
 /** An on-demand WebView workspace using Android’s platform browser identity. */
 public final class EmbeddedAssistant {
@@ -65,6 +66,7 @@ public final class EmbeddedAssistant {
     private Client mMainClient;
     private AssistantProvider mProvider;
     private String mLastPage;
+    private boolean mTerminalKeyboardDisabled;
     private static boolean sResetting;
     private final SharedPreferences.OnSharedPreferenceChangeListener mSettingsListener = (prefs, key) -> {
         if (AssistantSettings.RESET.equals(key)) destroy();
@@ -103,6 +105,14 @@ public final class EmbeddedAssistant {
         return mContainer.getVisibility() == View.VISIBLE;
     }
 
+    /** Target only the visible browser, including an attached authentication popup. */
+    @Nullable
+    public WebView getInputView() {
+        if (!isShown()) return null;
+        WebView view = mPopup != null ? mPopup : mWebView;
+        return view != null && view.getParent() != null && view.isShown() ? view : null;
+    }
+
     /** Show the provider that is already loaded, including its recovery controls. */
     boolean showLoaded() {
         if (mPanel == null) return false;
@@ -119,7 +129,8 @@ public final class EmbeddedAssistant {
             mProvider = null;
             return false;
         }
-        loadPage(provider.home);
+        mLastPage = AssistantSettings.pageToOpen(mActivity, provider);
+        loadPage(mLastPage);
         show();
         return true;
     }
@@ -128,13 +139,11 @@ public final class EmbeddedAssistant {
         AssistantLauncher.openBrowser(mActivity, mProvider);
     }
 
-    /** Called after the user confirms in settings. Only app WebView storage is affected. */
+    /** Called after confirmation to clear app WebView data and saved provider pages. */
     public static void resetWebsiteData(Context context, Runnable finished) {
         if (sResetting) return;
         sResetting = true;
-        SharedPreferences preferences = getPreferences(context);
-        preferences.edit().putLong(AssistantSettings.RESET,
-            preferences.getLong(AssistantSettings.RESET, 0) + 1).apply();
+        AssistantSettings.resetSavedPages(context);
         Runnable complete = () -> {
             sResetting = false;
             finished.run();
@@ -277,7 +286,7 @@ public final class EmbeddedAssistant {
     }
 
     private void loadPage(String page) {
-        mMainClient.failed = false;
+        mMainClient.beginNavigation(page);
         mMainClient.inSignIn = false;
         mMainClient.clearHistoryOnFinish = false;
         hideError();
@@ -330,28 +339,38 @@ public final class EmbeddedAssistant {
 
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(mActivity, anchor);
-        addMenuAction(menu, R.string.assistant_action_refresh, this::refresh);
-        addMenuAction(menu, R.string.assistant_action_back, this::onBackPressed);
-        addMenuAction(menu, R.string.assistant_action_home, () -> {
+        menu.setForceShowIcon(true);
+        addMenuAction(menu, R.string.assistant_action_refresh, R.drawable.ic_assistant_refresh, this::refresh);
+        addMenuAction(menu, R.string.assistant_action_back, R.drawable.ic_assistant_back, this::onBackPressed);
+        addMenuAction(menu, R.string.assistant_action_home, R.drawable.ic_assistant_home, () -> {
             closePopup();
             if (needsRecovery()) recoverHome();
             else loadPage(mProvider.home);
         });
-        addMenuAction(menu, R.string.assistant_action_browser, this::openInBrowser);
-        addMenuAction(menu, R.string.assistant_action_settings, () ->
+        addMenuAction(menu, R.string.assistant_action_browser, R.drawable.ic_assistant_browser, this::openInBrowser);
+        addMenuAction(menu, R.string.assistant_action_settings, R.drawable.ic_action_settings, () ->
             mActivity.startActivity(SettingsActivity.newInstance(mActivity, SettingsActivity.PAGE_CHATGPT)));
         menu.show();
     }
 
-    private static void addMenuAction(PopupMenu menu, @StringRes int title, Runnable action) {
-        menu.getMenu().add(title).setOnMenuItemClickListener(item -> {
+    private static void addMenuAction(PopupMenu menu, @StringRes int title, @DrawableRes int icon, Runnable action) {
+        menu.getMenu().add(title).setIcon(icon).setOnMenuItemClickListener(item -> {
             action.run();
             return true;
         });
     }
 
+    /** Keep terminal keyboard preferences for when the window returns to the terminal. */
+    public boolean deferTerminalKeyboardState(boolean disabled) {
+        if (!isShown()) return false;
+        mTerminalKeyboardDisabled = disabled;
+        return true;
+    }
+
     private void show() {
         if (!isShown()) {
+            mTerminalKeyboardDisabled = KeyboardUtils.areDisableSoftKeyboardFlagsSet(mActivity);
+            if (mTerminalKeyboardDisabled) KeyboardUtils.clearDisableSoftKeyboardFlags(mActivity);
             for (int i = 0; i < mCovered.length; i++) {
                 mCoveredVisibility[i] = mCovered[i].getVisibility();
                 if (mCoveredVisibility[i] == View.VISIBLE) mCovered[i].setVisibility(View.INVISIBLE);
@@ -370,6 +389,7 @@ public final class EmbeddedAssistant {
     /** Return to the terminal. The page stays loaded. */
     public void hide() {
         if (!isShown()) return;
+        if (mTerminalKeyboardDisabled) KeyboardUtils.disableSoftKeyboard(mActivity, mContainer);
         mContainer.setVisibility(View.GONE);
         if (mPopup != null) mPopup.onPause();
         for (int i = 0; i < mCovered.length; i++)
@@ -410,7 +430,7 @@ public final class EmbeddedAssistant {
     public void saveState(@NonNull Bundle state) {
         if (mProvider == null) return;
         state.putString(STATE_PROVIDER, mProvider.name());
-        state.putString(STATE_PAGE, mLastPage);
+        if (AssistantSettings.continuesSession(mActivity)) state.putString(STATE_PAGE, mLastPage);
         state.putBoolean(STATE_VISIBLE, isShown());
         state.putLong(STATE_RESET, getPreferences(mActivity).getLong(AssistantSettings.RESET, 0));
     }
@@ -425,8 +445,10 @@ public final class EmbeddedAssistant {
             mProvider = null;
             return;
         }
-        String page = provider.restorablePage(state.getString(STATE_PAGE));
-        loadPage(page != null ? page : provider.home);
+        String page = AssistantSettings.continuesSession(mActivity) ?
+            provider.restorablePage(state.getString(STATE_PAGE)) : null;
+        mLastPage = page != null ? page : AssistantSettings.pageToOpen(mActivity, provider);
+        loadPage(mLastPage);
         show();
     }
 
@@ -485,6 +507,8 @@ public final class EmbeddedAssistant {
         private final boolean popup;
         private boolean inSignIn;
         private boolean failed;
+        private boolean finishedSitePage;
+        private String mainFrameUrl;
         private boolean clearHistoryOnFinish;
 
         Client(boolean popup) {
@@ -493,6 +517,19 @@ public final class EmbeddedAssistant {
 
         private boolean isCurrent(WebView view) {
             return view == (popup ? mPopup : mWebView);
+        }
+
+        private void beginNavigation(String url) {
+            mainFrameUrl = url;
+            finishedSitePage = false;
+            failed = false;
+        }
+
+        private void observeAuthentication(String url) {
+            if (!inSignIn && isAuthPage(url)) {
+                inSignIn = true;
+                diagnostic("sign-in started", Uri.parse(url));
+            }
         }
 
         private boolean isSignInContext() {
@@ -505,8 +542,9 @@ public final class EmbeddedAssistant {
         }
 
         private void showNavigationFallback() {
+            failed = true;
             mMainClient.failed = true;
-            if (popup) closePopup();
+            if (popup && mPopup.getParent() == null) closePopup();
             diagnostic("navigation fallback", null);
             showError(R.string.assistant_sign_in_blocked);
         }
@@ -548,12 +586,19 @@ public final class EmbeddedAssistant {
         @TargetApi(Build.VERSION_CODES.N)
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            return request.isForMainFrame() && handleNavigation(view, request.getUrl(), request.hasGesture());
+            if (!request.isForMainFrame()) return false;
+            if (handleNavigation(view, request.getUrl(), request.hasGesture())) return true;
+            String url = request.getUrl().toString();
+            if (!url.equals(mainFrameUrl)) beginNavigation(url);
+            observeAuthentication(url);
+            return false;
         }
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
-            if (!isCurrent(view)) return;
+            if (!isCurrent(view) || url == null) return;
+            // A later allowed navigation can succeed after an earlier failed auth step.
+            beginNavigation(url);
             Uri uri = Uri.parse(url);
             // Some main-frame navigations (such as form submissions) skip the override callback.
             if (!allows(uri)) {
@@ -564,22 +609,24 @@ public final class EmbeddedAssistant {
             }
             diagnostic("page started", uri);
             if (popup && !"about:blank".equals(url)) attachPopup(view);
-            if (!inSignIn && isAuthPage(url)) {
-                inSignIn = true;
-                diagnostic("sign-in started", uri);
-            }
+            observeAuthentication(url);
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
-            if (!isCurrent(view) || failed || !mProvider.isSite(Uri.parse(url)) || isAuthPage(url)) return;
-            if (clearHistoryOnFinish && url.equals(view.getUrl())) {
+            if (!isCurrent(view) || failed || url == null || !url.equals(mainFrameUrl) ||
+                !url.equals(view.getUrl()) || !mProvider.isSite(Uri.parse(url)) || isAuthPage(url)) return;
+            if (inSignIn && mProvider.restorablePage(url) == null) return;
+            if (clearHistoryOnFinish) {
                 clearHistoryOnFinish = false;
                 view.clearHistory();
             }
             if (popup && inSignIn) resumeAfterSignIn();
             else if (!popup) {
+                if (inSignIn && mPopup != null && isAuthPage(mPopup.getUrl())) closePopup();
                 inSignIn = false;
+                finishedSitePage = true;
+                hideError();
                 rememberPage(url);
                 CookieManager.getInstance().flush();
             }
@@ -587,18 +634,22 @@ public final class EmbeddedAssistant {
 
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
-            if (!popup && isCurrent(view) && !failed && !inSignIn) rememberPage(url);
+            if (!popup && isCurrent(view) && finishedSitePage && !failed && !inSignIn) rememberPage(url);
         }
 
         private void rememberPage(String url) {
             String page = mProvider.restorablePage(url);
-            if (page != null) mLastPage = page;
+            if (page != null) {
+                mLastPage = page;
+                AssistantSettings.rememberPage(mActivity, mProvider, page);
+            }
         }
 
         @SuppressWarnings("deprecation")
         @Override
         public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M || !isCurrent(view)) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M || !isCurrent(view) ||
+                !java.util.Objects.equals(mainFrameUrl, failingUrl)) return;
             diagnostic("load error " + errorCode, failingUrl == null ? null : Uri.parse(failingUrl));
             showLoadError();
         }
@@ -606,7 +657,7 @@ public final class EmbeddedAssistant {
         @TargetApi(Build.VERSION_CODES.M)
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (!isCurrent(view) || !request.isForMainFrame()) return;
+            if (!isCurrent(view) || !request.isForMainFrame() || !request.getUrl().toString().equals(mainFrameUrl)) return;
             diagnostic("load error " + error.getErrorCode(), request.getUrl());
             showLoadError();
         }
@@ -614,15 +665,17 @@ public final class EmbeddedAssistant {
         @TargetApi(Build.VERSION_CODES.M)
         @Override
         public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
-            if (!isCurrent(view) || !request.isForMainFrame()) return;
+            if (!isCurrent(view) || !request.isForMainFrame() || !request.getUrl().toString().equals(mainFrameUrl)) return;
             diagnostic("HTTP error " + response.getStatusCode(), request.getUrl());
             showLoadError();
         }
 
         private void showLoadError() {
             failed = true;
-            if (popup || isSignInContext()) showNavigationFallback();
-            else showError(R.string.assistant_error);
+            if (popup || isSignInContext()) {
+                // A failed auth step can still redirect or close itself. Keep the live popup available.
+                showNavigationFallback();
+            } else showError(R.string.assistant_error);
         }
 
         @TargetApi(Build.VERSION_CODES.O)
@@ -632,6 +685,7 @@ public final class EmbeddedAssistant {
             diagnostic(popup ? "popup renderer gone" : "main renderer gone", null);
             if (popup) {
                 showNavigationFallback();
+                closePopup();
             } else {
                 mWebView = null;
                 WebView popupView = mPopup;

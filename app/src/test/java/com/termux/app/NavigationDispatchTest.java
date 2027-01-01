@@ -6,14 +6,34 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.View;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+
+import androidx.appcompat.widget.PopupMenu;
 
 import com.termux.R;
 import com.termux.app.activities.HelpActivity;
 import com.termux.app.activities.SettingsActivity;
+import com.termux.app.chatgpt.AssistantLauncher;
+import com.termux.app.chatgpt.AssistantProvider;
+import com.termux.app.chatgpt.AssistantSettings;
+import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.app.terminal.NavigationAction;
 import com.termux.app.terminal.ShortcutBarController;
 import com.termux.app.terminal.TerminalFixtures;
 import com.termux.app.terminal.TermuxTerminalViewClient;
+import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
 import com.termux.shared.termux.settings.properties.TermuxAppSharedProperties;
 import com.termux.terminal.TerminalSession;
 import com.termux.view.TerminalView;
@@ -25,9 +45,16 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.annotation.RealObject;
+import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.shadows.ShadowWebView;
 import org.robolectric.util.ReflectionHelpers;
 
 import com.termux.shared.shell.command.ExecutionCommand;
@@ -37,7 +64,10 @@ import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 
 import java.lang.reflect.Constructor;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 
 /**
  * Checks that the navigation actions reach their handlers. The activity is not created, since that would need the
@@ -47,11 +77,13 @@ import java.util.EnumSet;
 public class NavigationDispatchTest {
 
     private TermuxActivity mActivity;
+    private ActivityController<TermuxActivity> mActivityController;
     private ShortcutBarController mController;
 
     @Before
     public void setUp() {
-        mActivity = Robolectric.buildActivity(TermuxActivity.class).get();
+        mActivityController = Robolectric.buildActivity(TermuxActivity.class);
+        mActivity = mActivityController.get();
         mController = new ShortcutBarController(mActivity);
     }
 
@@ -72,6 +104,151 @@ public class NavigationDispatchTest {
     public void testActivities() {
         assertStarts(NavigationAction.SETTINGS, SettingsActivity.class);
         assertStarts(NavigationAction.HELP, HelpActivity.class);
+    }
+
+    @Implements(WebView.class)
+    public static class EditorShadow extends ShadowWebView {
+        @RealObject private WebView view;
+        boolean editable = true;
+        int pasteAction;
+        final List<KeyEvent> keys = new ArrayList<>();
+
+        @Implementation
+        protected boolean onCheckIsTextEditor() {
+            return editable;
+        }
+
+        @Implementation
+        protected InputConnection onCreateInputConnection(EditorInfo info) {
+            return new BaseInputConnection(view, true) {
+                @Override
+                public boolean performContextMenuAction(int id) {
+                    pasteAction = id;
+                    return true;
+                }
+            };
+        }
+
+        @Implementation
+        protected boolean dispatchKeyEvent(KeyEvent event) {
+            keys.add(event);
+            return true;
+        }
+    }
+
+    private EmbeddedAssistant showAssistant() {
+        mActivity.setTheme(R.style.Theme_TermuxActivity_DayNight_NoActionBar);
+        ReflectionHelpers.setField(mActivity, "mPreferences", TermuxAppSharedPreferences.build(mActivity));
+        LinearLayout workspace = new LinearLayout(mActivity);
+        workspace.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout browser = new FrameLayout(mActivity);
+        browser.setVisibility(View.GONE);
+        workspace.addView(browser, new LinearLayout.LayoutParams(-1, 0, 1));
+        LayoutInflater.from(mActivity).inflate(R.layout.view_shortcut_bar, workspace, true);
+        mActivity.setContentView(workspace);
+        mActivityController.visible();
+        mActivityController.windowFocusChanged(true);
+        mController.onCreate();
+        EmbeddedAssistant assistant = new EmbeddedAssistant(mActivity, browser);
+        ReflectionHelpers.setField(mActivity, "mEmbeddedAssistant", assistant);
+        EmbeddedAssistant.setEnabled(mActivity, true);
+        mActivity.getSharedPreferences(AssistantSettings.STORE, Context.MODE_PRIVATE)
+            .edit().putString(AssistantSettings.DEFAULT, AssistantProvider.CHATGPT.name()).apply();
+        AssistantLauncher.openPreferred(mActivity);
+        return assistant;
+    }
+
+    @Test
+    public void testMoreKeepsAssistantAndDisablesTerminalActions() {
+        EmbeddedAssistant assistant = showAssistant();
+        View more = mActivity.findViewById(R.id.shortcut_more);
+        more.performClick();
+        Assert.assertTrue(assistant.isShown());
+
+        Menu menu = new PopupMenu(mActivity, more).getMenu();
+        for (NavigationAction action : NavigationAction.values()) menu.add(0, action.ordinal(), 0, action.getTitle());
+        mController.updateMenuState(menu);
+        for (NavigationAction action : Arrays.asList(NavigationAction.CLEAR, NavigationAction.COPY_TRANSCRIPT,
+            NavigationAction.RENAME_SESSION, NavigationAction.RESET_TERMINAL, NavigationAction.SHARE_TRANSCRIPT,
+            NavigationAction.REPORT_ISSUE, NavigationAction.SHELL)) {
+            Assert.assertFalse(action.name(), menu.findItem(action.ordinal()).isEnabled());
+            mController.run(action); // Exercise the dispatch guard independently of the menu.
+            Assert.assertTrue(assistant.isShown());
+        }
+        for (NavigationAction action : Arrays.asList(NavigationAction.PASTE, NavigationAction.ENTER,
+            NavigationAction.KEYBOARD, NavigationAction.SETTINGS, NavigationAction.HELP))
+            Assert.assertTrue(action.name(), menu.findItem(action.ordinal()).isEnabled());
+        assertStarts(NavigationAction.SETTINGS, SettingsActivity.class);
+        Assert.assertTrue(assistant.isShown());
+    }
+
+    @Test
+    @Config(shadows = EditorShadow.class)
+    public void testAssistantInputStaysInFocusedMainOrPopupEditor() throws Exception {
+        TerminalSession terminal = TerminalFixtures.createSession(20, 3, 100);
+        showSession(terminal);
+        ReflectionHelpers.setField(terminal, "mShellPid", 12345);
+        EmbeddedAssistant assistant = showAssistant();
+        WebView parent = assistant.getInputView();
+        Assert.assertNotNull(parent);
+        EditorShadow main = Shadow.extract(parent);
+        ShadowLooper.idleMainLooper();
+        setEditorFocus(parent, true);
+        mController.run(NavigationAction.PASTE);
+        mController.run(NavigationAction.ENTER);
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(android.R.id.paste, main.pasteAction);
+        assertEditorEnter(main);
+
+        Message request = Message.obtain(new Handler(Looper.getMainLooper()), 0, parent.new WebViewTransport());
+        Assert.assertTrue(Shadows.shadowOf(parent).getWebChromeClient().onCreateWindow(parent, false, true, request));
+        Assert.assertNull(assistant.getInputView());
+        WebView popup = ((WebView.WebViewTransport) request.obj).getWebView();
+        Shadows.shadowOf(popup).getWebViewClient().onPageStarted(popup, "https://auth.openai.com/log-in", null);
+        Assert.assertSame(popup, assistant.getInputView());
+        EditorShadow child = Shadow.extract(popup);
+        setEditorFocus(popup, true);
+        mController.run(NavigationAction.PASTE);
+        mController.run(NavigationAction.ENTER);
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(android.R.id.paste, child.pasteAction);
+        assertEditorEnter(child);
+
+        child.editable = false;
+        child.pasteAction = 0;
+        child.keys.clear();
+        mController.run(NavigationAction.PASTE);
+        mController.run(NavigationAction.ENTER);
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(0, child.pasteAction);
+        Assert.assertTrue(child.keys.isEmpty());
+
+        child.editable = true;
+        setEditorFocus(popup, false);
+        mController.run(NavigationAction.PASTE);
+        mController.run(NavigationAction.ENTER);
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(0, child.pasteAction);
+        Assert.assertTrue(child.keys.isEmpty());
+        Assert.assertEquals(2, main.keys.size());
+        Assert.assertEquals("", readTerminalInput(ReflectionHelpers.getField(terminal, "mTerminalToProcessIOQueue")));
+        Assert.assertTrue(assistant.isShown());
+    }
+
+    private static void setEditorFocus(WebView view, boolean focused) {
+        // ShadowWebView supplies a fake renderer. Model its Android focus without a live editor.
+        int focusedFlag = ReflectionHelpers.getStaticField(View.class, "PFLAG_FOCUSED");
+        int flags = ReflectionHelpers.getField(view, "mPrivateFlags");
+        ReflectionHelpers.setField(view, "mPrivateFlags", focused ? flags | focusedFlag : flags & ~focusedFlag);
+        Assert.assertEquals(focused, view.hasFocus());
+    }
+
+    private static void assertEditorEnter(EditorShadow editor) {
+        Assert.assertEquals(2, editor.keys.size());
+        Assert.assertEquals(KeyEvent.KEYCODE_ENTER, editor.keys.get(0).getKeyCode());
+        Assert.assertEquals(KeyEvent.ACTION_DOWN, editor.keys.get(0).getAction());
+        Assert.assertEquals(KeyEvent.KEYCODE_ENTER, editor.keys.get(1).getKeyCode());
+        Assert.assertEquals(KeyEvent.ACTION_UP, editor.keys.get(1).getAction());
     }
 
     /** The process must not be killed before this is confirmed. The session here never starts one. */

@@ -46,6 +46,10 @@ to move it. The terminal uses the changes when you return to it. Running session
 
 ## More menu
 
+When the embedded Assistant is visible, More keeps it open. Paste, Enter and Keyboard use the focused web
+editor. Terminal-only actions are disabled. Settings and other global actions remain available. Use a terminal
+shortcut to switch back to a terminal workspace.
+
 The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Enter, Clear,
 Choose assistant and Settings. Assistant is also included if it is absent from the bar. See
 [terminal actions](terminal.md) for **Copy transcript** and **Clear**. A customized menu keeps the order and visibility

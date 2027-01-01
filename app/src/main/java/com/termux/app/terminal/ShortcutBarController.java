@@ -2,6 +2,7 @@ package com.termux.app.terminal;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Menu;
@@ -9,11 +10,18 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.webkit.WebView;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.termux.R;
@@ -43,8 +51,13 @@ import java.util.Set;
  */
 public final class ShortcutBarController {
 
-    private static final Set<NavigationAction> KEEPS_ASSISTANT = EnumSet.of(NavigationAction.CHATGPT,
-        NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.KEEP_SCREEN_ON);
+    private static final Set<NavigationAction> WORKSPACE_SHORTCUTS = EnumSet.of(NavigationAction.WATTS,
+        NavigationAction.SHELL, NavigationAction.SSH, NavigationAction.SESSIONS);
+    private static final Set<NavigationAction> ASSISTANT_INPUT = EnumSet.of(NavigationAction.KEYBOARD,
+        NavigationAction.PASTE, NavigationAction.ENTER);
+    private static final Set<NavigationAction> GLOBAL_ACTIONS = EnumSet.of(NavigationAction.CHATGPT,
+        NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.KEEP_SCREEN_ON, NavigationAction.HELP,
+        NavigationAction.SETTINGS);
 
     private final TermuxActivity mActivity;
     private final NavigationSettings mNavigationSettings;
@@ -118,11 +131,43 @@ public final class ShortcutBarController {
 
     @VisibleForTesting
     public void run(@NonNull NavigationAction action) {
+        EmbeddedAssistant assistant = visibleAssistant();
+        if (assistant != null && !GLOBAL_ACTIONS.contains(action)) {
+            if (ASSISTANT_INPUT.contains(action)) runAssistantInput(assistant, action);
+            return;
+        }
         Runnable handler = mHandlers.get(action);
-        if (handler == null) return;
-        // Other actions are about the terminal, so it must be visible.
-        if (!KEEPS_ASSISTANT.contains(action)) hideAssistant();
-        handler.run();
+        if (handler != null) handler.run();
+    }
+
+    private EmbeddedAssistant visibleAssistant() {
+        EmbeddedAssistant assistant = mActivity.getEmbeddedAssistant();
+        return assistant != null && assistant.isShown() ? assistant : null;
+    }
+
+    private void runAssistantInput(EmbeddedAssistant assistant, NavigationAction action) {
+        WebView target = assistant.getInputView();
+        if (target == null) return;
+        runWithWindowFocus(mActivity.getWindow().getDecorView(), () -> {
+            if (target != assistant.getInputView() || !target.hasFocus()) return;
+            if (action == NavigationAction.KEYBOARD) {
+                WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(target);
+                WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(mActivity.getWindow(), target);
+                if (insets != null && insets.isVisible(WindowInsetsCompat.Type.ime()))
+                    controller.hide(WindowInsetsCompat.Type.ime());
+                else if (target.onCheckIsTextEditor())
+                    controller.show(WindowInsetsCompat.Type.ime());
+            } else if (target.onCheckIsTextEditor()) {
+                if (action == NavigationAction.PASTE) {
+                    InputConnection input = target.onCreateInputConnection(new EditorInfo());
+                    if (input != null) input.performContextMenuAction(android.R.id.paste);
+                } else {
+                    long now = SystemClock.uptimeMillis();
+                    target.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER, 0));
+                    target.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER, 0));
+                }
+            }
+        });
     }
 
     private void hideAssistant() {
@@ -134,7 +179,10 @@ public final class ShortcutBarController {
     /** Should be called when mActivity.onCreate() is called, after its clients have been set. */
     public void onCreate() {
         for (NavigationSettings.Item item : mNavigationSettings.getItems(NavigationSettings.Menu.SHORTCUT_BAR))
-            mActivity.findViewById(getShortcutViewId(item.action)).setOnClickListener(v -> run(item.action));
+            mActivity.findViewById(getShortcutViewId(item.action)).setOnClickListener(v -> {
+                if (WORKSPACE_SHORTCUTS.contains(item.action)) hideAssistant();
+                run(item.action);
+            });
 
         mActivity.findViewById(R.id.shortcut_watts).setOnLongClickListener(v -> {
             hideAssistant();
@@ -209,11 +257,13 @@ public final class ShortcutBarController {
 
 
     private void showMoreMenu(@NonNull View anchor) {
+        EmbeddedAssistant assistantAtOpen = visibleAssistant();
         PopupMenu popup = new PopupMenu(mActivity, anchor);
         popup.setForceShowIcon(true);
         addMenuItems(popup.getMenu(), mNavigationSettings.getVisibleActions(NavigationSettings.Menu.MORE));
         updateMenuState(popup.getMenu());
         popup.setOnMenuItemClickListener(item -> {
+            if (assistantAtOpen != visibleAssistant()) return false;
             run(NavigationAction.values()[item.getItemId()]);
             return true;
         });
@@ -228,13 +278,20 @@ public final class ShortcutBarController {
     }
 
     /** Show the state of the actions, and which are available. Like in the context menu of the terminal. */
-    private void updateMenuState(@NonNull Menu menu) {
-        TerminalSession session = mActivity.getCurrentSession();
-        boolean isAutoFillEnabled = mActivity.getTerminalView().isAutoFillEnabled();
+    @VisibleForTesting
+    public void updateMenuState(@NonNull Menu menu) {
+        EmbeddedAssistant assistant = visibleAssistant();
+        TerminalSession session = assistant == null ? mActivity.getCurrentSession() : null;
+        boolean isAutoFillEnabled = assistant == null && mActivity.getTerminalView().isAutoFillEnabled();
 
         for (int i = 0; i < menu.size(); i++) {
             MenuItem item = menu.getItem(i);
-            switch (NavigationAction.values()[item.getItemId()]) {
+            NavigationAction action = NavigationAction.values()[item.getItemId()];
+            if (assistant != null && !GLOBAL_ACTIONS.contains(action)) {
+                item.setEnabled(ASSISTANT_INPUT.contains(action) && assistant.getInputView() != null);
+                continue;
+            }
+            switch (action) {
                 case EXTRA_KEYS:
                     item.setTitle(mActivity.isTerminalToolbarShown() ?
                         R.string.action_hide_extra_keys : R.string.action_show_extra_keys);

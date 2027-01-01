@@ -6,15 +6,26 @@ in the embedded header to switch. The destinations are [ChatGPT](https://chatgpt
 and [Google Gemini](https://gemini.google.com/). Existing navigation order and visibility preferences still apply.
 
 The embedded workspace creates a WebView when opened and keeps one provider page alive while you use the terminal.
-Switching providers replaces the page. After activity recreation, a visible workspace restores a recognised provider
-page without its query, fragment or authentication history. Other pages reopen at provider home. The overflow has
-**Reload**, **Back**, **Home**, **Open in browser** and **Assistant settings**.
+Switching providers replaces the page. **Continue last session** is enabled by default and saves the last supported
+conversation or project separately for each provider. It restores that page on a provider switch or a fresh embedded
+launch. Turning it off opens provider home on switches and fresh launches. **Remember selected assistant** separately
+controls which provider opens. Only recognised page paths are retained. Callback URLs, queries and fragments are
+discarded. Supported pages include ChatGPT conversations and projects, Claude chats and `/project/<id>`, and
+Gemini conversations. Custom Tabs own their own browsing history.
+[Claude project URLs](https://platform.claude.com/docs/en/manage-claude/project-tags/project-ids).
+
+The Assistant selector uses original themed symbols alongside the provider names. The overflow has **Reload**,
+**Back**, **Home**, **Open in browser** and **Assistant settings**. In **More**, **Paste**, **Enter** and **Keyboard**
+target the focused web editor, including an attached sign-in popup. Tap a text field first. Clear, Copy transcript,
+and the other terminal-only actions are disabled until you return to the terminal. Settings and global controls are
+still available. Assistant keyboard controls respect its focused editor and restore the terminal’s keyboard setting
+when you leave. The explicit terminal shortcuts continue to switch workspaces.
 
 **Settings → Assistant** controls the default assistant, remembered selection, browser mode, experimental partial tabs
 and experimental automatic sign-in popups. The existing embedded and partial-tab preferences carry forward.
-**Reset website data** asks before clearing the app WebView’s cookies, cache and site storage across providers.
-Project and conversation bookmarks are archived. Their models, settings implementation, data and migration remain
-available for a future restoration. [Previous bookmark behaviour](https://github.com/fsilverio-dev/omaterm/blob/694fb829/docs/chatgpt.md).
+**Reset website data** asks before clearing app WebView cookies, cache, site storage and all saved provider pages.
+Project and conversation bookmarks remain archived with their data and migration.
+[Previous bookmark behaviour](https://github.com/fsilverio-dev/omaterm/blob/694fb829/docs/chatgpt.md).
 
 ## Signing in and returning to the terminal
 
@@ -44,7 +55,7 @@ The adapted popup handling retains the [WebGPT MIT notice](../app/src/main/asset
 | `PopupManager` | Accepts window creation without a gesture, initially keeps the child detached, attaches once it has in-app content, and defers destruction from callbacks. Child views have their own clients. | One detached child per parent. A gesture is required by default. The experimental setting permits a non-gesture popup during a recognised sign-in. Back closes the child, and replacing the provider drops old callbacks. |
 | Cookies and DOM storage | DOM storage in both views, database storage in the popup, third-party cookies disabled for the main page and enabled for the popup. Cookies are flushed on page completion and activity pause. | Same third-party cookie split, DOM storage in both views, and cookie flush on popup close, successful site finish and activity stop. Browser cookies stay in the browser. |
 | Popup completion | Returns the popup’s final ChatGPT URL to the parent. If a known login child closes or loses its renderer, it can flush and reload home once. | Restores the previous safe provider page or home after a first-party return or a recognised auth popup’s script close. Renderer or HTTP failures offer explicit recovery. |
-| `WebClients` and activity lifecycle | Main-frame connectivity failures show an offline retry dialog. There is no dedicated HTTP-status callback. Renderer recovery tries the last site URL and can fall back to home. The activity pauses and resumes main and popup views, saves WebView history, and uses scripts, bridges and a snapshot overlay. | Main-frame network and HTTP failures show recovery and browser actions. Recovery waits for the user and avoids loops. The hidden workspace pauses views. Saved activity state contains a validated provider page and omits auth history. |
+| `WebClients` and activity lifecycle | Main-frame connectivity failures show an offline retry dialog. There is no dedicated HTTP-status callback. Renderer recovery tries the last site URL and can fall back to home. The activity pauses and resumes main and popup views, saves WebView history, and uses scripts, bridges and a snapshot overlay. | Main-frame network and HTTP failures show recovery and browser actions. A subsequent provider return can clear an auth warning. Renderer recovery waits for the user. The hidden workspace pauses views. Saved activity state contains a validated provider page and omits auth history. |
 
 The old OmaTerm allowlist could stop a Google redirect even before the provider evaluated the WebView. It also
 rejected automatic popups and could leave the parent on a login page after a script-driven close. Those differences
@@ -59,16 +70,37 @@ If embedded sign-in remains unreliable, use a browser-backed Assistant workspace
 Keep provider selection and terminal navigation native and let the browser own sign-in, sessions and available tab
 controls. Keep a full-screen Custom Tab or ordinary browser window available on devices without partial tabs.
 
+## OMA-017C authentication recovery
+
+On v0.6.3, the M51 completed ChatGPT Google 2FA and recovered the signed-in page via **Assistant overflow → Back**.
+Source inspection found that a failed main-frame navigation could suppress later successful finish callbacks until
+manual recovery cleared the flag. A popup could also be dismissed on the first HTTP error, before its flow could
+finish. A later allowed navigation now gets its own error state. A successful recognised provider return clears the
+stale warning, and an auth popup can finish the provider return or close itself before OmaTerm restores the parent.
+If the verification page emits neither event, use **Back**. Activity resume alone does not identify completion.
+The exact redirect sequence that produced the M51 warning is unverified.
+
+Gemini reused the existing Google WebView session in physical v0.6.3 testing. Claude recognised the account but
+returned to its login page. Chrome's account selector could be FedCM or another Google sign-in UI. Its appearance
+alone cannot distinguish a provider callback failure from a browser capability or policy difference. Google does
+not support Android WebView for its web sign-in client. Claude's embedded Google sign-in remains a known issue.
+Use **Open in browser** or Custom Tab mode for Claude sign-in. That login belongs to the browser. No verified
+blocked Claude callback or popup defect justified adding a Claude-specific exception.
+[Google web sign-in support](https://developers.google.com/identity/gsi/web/guides/supported-browsers)
+· [FedCM migration](https://developers.google.com/identity/gsi/web/guides/fedcm-migration)
+· [Claude sign-in options](https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account).
+
 ## Galaxy M51 acceptance
 
-1. Run the [terminal checklist](shortcut-bar.md#galaxy-m51-terminal-acceptance), including the keyboard checks immediately above it.
-2. Choose each provider in embedded mode. Check the bottom bar, provider switch, overflow, keyboard entry, navigation
-   back to the same terminal and resume to the same provider page. Check portrait and landscape.
-3. Exercise a direct ChatGPT sign-in and any available provider sign-in using the browser fallback. Record whether a
-   popup appears, the visible error or HTTP status, and where Back returns. Keep account details and full auth URLs
-   out of the record.
-4. Check full-screen Custom Tabs for all providers. Try partial tabs and, where the browser offers it, minimisation.
-   Close the tab and verify the original terminal and SSH connection are still active.
-5. Cancel a website data reset, then confirm it. Verify embedded sign-in is cleared, the browser still has its
-   own sign-in, and the provider selection persists. Verify the installed release and updater after an authorised
-   signed upgrade.
+1. With a local and SSH session open, enter the embedded Assistant and focus a composer or form field. Open
+   **More**, verify terminal actions are unavailable, then use Paste, Enter and Keyboard. Check that the original
+   terminals receive no input. Repeat with a sign-in popup and try Settings from More.
+2. Visit a conversation in each accessible provider. Switch providers and relaunch OmaTerm, then verify each
+   supported page restores. Turn off **Continue last session** and check that provider switches open home. Cancel
+   and then confirm a website reset, and verify that provider pages reopen at home and browser sign-in survives.
+3. Repeat ChatGPT Google 2FA. Check whether the provider returns and the warning clears. If verification stays
+   visible, check **Assistant overflow → Back** and note the visible error, browser/WebView versions and whether
+   the sign-in was in a popup. Keep account information and full redirect URLs out of the record.
+4. Verify Gemini still opens with the existing Google WebView session. Check Claude through browser fallback and
+   return to the same terminal workspace. Exercise the terminal keyboard, Paste, Enter and Clear on local and SSH
+   prompts. [Terminal checklist](shortcut-bar.md#galaxy-m51-terminal-acceptance).

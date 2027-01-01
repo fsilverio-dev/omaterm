@@ -8,6 +8,7 @@ import android.os.Message;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.RoboCookieManager;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -18,6 +19,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.termux.R;
+import com.termux.shared.view.KeyboardUtils;
 import com.termux.terminal.TerminalSession;
 import com.termux.view.TerminalView;
 
@@ -74,6 +76,11 @@ public class EmbeddedAssistantTest {
         final Map<WebView, Boolean> policies = new IdentityHashMap<>();
 
         @Override
+        public void removeAllCookies(ValueCallback<Boolean> callback) {
+            callback.onReceiveValue(true);
+        }
+
+        @Override
         public void setAcceptThirdPartyCookies(WebView view, boolean accept) {
             policies.put(view, accept);
         }
@@ -126,6 +133,20 @@ public class EmbeddedAssistantTest {
     }
 
     @Test
+    public void testAssistantDoesNotInheritTerminalImeDisableFlag() {
+        KeyboardUtils.setDisableSoftKeyboardFlags(mActivity);
+        mAssistant.open(AssistantProvider.CHATGPT);
+        Assert.assertFalse(KeyboardUtils.areDisableSoftKeyboardFlagsSet(mActivity));
+        mAssistant.hide();
+        Assert.assertTrue(KeyboardUtils.areDisableSoftKeyboardFlagsSet(mActivity));
+
+        mAssistant.showLoaded();
+        Assert.assertTrue(mAssistant.deferTerminalKeyboardState(false));
+        mAssistant.hide();
+        Assert.assertFalse(KeyboardUtils.areDisableSoftKeyboardFlagsSet(mActivity));
+    }
+
+    @Test
     public void testThemedHeaderAtNarrowAndWideWidths() {
         mAssistant.open(AssistantProvider.GEMINI);
         View header = mContainer.findViewById(R.id.assistant_header);
@@ -151,8 +172,7 @@ public class EmbeddedAssistantTest {
     public void testPopupPolicyCompletionAndStaleCallbacks() {
         mAssistant.open(AssistantProvider.CHATGPT);
         WebView parent = parent();
-        WebViewClient client = shadowOf(parent).getWebViewClient();
-        client.doUpdateVisitedHistory(parent, CONVERSATION, false);
+        finishNavigation(parent, CONVERSATION);
         Assert.assertFalse(shadowOf(parent).getWebChromeClient().onCreateWindow(
             parent, false, false, popupRequest(parent)));
         WebView child = openPopup(parent);
@@ -167,7 +187,7 @@ public class EmbeddedAssistantTest {
         WebViewClient popupClient = shadowOf(child).getWebViewClient();
         Assert.assertFalse(popupClient.shouldOverrideUrlLoading(child, "https://accounts.google.com/o/oauth2/auth"));
         Assert.assertFalse(popupClient.shouldOverrideUrlLoading(child, "https://accounts.youtube.com/"));
-        popupClient.onPageFinished(child, AssistantProvider.CHATGPT.home);
+        finishNavigation(child, AssistantProvider.CHATGPT.home);
         Assert.assertEquals(CONVERSATION, shadowOf(parent).getLastLoadedUrl());
         Assert.assertEquals(1, webFrame().getChildCount());
         Assert.assertEquals(View.VISIBLE, parent.getVisibility());
@@ -198,7 +218,7 @@ public class EmbeddedAssistantTest {
         Assert.assertTrue(shadowOf(child).getWebViewClient().shouldOverrideUrlLoading(child,
             "https://login.microsoftonline.com/auth?client_id=synthetic"));
         Assert.assertTrue(((ChatGptLauncherTest.TestActivity) mActivity).mStarted.isEmpty());
-        Assert.assertEquals(1, webFrame().getChildCount());
+        Assert.assertEquals(2, webFrame().getChildCount());
         TextView message = mContainer.findViewById(R.id.assistant_error_message);
         Assert.assertEquals(mActivity.getString(R.string.assistant_sign_in_blocked), message.getText());
         mContainer.findViewById(R.id.assistant_browser).performClick();
@@ -229,6 +249,100 @@ public class EmbeddedAssistantTest {
         Assert.assertEquals(AssistantProvider.CHATGPT.home, shadowOf(parent()).getLastLoadedUrl());
     }
 
+    @Test
+    public void testPopupErrorCanRecoverAfterRealFirstPartyReturn() {
+        mAssistant.open(AssistantProvider.CHATGPT);
+        WebView parent = parent();
+        finishNavigation(parent, CONVERSATION);
+        WebView child = openPopup(parent);
+        startAuthentication(child);
+        WebViewClient client = shadowOf(child).getWebViewClient();
+        failAuthentication(child, client);
+        Assert.assertEquals(2, webFrame().getChildCount());
+        Assert.assertEquals(View.VISIBLE, mContainer.findViewById(R.id.assistant_error).getVisibility());
+
+        // A stale finish, an activity return, and a callback URL are insufficient completion evidence.
+        client.onPageFinished(child, AssistantProvider.CHATGPT.home);
+        EmbeddedAssistant.setEnabled(mActivity, true);
+        mAssistant.onStop();
+        mAssistant.onStart();
+        finishNavigation(child, AssistantProvider.CHATGPT.home + "?code=synthetic&state=synthetic");
+        Assert.assertEquals(2, webFrame().getChildCount());
+
+        finishNavigation(child, AssistantProvider.CHATGPT.home);
+        Assert.assertEquals(1, webFrame().getChildCount());
+        Assert.assertEquals(CONVERSATION, shadowOf(parent).getLastLoadedUrl());
+        Assert.assertEquals(View.GONE, mContainer.findViewById(R.id.assistant_error).getVisibility());
+    }
+
+    @Test
+    public void testMainFrameErrorDoesNotPoisonLaterReturn() {
+        mAssistant.open(AssistantProvider.CHATGPT);
+        WebView parent = parent();
+        startAuthentication(parent);
+        WebViewClient client = shadowOf(parent).getWebViewClient();
+        failAuthentication(parent, client);
+        client.onPageFinished(parent, AUTH);
+        Assert.assertEquals(View.VISIBLE, mContainer.findViewById(R.id.assistant_error).getVisibility());
+
+        parent.loadUrl(CONVERSATION);
+        client.onPageStarted(parent, CONVERSATION, null);
+        failAuthentication(parent, client); // Late error from the earlier auth hop.
+        client.onPageFinished(parent, CONVERSATION);
+        Assert.assertEquals(View.GONE, mContainer.findViewById(R.id.assistant_error).getVisibility());
+        Assert.assertEquals(CONVERSATION, AssistantSettings.pageToOpen(mActivity, AssistantProvider.CHATGPT));
+    }
+
+    @Test
+    public void testParentReturningFromAuthClosesVerificationPopup() {
+        mAssistant.open(AssistantProvider.CHATGPT);
+        WebView parent = parent();
+        startAuthentication(parent);
+        WebView popup = openPopup(parent);
+        startAuthentication(popup);
+        failAuthentication(popup, shadowOf(popup).getWebViewClient());
+        Assert.assertEquals(2, webFrame().getChildCount());
+
+        finishNavigation(parent, CONVERSATION);
+        Assert.assertEquals(1, webFrame().getChildCount());
+        Assert.assertEquals(CONVERSATION, shadowOf(parent).getLastLoadedUrl());
+        Assert.assertEquals(View.GONE, mContainer.findViewById(R.id.assistant_error).getVisibility());
+    }
+
+    @Test
+    public void testContinueSessionAcrossProvidersAndColdOpen() {
+        String[] pages = {CONVERSATION, "https://claude.ai/project/claude_proj_synthetic123",
+            "https://gemini.google.com/app/synthetic123"};
+        AssistantProvider[] providers = AssistantProvider.values();
+        for (int i = 0; i < providers.length; i++) {
+            mAssistant.open(providers[i]);
+            finishNavigation(parent(), providers[i].home);
+            shadowOf(parent()).getWebViewClient().doUpdateVisitedHistory(parent(),
+                pages[i] + "?prompt=discard#fragment", false);
+            finishNavigation(parent(), providers[i].home);
+        }
+        for (int i = 0; i < providers.length; i++) {
+            mAssistant.open(providers[i]);
+            Assert.assertEquals(pages[i], shadowOf(parent()).getLastLoadedUrl());
+            Assert.assertEquals(1, webFrame().getChildCount());
+        }
+        mAssistant.release();
+        mAssistant = new EmbeddedAssistant(mActivity, mContainer, mTerminal);
+        mAssistant.open(AssistantProvider.CLAUDE);
+        Assert.assertEquals(pages[1], shadowOf(parent()).getLastLoadedUrl());
+
+        AssistantSettings.preferences(mActivity).edit().putBoolean(AssistantSettings.CONTINUE_SESSION, false).apply();
+        mAssistant.open(AssistantProvider.CHATGPT);
+        Assert.assertEquals(AssistantProvider.CHATGPT.home, shadowOf(parent()).getLastLoadedUrl());
+    }
+
+    private void finishNavigation(WebView view, String url) {
+        view.loadUrl(url);
+        WebViewClient client = shadowOf(view).getWebViewClient();
+        client.onPageStarted(view, url, null);
+        client.onPageFinished(view, url);
+    }
+
     private void startAuthentication(WebView view) {
         view.loadUrl(AUTH);
         shadowOf(view).getWebViewClient().onPageStarted(view, AUTH, null);
@@ -253,8 +367,7 @@ public class EmbeddedAssistantTest {
         mAssistant.open(AssistantProvider.CHATGPT);
         WebView parent = parent();
         Assert.assertTrue(CookieManager.getInstance().acceptCookie());
-        shadowOf(parent).getWebViewClient().doUpdateVisitedHistory(parent,
-            CONVERSATION + "?prompt=synthetic#fragment", false);
+        finishNavigation(parent, CONVERSATION + "?prompt=synthetic#fragment");
         startAuthentication(parent);
         Bundle state = new Bundle();
         mAssistant.saveState(state);
@@ -269,9 +382,16 @@ public class EmbeddedAssistantTest {
         EmbeddedAssistant.setEnabled(mActivity, true);
         mAssistant.open(AssistantProvider.CLAUDE);
         WebView parent = parent();
+        finishNavigation(parent, "https://claude.ai/chat/synthetic-123");
+        AssistantSettings.rememberPage(mActivity, AssistantProvider.CHATGPT, CONVERSATION);
+        AssistantSettings.rememberPage(mActivity, AssistantProvider.GEMINI, "https://gemini.google.com/app/synthetic");
         Bundle state = new Bundle();
         mAssistant.saveState(state);
-        AssistantSettings.preferences(mActivity).edit().putLong(AssistantSettings.RESET, 1).apply();
+        java.util.concurrent.atomic.AtomicBoolean finished = new java.util.concurrent.atomic.AtomicBoolean();
+        EmbeddedAssistant.resetWebsiteData(mActivity, () -> finished.set(true));
+        Assert.assertTrue(finished.get());
+        for (AssistantProvider provider : AssistantProvider.values())
+            Assert.assertEquals(provider.home, AssistantSettings.pageToOpen(mActivity, provider));
         Assert.assertTrue(shadowOf(parent).wasDestroyCalled());
         mAssistant.restoreState(state);
         Assert.assertFalse(mAssistant.showLoaded());

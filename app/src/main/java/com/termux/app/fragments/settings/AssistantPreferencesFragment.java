@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.preference.CheckBoxPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
@@ -62,6 +63,14 @@ public final class AssistantPreferencesFragment extends PreferenceFragmentCompat
             if (Boolean.FALSE.equals(value)) AssistantSettings.forgetSelection(context);
             return true;
         });
+        CheckBoxPreference continueSession = new CheckBoxPreference(context);
+        continueSession.setKey(AssistantSettings.CONTINUE_SESSION);
+        continueSession.setTitle(R.string.assistant_continue_session);
+        continueSession.setSummary(R.string.assistant_continue_session_summary);
+        continueSession.setIconSpaceReserved(true);
+        continueSession.setDefaultValue(true);
+        screen.addPreference(continueSession);
+
         SwitchPreferenceCompat partial = addSwitch(screen, AssistantSettings.PARTIAL_TAB,
             R.string.assistant_partial_tab_title, false);
         partial.setSummary(R.string.assistant_partial_tab_summary);

@@ -2,21 +2,26 @@ package com.termux.app.chatgpt;
 
 import android.net.Uri;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
+
+import com.termux.R;
 
 /** Provider destinations and the top-level origins needed by their embedded sign-in flows. */
 public enum AssistantProvider {
-    CHATGPT("ChatGPT", "chatgpt.com"),
-    CLAUDE("Claude", "claude.ai"),
-    GEMINI("Google Gemini", "gemini.google.com");
+    CHATGPT("ChatGPT", "chatgpt.com", R.drawable.ic_shortcut_chatgpt),
+    CLAUDE("Claude", "claude.ai", R.drawable.ic_assistant_claude),
+    GEMINI("Google Gemini", "gemini.google.com", R.drawable.ic_assistant_gemini);
 
     public final String title;
     public final String home;
+    @DrawableRes public final int icon;
     private final String host;
 
-    AssistantProvider(String title, String host) {
+    AssistantProvider(String title, String host, @DrawableRes int icon) {
         this.title = title;
         this.host = host;
+        this.icon = icon;
         home = "https://" + host + "/";
     }
 
@@ -62,11 +67,29 @@ public enum AssistantProvider {
         return host.equalsIgnoreCase(uri.getHost());
     }
 
+    private static boolean hasAuthResponse(Uri uri) {
+        // A first-party callback can use a normal page path with an OAuth response in its query or fragment.
+        if (uri.getQueryParameter("code") != null || uri.getQueryParameter("error") != null ||
+            uri.getQueryParameter("id_token") != null || uri.getQueryParameter("access_token") != null) return true;
+        String fragment = uri.getFragment();
+        if (fragment == null) return false;
+        for (String parameter : fragment.split("&"))
+            if (parameter.startsWith("code=") || parameter.startsWith("error=") ||
+                parameter.startsWith("id_token=") || parameter.startsWith("access_token=")) return true;
+        return false;
+    }
+
+    /** The provider's landing page must not replace the most recent conversation or project. */
+    boolean isConversationOrProject(String safePage) {
+        return !home.equals(safePage) &&
+            (this != GEMINI || !(safePage.equals(home + "app") || safePage.equals(home + "app/")));
+    }
+
     @Nullable
     String restorablePage(@Nullable String url) {
         if (url == null) return null;
         Uri uri = Uri.parse(url);
-        if (!isSite(uri) || isAuth(uri)) return null;
+        if (!isSite(uri) || isAuth(uri) || hasAuthResponse(uri)) return null;
         if (home.equals(url)) return home;
         String path = uri.getEncodedPath();
         if (path == null || path.isEmpty() || "/".equals(path)) return home;
@@ -76,7 +99,8 @@ public enum AssistantProvider {
                 String conversation = ChatGptUrl.parseConversation(clean);
                 return conversation != null ? conversation : ChatGptUrl.parseProject(clean);
             case CLAUDE:
-                return path.matches("/chat/[A-Za-z0-9-]+/?") ? home + path.substring(1) : null;
+                return path.matches("/chat/[A-Za-z0-9-]+/?") || path.matches("/project/[A-Za-z0-9_-]{1,128}/?") ?
+                    home + path.substring(1) : null;
             case GEMINI:
                 return path.matches("/app(/[A-Za-z0-9-]+)?/?") ? home + path.substring(1) : null;
             default:
