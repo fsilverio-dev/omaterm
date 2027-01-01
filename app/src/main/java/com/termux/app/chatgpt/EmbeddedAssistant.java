@@ -55,6 +55,8 @@ public final class EmbeddedAssistant {
     public interface Host {
         @Nullable
         EmbeddedAssistant getEmbeddedAssistant();
+
+        default void onWorkspaceChanged() {}
     }
 
     private static final String STATE_PROVIDER = "assistant_provider";
@@ -74,6 +76,7 @@ public final class EmbeddedAssistant {
     private AssistantProvider mProvider;
     private String mLastPage;
     private boolean mTerminalKeyboardDisabled;
+    private boolean mStopped;
     @Nullable private String mComposerScript;
     @Nullable private Object mComposerFocusRequest;
     private final Handler mComposerFocusHandler = new Handler(Looper.getMainLooper());
@@ -237,8 +240,9 @@ public final class EmbeddedAssistant {
                 showError(R.string.assistant_sign_in_blocked);
                 return false;
             }
-            mComposerFocusRequest = null;
+            cancelComposerFocus();
             mPopup = popup;
+            if (isShown()) notifyWorkspaceChanged();
             ((WebView.WebViewTransport) resultMsg.obj).setWebView(popup);
             diagnostic("popup accepted", null);
             resultMsg.sendToTarget();
@@ -279,7 +283,6 @@ public final class EmbeddedAssistant {
     }
 
     private void loadPage(String page) {
-        mComposerFocusRequest = null;
         mMainClient.beginNavigation(page);
         mMainClient.inSignIn = false;
         mMainClient.clearHistoryOnFinish = false;
@@ -299,6 +302,7 @@ public final class EmbeddedAssistant {
         WebView popup = mPopup;
         if (popup == null) return;
         mPopup = null;
+        if (isShown()) notifyWorkspaceChanged();
         diagnostic("popup closed", null);
         dispose(popup);
         CookieManager.getInstance().flush();
@@ -361,6 +365,15 @@ public final class EmbeddedAssistant {
         return true;
     }
 
+    private void notifyWorkspaceChanged() {
+        if (mActivity instanceof Host) ((Host) mActivity).onWorkspaceChanged();
+    }
+
+    private void cancelComposerFocus() {
+        mComposerFocusRequest = null;
+        mComposerFocusHandler.removeCallbacksAndMessages(null);
+    }
+
     private void show() {
         if (!isShown()) {
             mTerminalKeyboardDisabled = KeyboardUtils.areDisableSoftKeyboardFlagsSet(mActivity);
@@ -370,6 +383,7 @@ public final class EmbeddedAssistant {
                 if (mCoveredVisibility[i] == View.VISIBLE) mCovered[i].setVisibility(View.INVISIBLE);
             }
             mContainer.setVisibility(View.VISIBLE);
+            notifyWorkspaceChanged();
         }
         if (mWebView != null) {
             mWebView.onResume();
@@ -384,9 +398,9 @@ public final class EmbeddedAssistant {
     }
 
     private void focusComposer() {
-        mComposerFocusRequest = null;
+        cancelComposerFocus();
         WebView view = mWebView;
-        if (view == null || mMainClient == null || !mMainClient.finishedSitePage ||
+        if (mStopped || view == null || mMainClient == null || !mMainClient.finishedSitePage ||
             mMainClient.failed || mMainClient.inSignIn || view != getInputView()) return;
         String url = view.getUrl();
         if (mProvider.restorablePage(url) == null) return;
@@ -416,10 +430,11 @@ public final class EmbeddedAssistant {
 
     /** Return to the terminal. The page stays loaded. */
     public void hide() {
-        mComposerFocusRequest = null;
+        cancelComposerFocus();
         if (!isShown()) return;
         if (mTerminalKeyboardDisabled) KeyboardUtils.disableSoftKeyboard(mActivity, mContainer);
         mContainer.setVisibility(View.GONE);
+        notifyWorkspaceChanged();
         if (mPopup != null) mPopup.onPause();
         for (int i = 0; i < mCovered.length; i++)
             mCovered[i].setVisibility(mCoveredVisibility[i]);
@@ -438,6 +453,7 @@ public final class EmbeddedAssistant {
     }
 
     public void onStart() {
+        mStopped = false;
         if (mWebView == null || !isShown()) return;
         mWebView.onResume();
         if (mPopup != null) mPopup.onResume();
@@ -445,7 +461,8 @@ public final class EmbeddedAssistant {
     }
 
     public void onStop() {
-        mComposerFocusRequest = null;
+        mStopped = true;
+        cancelComposerFocus();
         if (mWebView == null) return;
         mWebView.onPause();
         if (mPopup != null) mPopup.onPause();
@@ -546,6 +563,8 @@ public final class EmbeddedAssistant {
         }
 
         private void beginNavigation(String url) {
+            cancelComposerFocus();
+            if (isShown()) notifyWorkspaceChanged();
             mainFrameUrl = url;
             finishedSitePage = false;
             failed = false;
@@ -623,7 +642,6 @@ public final class EmbeddedAssistant {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             if (!isCurrent(view) || url == null) return;
-            if (!popup) mComposerFocusRequest = null;
             // A later allowed navigation can succeed after an earlier failed auth step.
             beginNavigation(url);
             Uri uri = Uri.parse(url);
@@ -721,6 +739,8 @@ public final class EmbeddedAssistant {
                 if (popupView != null) dispose(popupView);
                 dispose(view);
                 mMainClient = null;
+                cancelComposerFocus();
+                if (isShown()) notifyWorkspaceChanged();
                 CookieManager.getInstance().flush();
                 showError(inSignIn ? R.string.assistant_sign_in_blocked : R.string.assistant_error);
             }

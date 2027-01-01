@@ -18,10 +18,27 @@ be read by the keyboard and the app in the foreground. Check it for secrets befo
 Termux plugin command input diagnostics record the runner type and argument count. Commands can still print their own
 input or secrets in terminal output. Review transcripts, command output, and support reports before sharing them.
 
+## Input when a terminal is busy
+
+Each session has a 256 KiB input queue, allocated on its first write, and its existing PTY writer drains it in order.
+The Android UI can keep processing touch and navigation while that writer waits for the terminal process. Each write
+is accepted in full if it fits. A paste is one write, including its UTF-8 text and both bracketed-paste markers when
+enabled. **Paste**, **Tab**, and **Enter** are separate actions. Accepted actions reach that session in order.
+
+When a write does not fit, OmaTerm reports that the terminal could not accept input. The rejected write is not
+retried. Wait for the process to read input, or paste a smaller selection. If typing or an IME submits several writes,
+earlier accepted characters may already be queued. Check the input before retrying. Clipboard contents and rejected
+toolbar text remain available.
+
+Switching sessions leaves each open session's input with its own process. Closing a session cancels bytes still in
+its queue. A PTY write error cancels the remaining queue and reports the delivery failure. The PTY may already have
+received some input when either kind of cancellation takes effect. A keyboard or Assistant action still waiting
+for focus expires on a workspace change or activity stop. SSH recovery can reuse a completed healthy probe for
+the same package state, even if the request that started it expired.
+
 ## Clear
 
-Use **More → Clear** at an empty local or ordinary SSH shell prompt. OmaTerm inserts `clear` and sends a terminal
-Enter event. The shell redraws the prompt as usual. The installed `clear` command and terminal capabilities determine
+Use **More → Clear** at an empty local or ordinary SSH shell prompt. OmaTerm sends `clear` and its terminating Enter in one write. The shell redraws the prompt as usual. The installed `clear` command and terminal capabilities determine
 whether scrollback is erased. **Copy transcript** copies the output that remains available after the terminal processes
 the shell’s response.
 
@@ -56,7 +73,7 @@ Limitations:
 
 ## Implementation
 
-- **`ShortcutBarController`** dispatches Clear through terminal paste and the same Enter handler as **More → Enter**.
+- **`ShortcutBarController`** sends Clear as one terminal write, with bracketed-paste framing if enabled.
 - **`TranscriptClipboard`** copies the transcript, with the extraction and size limit of Share transcript.
 - **`TerminalLinks`** finds links with the URL detection of upstream, and opens them.
 
@@ -72,3 +89,18 @@ handling after shell erase sequences in `NavigationDispatchTest` and `Transcript
 - Tapping links at different font sizes, wrapped, while scrolled up, and with `terminal-onclick-url-open=false`.
 - Text selection, scrolling, the keyboard, and programs that use the mouse.
 - The new icons and entries with all four themes, and with TalkBack.
+
+### OMA-018F2 Galaxy M51 acceptance
+
+- Paste a multiline UTF-8 sample larger than 8 KiB into a program that reads bracketed paste. Check accents, emoji,
+  and line order. Use More to send Tab and Enter separately and verify both land after the paste.
+- Let a local process or SSH application stop reading its PTY. Fill the input queue with repeat pastes and check that
+  OmaTerm reports rejection and that navigation and keyboard controls remain responsive. Resume reading and confirm
+  that only accepted bytes arrive, in order. Repeat while switching sessions and while closing the stalled session.
+- Use the Samsung keyboard and a physical keyboard. Switch sessions midway through composition, then check that
+  fresh composing text, backspace, modifier shortcuts, Tab and Enter work in the new session.
+- Queue a keyboard action while a window has focus elsewhere, then change workspaces or background and recreate
+  the activity. Check for delayed keyboard display and input in the new workspace. Repeat on the Assistant editor.
+- Leave the SSH workspace while an SSH check is running and verify that any recovery dialog belongs to a current
+  request. Check Assistant sign-in, return from the authentication popup, composer focus and session restoration
+  after backgrounding.

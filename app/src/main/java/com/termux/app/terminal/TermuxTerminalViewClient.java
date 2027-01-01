@@ -518,11 +518,20 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
 
 
 
+    private Runnable mPendingKeyboardShow;
+
+    public void cancelPendingKeyboardShow() {
+        if (mPendingKeyboardShow == null) return;
+        mActivity.getTerminalView().removeCallbacks(mPendingKeyboardShow);
+        mPendingKeyboardShow = null;
+    }
+
     /**
      * Called when user requests the soft keyboard to be toggled via "KEYBOARD" toggle button in
      * drawer or extra keys, or with ctrl+alt+k hardware keyboard shortcut.
      */
     public void onToggleSoftKeyboardRequest() {
+        cancelPendingKeyboardShow();
         TerminalView terminal = mActivity.getTerminalView();
         TerminalSession session = terminal.getCurrentSession();
         if (!terminal.isShown() || session == null || !session.isRunning() || session.getEmulator() == null) return;
@@ -542,13 +551,17 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
                     // Allow the window to reconnect to the IME after clearing FLAG_ALT_FOCUSABLE_IM.
                     mShowSoftKeyboardWithDelayOnce = false;
                     terminal.requestFocus();
-                    terminal.postDelayed(() -> {
-                        if (terminal.hasWindowFocus() && terminal.isFocused() && terminal.isShown() &&
+                    long generation = mActivity.getWorkspaceGeneration();
+                    mPendingKeyboardShow = () -> {
+                        mPendingKeyboardShow = null;
+                        if (mActivity.isVisible() && generation == mActivity.getWorkspaceGeneration() &&
+                            terminal.hasWindowFocus() && terminal.isFocused() && terminal.isShown() &&
                             terminal.getCurrentSession() == session && session.isRunning() &&
                             !KeyboardUtils.areDisableSoftKeyboardFlagsSet(mActivity)) {
                             KeyboardUtils.showSoftKeyboard(mActivity, terminal);
                         }
-                    }, 500);
+                    };
+                    terminal.postDelayed(mPendingKeyboardShow, 500);
                 } else {
                     KeyboardUtils.showSoftKeyboard(mActivity, terminal);
                 }

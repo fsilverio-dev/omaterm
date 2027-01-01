@@ -85,6 +85,20 @@ import java.util.Arrays;
  */
 public final class TermuxActivity extends AppCompatActivity implements ServiceConnection, EmbeddedAssistant.Host {
 
+    /** Changes when a callback created for an earlier workspace must expire. */
+    private long mWorkspaceGeneration;
+
+    public long getWorkspaceGeneration() {
+        return mWorkspaceGeneration;
+    }
+
+    @Override
+    public void onWorkspaceChanged() {
+        mWorkspaceGeneration++;
+        if (mShortcutBarController != null) mShortcutBarController.cancelDeferredActions();
+        if (mTermuxTerminalViewClient != null) mTermuxTerminalViewClient.cancelPendingKeyboardShow();
+    }
+
     /** The optional embedded view of the Assistant. */
     private EmbeddedAssistant mEmbeddedAssistant;
 
@@ -347,6 +361,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         mShortcutBarController.onStart();
         mEmbeddedAssistant.onStart();
+        mTerminalView.restartInputIfFocused();
         // Sessions may have ended while the activity was not visible.
         updateWorkspace();
 
@@ -387,7 +402,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         mIsVisible = false;
 
+        onWorkspaceChanged();
         mShortcutBarController.dismissMoreMenu();
+        mTerminalView.invalidateInputConnection();
         mEmbeddedAssistant.onStop();
 
         if (mTermuxTerminalSessionActivityClient != null)
@@ -410,6 +427,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         if (mIsInvalidState) return;
 
+        onWorkspaceChanged();
         mEmbeddedAssistant.release();
 
         if (mTermuxService != null) {
@@ -513,6 +531,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     public void onServiceDisconnected(ComponentName name) {
         Logger.logDebug(LOG_TAG, "onServiceDisconnected");
 
+        onWorkspaceChanged();
         // The service was lost unexpectedly. Explicit Exit is delivered before stopping it.
         finishActivityIfNotFinishing();
     }
@@ -744,6 +763,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (isEmpty && mTerminalView.getCurrentSession() != null) {
             if (mTerminalView.isSelectingText()) mTerminalView.stopTextSelectionMode();
             mTerminalView.attachSession(null);
+            onWorkspaceChanged();
         }
 
         View emptyWorkspace = findViewById(R.id.empty_workspace);

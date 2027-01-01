@@ -3,6 +3,7 @@ package com.termux.terminal;
 import android.annotation.SuppressLint;
 import android.os.Handler;
 import android.os.Message;
+import android.os.ParcelFileDescriptor;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -13,7 +14,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -47,9 +47,11 @@ public final class TerminalSession extends TerminalOutput {
     private final AtomicBoolean mNewInputMessagePending = new AtomicBoolean();
     /**
      * A queue written to from the main thread due to user interaction, and read by another thread which forwards by
-     * writing to the {@link #mTerminalFileDescriptor}.
+     * writing to the {@link #mPty}.
      */
-    final ByteQueue mTerminalToProcessIOQueue = new ByteQueue(4096);
+    static final int INPUT_CAPACITY_BYTES = 256 * 1024;
+    final ByteQueue mTerminalToProcessIOQueue = new ByteQueue(INPUT_CAPACITY_BYTES);
+    private boolean mInputRejectionReported;
     /** Buffer to write translate code points into utf8 before writing to mTerminalToProcessIOQueue */
     private final byte[] mUtf8InputBuffer = new byte[5];
 
@@ -66,7 +68,7 @@ public final class TerminalSession extends TerminalOutput {
      * The file descriptor referencing the master half of a pseudo-terminal pair, resulting from calling
      * {@link JNI#createSubprocess(String, String, String[], String[], int[], int, int, int, int)}.
      */
-    private int mTerminalFileDescriptor;
+    private ParcelFileDescriptor mPty;
 
     /** Set by the application for user identification of session, not by terminal. */
     public String mSessionName;
@@ -107,7 +109,7 @@ public final class TerminalSession extends TerminalOutput {
         if (mEmulator == null) {
             initializeEmulator(columns, rows, cellWidthPixels, cellHeightPixels);
         } else {
-            JNI.setPtyWindowSize(mTerminalFileDescriptor, rows, columns, cellWidthPixels, cellHeightPixels);
+            if (mPty != null) JNI.setPtyWindowSize(mPty.getFd(), rows, columns, cellWidthPixels, cellHeightPixels);
             mEmulator.resize(columns, rows, cellWidthPixels, cellHeightPixels);
         }
     }
@@ -127,16 +129,17 @@ public final class TerminalSession extends TerminalOutput {
         mEmulator = new TerminalEmulator(this, columns, rows, cellWidthPixels, cellHeightPixels, mTranscriptRows, mClient);
 
         int[] processId = new int[1];
-        mTerminalFileDescriptor = JNI.createSubprocess(mShellPath, mCwd, mArgs, mEnv, processId, rows, columns, cellWidthPixels, cellHeightPixels);
+        mPty = ParcelFileDescriptor.adoptFd(
+            JNI.createSubprocess(mShellPath, mCwd, mArgs, mEnv, processId, rows, columns, cellWidthPixels, cellHeightPixels));
         mShellPid = processId[0];
         mClient.setTerminalShellPid(this, mShellPid);
 
-        final FileDescriptor terminalFileDescriptorWrapped = wrapFileDescriptor(mTerminalFileDescriptor, mClient);
+        final FileDescriptor terminalFileDescriptor = mPty.getFileDescriptor();
 
         new Thread("TermSessionInputReader[pid=" + mShellPid + "]") {
             @Override
             public void run() {
-                try (InputStream termIn = new FileInputStream(terminalFileDescriptorWrapped)) {
+                try (InputStream termIn = new FileInputStream(terminalFileDescriptor)) {
                     final byte[] buffer = new byte[4096];
                     while (true) {
                         int read = termIn.read(buffer);
@@ -161,14 +164,19 @@ public final class TerminalSession extends TerminalOutput {
             @Override
             public void run() {
                 final byte[] buffer = new byte[4096];
-                try (FileOutputStream termOut = new FileOutputStream(terminalFileDescriptorWrapped)) {
+                // Only this writer can wait for the PTY. The queue lock is released before writing.
+                try (FileOutputStream termOut = new FileOutputStream(terminalFileDescriptor)) {
                     while (true) {
                         int bytesToWrite = mTerminalToProcessIOQueue.read(buffer, true);
                         if (bytesToWrite == -1) return;
                         termOut.write(buffer, 0, bytesToWrite);
                     }
                 } catch (IOException e) {
-                    // Ignore.
+                    // A partial PTY write cannot be retried without risking duplicate input.
+                    if (mTerminalToProcessIOQueue.close())
+                        mMainThreadHandler.post(() -> mClient.onInputDeliveryFailed(TerminalSession.this, e));
+                } finally {
+                    mTerminalToProcessIOQueue.close();
                 }
             }
         }.start();
@@ -177,6 +185,7 @@ public final class TerminalSession extends TerminalOutput {
             @Override
             public void run() {
                 int processExitCode = JNI.waitFor(mShellPid);
+                mTerminalToProcessIOQueue.close();
                 mMainThreadHandler.sendMessage(mMainThreadHandler.obtainMessage(MSG_PROCESS_EXITED, processExitCode));
             }
         }.start();
@@ -186,7 +195,27 @@ public final class TerminalSession extends TerminalOutput {
     /** Write data to the shell process. */
     @Override
     public void write(byte[] data, int offset, int count) {
-        if (mShellPid > 0) mTerminalToProcessIOQueue.write(data, offset, count);
+        tryWriteInput(data, offset, count);
+    }
+
+    /** Encode a text input and report whether the whole write was accepted. */
+    public boolean tryWriteInput(String input) {
+        byte[] data = input.getBytes(StandardCharsets.UTF_8);
+        return tryWriteInput(data, 0, data.length);
+    }
+
+    private boolean tryWriteInput(byte[] data, int offset, int count) {
+        if (mShellPid <= 0) return false;
+        if (count == 0) return true;
+        if (mTerminalToProcessIOQueue.offer(data, offset, count)) {
+            mInputRejectionReported = false;
+            return true;
+        }
+        if (!mInputRejectionReported) {
+            mInputRejectionReported = true;
+            mClient.onInputRejected(this);
+        }
+        return false;
     }
 
     /** Write the Unicode code point to the terminal encoded in UTF-8. */
@@ -246,6 +275,7 @@ public final class TerminalSession extends TerminalOutput {
         if (isRunning()) {
             try {
                 Os.kill(mShellPid, OsConstants.SIGKILL);
+                mTerminalToProcessIOQueue.close();
             } catch (ErrnoException e) {
                 Logger.logWarn(mClient, LOG_TAG, "Failed sending SIGKILL: " + e.getMessage());
             }
@@ -262,7 +292,16 @@ public final class TerminalSession extends TerminalOutput {
         // Stop the reader and writer threads, and close the I/O streams
         mTerminalToProcessIOQueue.close();
         mProcessToTerminalIOQueue.close();
-        JNI.close(mTerminalFileDescriptor);
+        if (mPty != null) {
+            try {
+                // Invalidate the same FileDescriptor the I/O threads hold before its number can be reused.
+                mPty.close();
+            } catch (IOException e) {
+                Logger.logWarn(mClient, LOG_TAG, "Failed closing PTY: " + e.getMessage());
+            } finally {
+                mPty = null;
+            }
+        }
     }
 
     @Override
@@ -322,25 +361,6 @@ public final class TerminalSession extends TerminalOutput {
             Logger.logStackTraceWithMessage(mClient, LOG_TAG, "Error getting current directory", e);
         }
         return null;
-    }
-
-    private static FileDescriptor wrapFileDescriptor(int fileDescriptor, TerminalSessionClient client) {
-        FileDescriptor result = new FileDescriptor();
-        try {
-            Field descriptorField;
-            try {
-                descriptorField = FileDescriptor.class.getDeclaredField("descriptor");
-            } catch (NoSuchFieldException e) {
-                // For desktop java:
-                descriptorField = FileDescriptor.class.getDeclaredField("fd");
-            }
-            descriptorField.setAccessible(true);
-            descriptorField.set(result, fileDescriptor);
-        } catch (NoSuchFieldException | IllegalAccessException | IllegalArgumentException e) {
-            Logger.logStackTraceWithMessage(client, LOG_TAG, "Error accessing FileDescriptor#descriptor private field", e);
-            System.exit(1);
-        }
-        return result;
     }
 
     @SuppressLint("HandlerLeak")

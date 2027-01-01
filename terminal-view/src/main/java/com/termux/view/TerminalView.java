@@ -32,6 +32,7 @@ import android.view.autofill.AutofillValue;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Scroller;
 
 import androidx.annotation.Nullable;
@@ -50,7 +51,7 @@ public final class TerminalView extends View {
 
     /** The currently displayed terminal session, whose emulator is {@link #mEmulator}. */
     public TerminalSession mTermSession;
-    private int mSessionGeneration;
+    private int mInputGeneration;
     /** Our terminal emulator whose session is {@link #mTermSession}. */
     public TerminalEmulator mEmulator;
 
@@ -139,12 +140,12 @@ public final class TerminalView extends View {
         mGestureRecognizer = new GestureAndScaleRecognizer(context, new GestureAndScaleRecognizer.Listener() {
 
             boolean scrolledWithFinger;
-            int tapSessionGeneration;
+            int gestureGeneration;
 
             @Override
             public boolean onUp(MotionEvent event) {
                 mScrollRemainder = 0.0f;
-                if (mEmulator != null && mEmulator.isMouseTrackingActive() && !event.isFromSource(InputDevice.SOURCE_MOUSE) && !isSelectingText() && !scrolledWithFinger) {
+                if (gestureGeneration == mInputGeneration && mEmulator != null && mEmulator.isMouseTrackingActive() && !event.isFromSource(InputDevice.SOURCE_MOUSE) && !isSelectingText() && !scrolledWithFinger) {
                     // Quick event processing when mouse tracking is active - do not wait for check of double tapping
                     // for zooming.
                     sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON, true);
@@ -158,7 +159,7 @@ public final class TerminalView extends View {
             @Override
             public boolean onSingleTapUp(MotionEvent event) {
                 // A confirmed tap can arrive after the user has switched workspaces.
-                if (mEmulator == null || mSessionGeneration != tapSessionGeneration || !isShown()) return true;
+                if (mEmulator == null || mInputGeneration != gestureGeneration || !isShown()) return true;
 
                 if (isSelectingText()) {
                     stopTextSelectionMode();
@@ -171,7 +172,7 @@ public final class TerminalView extends View {
 
             @Override
             public boolean onScroll(MotionEvent e, float distanceX, float distanceY) {
-                if (mEmulator == null) return true;
+                if (mEmulator == null || gestureGeneration != mInputGeneration) return true;
                 if (mEmulator.isMouseTrackingActive() && e.isFromSource(InputDevice.SOURCE_MOUSE)) {
                     // If moving with mouse pointer while pressing button, report that instead of scroll.
                     // This means that we never report moving with button press-events for touch input,
@@ -198,7 +199,8 @@ public final class TerminalView extends View {
 
             @Override
             public boolean onFling(final MotionEvent e2, float velocityX, float velocityY) {
-                if (mEmulator == null) return true;
+                if (mEmulator == null || gestureGeneration != mInputGeneration) return true;
+                int generation = mInputGeneration;
                 // Do not start scrolling until last fling has been taken care of:
                 if (!mScroller.isFinished()) return true;
 
@@ -215,6 +217,7 @@ public final class TerminalView extends View {
 
                     @Override
                     public void run() {
+                        if (generation != mInputGeneration || mEmulator == null) return;
                         if (mouseTrackingAtStartOfFling != mEmulator.isMouseTrackingActive()) {
                             mScroller.abortAnimation();
                             return;
@@ -234,7 +237,7 @@ public final class TerminalView extends View {
 
             @Override
             public boolean onDown(float x, float y) {
-                tapSessionGeneration = mSessionGeneration;
+                gestureGeneration = mInputGeneration;
                 // Why is true not returned here?
                 // https://developer.android.com/training/gestures/detector.html#detect-a-subset-of-supported-gestures
                 // Although setting this to true still does not solve the following errors when long pressing in terminal view text area
@@ -252,7 +255,7 @@ public final class TerminalView extends View {
 
             @Override
             public void onLongPress(MotionEvent event) {
-                if (mGestureRecognizer.isInProgress()) return;
+                if (gestureGeneration != mInputGeneration || !isShown() || mGestureRecognizer.isInProgress()) return;
                 if (mClient.onLongPress(event)) return;
                 if (!isSelectingText()) {
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -295,8 +298,8 @@ public final class TerminalView extends View {
         if (session == mTermSession) return false;
 
         mTermSession = session;
-        mSessionGeneration++;
         mEmulator = null;
+        invalidateInputConnection();
         mCombiningAccent = 0;
 
         // The emulator's cached value will be read in `updateSize()` when emulator is set.
@@ -306,8 +309,27 @@ public final class TerminalView extends View {
 
         // Wait with enabling the scrollbar until we have a terminal to get scroll position from.
         setVerticalScrollBarEnabled(true);
+        restartInputIfFocused();
 
         return true;
+    }
+
+    public void invalidateInputConnection() {
+        mInputGeneration++;
+        if (mScroller != null) mScroller.abortAnimation();
+        cancelRequestAutoFill();
+    }
+
+    public void restartInputIfFocused() {
+        if (!isAttachedToWindow() || !isShown() || !isFocused()) return;
+        InputMethodManager input = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (input != null) input.restartInput(this);
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (!isShown()) invalidateInputConnection();
     }
 
     @Override
@@ -345,10 +367,24 @@ public final class TerminalView extends View {
         // keyboard on Android TV (see https://github.com/termux/termux-app/issues/221).
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN;
 
+        TerminalSession target = mTermSession;
+        int generation = mInputGeneration;
         return new BaseInputConnection(this, true) {
+
+            private boolean hasCurrentTarget() {
+                return target != null && target.isRunning() && target == mTermSession &&
+                    generation == mInputGeneration && isShown() && mEmulator != null;
+            }
+
+            @Override
+            public boolean sendKeyEvent(KeyEvent event) {
+                // BaseInputConnection posts to the window. Dispatch while this connection still owns the target.
+                return hasCurrentTarget() && isFocused() && getRootView().dispatchKeyEvent(event);
+            }
 
             @Override
             public boolean finishComposingText() {
+                if (!hasCurrentTarget()) return false;
                 if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) mClient.logInfo(LOG_TAG, "IME: finishComposingText()");
                 super.finishComposingText();
 
@@ -359,6 +395,7 @@ public final class TerminalView extends View {
 
             @Override
             public boolean commitText(CharSequence text, int newCursorPosition) {
+                if (!hasCurrentTarget()) return false;
                 if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) {
                     mClient.logInfo(LOG_TAG, "IME: commitText(\"" + text + "\", " + newCursorPosition + ")");
                 }
@@ -374,6 +411,7 @@ public final class TerminalView extends View {
 
             @Override
             public boolean deleteSurroundingText(int leftLength, int rightLength) {
+                if (!hasCurrentTarget()) return false;
                 if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) {
                     mClient.logInfo(LOG_TAG, "IME: deleteSurroundingText(" + leftLength + ", " + rightLength + ")");
                 }
@@ -1091,7 +1129,7 @@ public final class TerminalView extends View {
     @RequiresApi(api = Build.VERSION_CODES.O)
     @Override
     public void autofill(AutofillValue value) {
-        if (value.isText()) {
+        if (mAutoFillType == AUTOFILL_TYPE_TEXT && isShown() && mTermSession != null && value.isText()) {
             mTermSession.write(value.getTextValue().toString());
         }
 
@@ -1194,10 +1232,8 @@ public final class TerminalView extends View {
 
         try {
             AutofillManager autofillManager = getAutoFillManagerService();
-            if (autofillManager != null && autofillManager.isEnabled()) {
-                resetAutoFill();
-                autofillManager.cancel();
-            }
+            resetAutoFill();
+            if (autofillManager != null) autofillManager.cancel();
         } catch (Exception e) {
             mClient.logStackTraceWithMessage(LOG_TAG, "Failed to cancel Autofill request", e);
         }
@@ -1467,6 +1503,7 @@ public final class TerminalView extends View {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        invalidateInputConnection();
 
         if (mTextSelectionCursorController != null) {
             // Might solve the following exception

@@ -15,9 +15,12 @@ import com.termux.app.TermuxService;
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.shell.command.environment.TermuxShellEnvironment;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
+import com.termux.terminal.TerminalSession;
 
 import java.io.File;
 import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Runs actions that need ssh only if it works, and otherwise explains why and offers to install or repair it. Shared by
@@ -48,14 +51,22 @@ final class SshRecovery {
     private final Executor mBackground;
     private final Executor mMain;
     private final Sessions mSessions;
+    private final Supplier<BooleanSupplier> mCaptureTarget;
 
     private boolean mIsChecking;
+    @Nullable private ResultHandler mPendingResult;
     @Nullable private AlertDialog mDialog;
     /** The state of the packages for which ssh worked, or {@code null}. */
     @Nullable private String mHealthyState;
 
     SshRecovery(@NonNull Activity activity, @NonNull File ssh, @NonNull Probe probe, @NonNull Executor background,
                 @NonNull Executor main, @NonNull Sessions sessions) {
+        this(activity, ssh, probe, background, main, sessions, () -> () -> true);
+    }
+
+    private SshRecovery(Activity activity, File ssh, Probe probe, Executor background,
+                        Executor main, Sessions sessions, Supplier<BooleanSupplier> captureTarget) {
+        mCaptureTarget = captureTarget;
         mActivity = activity;
         mSsh = ssh;
         mProbe = probe;
@@ -94,33 +105,49 @@ final class SshRecovery {
                     activity.getTermuxTerminalSessionClient().addNewSession(command.getExecutable(),
                         command.getArguments(), false, OpenSshInstall.SESSION_NAME);
                 }
+            }, () -> {
+                long generation = activity.getWorkspaceGeneration();
+                TerminalSession session = activity.getCurrentSession();
+                return () -> activity.isVisible() && generation == activity.getWorkspaceGeneration() &&
+                    session == activity.getCurrentSession();
             });
+    }
+
+    void cancelPendingAction() {
+        mPendingResult = null;
+        if (mDialog == null) return;
+        mDialog.dismiss();
+        mDialog = null;
     }
 
     /** Run {@code action} if ssh works. Further calls are ignored while it is checked or a dialog is shown. */
     void runIfHealthy(@NonNull Runnable action) {
-        if (mIsChecking || (mDialog != null && mDialog.isShowing())) return;
-        if (mSessions.showRunningInstall()) return;
+        if (mPendingResult != null || (mDialog != null && mDialog.isShowing())) return;
+        BooleanSupplier target = mCaptureTarget.get();
+        if (!isCurrent(target) || mSessions.showRunningInstall()) return;
 
         if (getPackageState().equals(mHealthyState)) {
             action.run();
             return;
         }
         check(result -> {
+            if (!isCurrent(target)) return;
             if (result.status == SshHealth.Status.HEALTHY) action.run();
-            else explain(result, action);
+            else explain(result, action, target);
         });
     }
 
     /** Should be called when an installation session ends, since only a check shows whether it worked. */
-    void onInstallFinished() {
+    void onInstallFinished(boolean showResult) {
         mHealthyState = null;
-        if (mIsChecking) return;
-        check(result -> {
+        if (mPendingResult != null) return;
+        BooleanSupplier target = mCaptureTarget.get();
+        check(!showResult ? null : result -> {
+            if (!isCurrent(target)) return;
             if (result.status == SshHealth.Status.HEALTHY)
                 Toast.makeText(mActivity, R.string.msg_ssh_works, Toast.LENGTH_LONG).show();
             else
-                explain(result, null);
+                explain(result, null, target);
         });
     }
 
@@ -128,7 +155,13 @@ final class SshRecovery {
         void handle(@NonNull SshHealth.Result result);
     }
 
-    private void check(@NonNull ResultHandler handler) {
+    private boolean isCurrent(BooleanSupplier target) {
+        return !mActivity.isFinishing() && !mActivity.isDestroyed() && target.getAsBoolean();
+    }
+
+    private void check(@Nullable ResultHandler handler) {
+        mPendingResult = handler;
+        if (mIsChecking) return;
         mIsChecking = true;
         mBackground.execute(() -> {
             // Taken before, so that a change during the check is noticed.
@@ -144,8 +177,11 @@ final class SshRecovery {
             mMain.execute(() -> {
                 mIsChecking = false;
                 mHealthyState = checked.status == SshHealth.Status.HEALTHY ? state : null;
-                if (mActivity.isFinishing() || mActivity.isDestroyed()) return;
-                handler.handle(checked);
+                ResultHandler pending = mPendingResult;
+                mPendingResult = null;
+                if (pending == null) return;
+                if (state.equals(getPackageState())) pending.handle(checked);
+                else check(pending);
             });
         });
     }
@@ -164,7 +200,7 @@ final class SshRecovery {
     }
 
     /** @param action What to run if the user continues anyway, which is only offered if nothing is known. */
-    private void explain(@NonNull SshHealth.Result result, @Nullable Runnable action) {
+    private void explain(@NonNull SshHealth.Result result, @Nullable Runnable action, BooleanSupplier target) {
         if (!result.diagnostics.isEmpty()) Logger.logError(LOG_TAG, "ssh -V failed: " + result.diagnostics);
         AlertDialog.Builder builder = new AlertDialog.Builder(mActivity).setNegativeButton(android.R.string.cancel, null);
 
@@ -174,8 +210,10 @@ final class SshRecovery {
             if (action != null) {
                 builder.setPositiveButton(R.string.action_ssh_check_again, (d, which) -> {
                     mDialog = null;
-                    runIfHealthy(action);
-                }).setNeutralButton(R.string.action_ssh_continue, (d, which) -> action.run());
+                    if (isCurrent(target)) runIfHealthy(action);
+                }).setNeutralButton(R.string.action_ssh_continue, (d, which) -> {
+                    if (isCurrent(target)) action.run();
+                });
             }
         } else {
             boolean isMissing = result.status == SshHealth.Status.MISSING;
@@ -189,6 +227,7 @@ final class SshRecovery {
             if (command != null) {
                 builder.setPositiveButton(isMissing ? R.string.action_ssh_install : R.string.action_ssh_repair,
                     (d, which) -> {
+                        if (!isCurrent(target)) return;
                         mHealthyState = null;
                         if (!mSessions.showRunningInstall()) mSessions.startInstall(command);
                     });

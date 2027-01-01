@@ -3,18 +3,24 @@ package com.termux.terminal;
 /** A circular byte buffer allowing one producer and one consumer thread. */
 final class ByteQueue {
 
-    private final byte[] mBuffer;
+    private final int mCapacity;
+    private byte[] mBuffer;
     private int mHead;
     private int mStoredBytes;
     private boolean mOpen = true;
 
     public ByteQueue(int size) {
-        mBuffer = new byte[size];
+        mCapacity = size;
     }
 
-    public synchronized void close() {
+    /** Cancel pending bytes and report whether this call closed the queue. */
+    public synchronized boolean close() {
+        if (!mOpen) return false;
         mOpen = false;
-        notify();
+        mStoredBytes = 0;
+        mBuffer = null;
+        notifyAll();
+        return true;
     }
 
     public synchronized int read(byte[] buffer, boolean block) {
@@ -32,7 +38,7 @@ final class ByteQueue {
         if (!mOpen) return -1;
 
         int totalRead = 0;
-        int bufferLength = mBuffer.length;
+        int bufferLength = mCapacity;
         boolean wasFull = bufferLength == mStoredBytes;
         int length = buffer.length;
         int offset = 0;
@@ -63,7 +69,7 @@ final class ByteQueue {
             throw new IllegalArgumentException("length <= 0");
         }
 
-        final int bufferLength = mBuffer.length;
+        final int bufferLength = mCapacity;
 
         synchronized (this) {
             while (lengthToWrite > 0) {
@@ -75,34 +81,30 @@ final class ByteQueue {
                     }
                 }
                 if (!mOpen) return false;
-                final boolean wasEmpty = mStoredBytes == 0;
-                int bytesToWriteBeforeWaiting = Math.min(lengthToWrite, bufferLength - mStoredBytes);
-                lengthToWrite -= bytesToWriteBeforeWaiting;
-
-                while (bytesToWriteBeforeWaiting > 0) {
-                    int tail = mHead + mStoredBytes;
-                    int oneRun;
-                    if (tail >= bufferLength) {
-                        // Buffer: [.............]
-                        // ________________H_______T
-                        // =>
-                        // Buffer: [.............]
-                        // ___________T____H
-                        // onRun= _____----_
-                        tail = tail - bufferLength;
-                        oneRun = mHead - tail;
-                    } else {
-                        oneRun = bufferLength - tail;
-                    }
-                    int bytesToCopy = Math.min(oneRun, bytesToWriteBeforeWaiting);
-                    System.arraycopy(buffer, offset, mBuffer, tail, bytesToCopy);
-                    offset += bytesToCopy;
-                    bytesToWriteBeforeWaiting -= bytesToCopy;
-                    mStoredBytes += bytesToCopy;
-                }
-                if (wasEmpty) notify();
+                int count = Math.min(lengthToWrite, bufferLength - mStoredBytes);
+                enqueue(buffer, offset, count);
+                offset += count;
+                lengthToWrite -= count;
             }
         }
         return true;
+    }
+
+    /** Offer all bytes without waiting for the consumer, or leave the queue unchanged. */
+    synchronized boolean offer(byte[] buffer, int offset, int count) {
+        if (!mOpen || count > mCapacity - mStoredBytes) return false;
+        if (count > 0) enqueue(buffer, offset, count);
+        return true;
+    }
+
+    private void enqueue(byte[] buffer, int offset, int count) {
+        if (mBuffer == null) mBuffer = new byte[mCapacity];
+        int tail = (mHead + mStoredBytes) % mCapacity;
+        int first = Math.min(count, mCapacity - tail);
+        System.arraycopy(buffer, offset, mBuffer, tail, first);
+        System.arraycopy(buffer, offset + first, mBuffer, 0, count - first);
+        boolean wasEmpty = mStoredBytes == 0;
+        mStoredBytes += count;
+        if (wasEmpty) notifyAll();
     }
 }

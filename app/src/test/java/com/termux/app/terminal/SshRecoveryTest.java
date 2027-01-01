@@ -85,6 +85,35 @@ public class SshRecoveryTest {
     }
 
     @Test
+    public void testCancelledActionDoesNotPreventReusingHealthyProbe() {
+        run();
+        mRecovery.cancelPendingAction();
+        finishChecks();
+        Assert.assertEquals(0, mRuns.get());
+
+        run();
+        Assert.assertEquals(1, mRuns.get());
+        Assert.assertEquals(1, mChecks);
+    }
+
+    @Test
+    public void testCancelledProbeCannotShowDialogAndWorkspaceChangeDismissesShownDialog() {
+        mStatus = SshHealth.Status.MISSING;
+        run();
+        mRecovery.cancelPendingAction();
+        finishChecks();
+        Assert.assertNull(getDialog());
+
+        run();
+        finishChecks();
+        AlertDialog dialog = getDialog();
+        Assert.assertTrue(dialog.isShowing());
+        mRecovery.cancelPendingAction();
+        Assert.assertFalse(dialog.isShowing());
+        Assert.assertTrue(mInstalls.isEmpty());
+    }
+
+    @Test
     public void testHealthyRunsAndIsNotCheckedAgain() {
         run();
         run();
@@ -95,6 +124,16 @@ public class SshRecoveryTest {
         run();
         Assert.assertEquals(2, mRuns.get());
         Assert.assertEquals(1, mChecks);
+    }
+
+    @Test
+    public void testBackgroundInstallResultCanBeReusedByAnExplicitRequest() {
+        mRecovery.onInstallFinished(false);
+        run();
+        finishChecks();
+
+        Assert.assertEquals(1, mChecks);
+        Assert.assertEquals(1, mRuns.get());
     }
 
     @Test
@@ -135,13 +174,13 @@ public class SshRecoveryTest {
 
         mIsInstalling = false;
         mStatus = SshHealth.Status.BROKEN;
-        mRecovery.onInstallFinished();
+        mRecovery.onInstallFinished(true);
         finishChecks();
         Assert.assertTrue("Not reported as repaired", getDialog().isShowing());
 
         click(DialogInterface.BUTTON_NEGATIVE);
         mStatus = SshHealth.Status.HEALTHY;
-        mRecovery.onInstallFinished();
+        mRecovery.onInstallFinished(true);
         finishChecks();
         run();
         Assert.assertEquals(1, mRuns.get());

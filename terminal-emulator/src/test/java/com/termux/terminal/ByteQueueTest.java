@@ -3,6 +3,26 @@ package com.termux.terminal;
 import junit.framework.TestCase;
 
 public class ByteQueueTest extends TestCase {
+    public void testCloseCancelsPendingInputAndRejectsFurtherOffers() {
+        ByteQueue queue = new ByteQueue(8);
+        assertTrue(queue.offer(new byte[]{1, 2, 3}, 0, 3));
+        assertTrue(queue.close());
+        assertFalse(queue.close());
+        assertFalse(queue.offer(new byte[]{4}, 0, 1));
+        assertEquals(-1, queue.read(new byte[8], false));
+    }
+
+    public void testOfferIsAtomicAcrossWraparoundAndCapacityExhaustion() {
+        ByteQueue queue = new ByteQueue(4);
+        assertTrue(queue.offer(new byte[]{1, 2, 3}, 0, 3));
+        assertEquals(2, queue.read(new byte[2], false));
+        assertFalse(queue.offer(new byte[]{4, 5, 6, 7}, 0, 4));
+        assertTrue(queue.offer(new byte[]{4, 5, 6}, 0, 3));
+        byte[] result = new byte[4];
+        assertEquals(4, queue.read(result, false));
+        assertTrue(java.util.Arrays.equals(new byte[]{3, 4, 5, 6}, result));
+    }
+
 
 	private static void assertArrayEquals(byte[] expected, byte[] actual) {
 		if (expected.length != actual.length) {

@@ -48,6 +48,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -77,6 +78,7 @@ public final class ShortcutBarController {
     private final CliLauncher mCliLauncher;
     private final SshLauncher mSshLauncher;
     private final SshRecovery mSshRecovery;
+    private final Set<Runnable> mPendingFocusActions = new LinkedHashSet<>();
     private final Map<NavigationAction, Runnable> mHandlers = new EnumMap<>(NavigationAction.class);
 
     private ListPopupWindow mMorePopup;
@@ -109,7 +111,7 @@ public final class ShortcutBarController {
             mActivity.getTermuxTerminalSessionClient().addNewSession(true, null));
         mHandlers.put(NavigationAction.EXTRA_KEYS, mActivity::toggleTerminalToolbar);
         mHandlers.put(NavigationAction.KEYBOARD, () ->
-            runWithWindowFocus(mActivity.getTerminalView(), () -> {
+            runForCurrentWorkspace(mActivity.getTerminalView(), () -> {
                 if (visibleAssistant() == null) toggleSoftKeyboard();
             }));
         mHandlers.put(NavigationAction.COPY_TRANSCRIPT, () ->
@@ -167,7 +169,7 @@ public final class ShortcutBarController {
     private void runAssistantInput(EmbeddedAssistant assistant, NavigationAction action) {
         WebView target = assistant.getInputView();
         if (target == null) return;
-        runWithWindowFocus(mActivity.getWindow().getDecorView(), () -> {
+        runForCurrentWorkspace(mActivity.getWindow().getDecorView(), () -> {
             if (target != assistant.getInputView() || !target.hasFocus()) return;
             if (action == NavigationAction.KEYBOARD) {
                 WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(target);
@@ -218,8 +220,9 @@ public final class ShortcutBarController {
     }
 
     /** Should be called when a session has ended, to check ssh again after it was installed or repaired. */
-    void onSessionFinished(@NonNull ExecutionCommand command) {
-        if (OpenSshInstall.isInstallSession(WattsCommand.SSH_EXECUTABLE, command)) mSshRecovery.onInstallFinished();
+    void onSessionFinished(@NonNull ExecutionCommand command, TerminalSession finishedSession) {
+        if (OpenSshInstall.isInstallSession(WattsCommand.SSH_EXECUTABLE, command))
+            mSshRecovery.onInstallFinished(finishedSession == mActivity.getCurrentSession() && visibleAssistant() == null);
     }
 
     /** Should be called when mActivity.onStart() is called, since the settings may have been changed. */
@@ -489,8 +492,7 @@ public final class ShortcutBarController {
             mActivity.getTerminalView().stopTextSelectionMode();
         mActivity.getTerminalView().setTopRow(0);
         mActivity.getTerminalView().invalidate();
-        session.getEmulator().paste("clear");
-        sendEnter();
+        session.getEmulator().paste("clear", true);
     }
 
     private void sendEnter() {
@@ -514,26 +516,69 @@ public final class ShortcutBarController {
         mActivity.getTermuxTerminalViewClient().onToggleSoftKeyboardRequest();
     }
 
-    /**
-     * Run {@code action} once the window of {@code view} has focus. When a modal window has focus, the input method
-     * ignores requests for the activity until the window manager returns focus.
-     */
-    @VisibleForTesting
-    static void runWithWindowFocus(@NonNull View view, @NonNull Runnable action) {
-        if (view.hasWindowFocus()) {
-            view.post(action);
-            return;
+    public void cancelDeferredActions() {
+        for (Runnable cancel : mPendingFocusActions) cancel.run();
+        mPendingFocusActions.clear();
+        mSshRecovery.cancelPendingAction();
+    }
+
+    private void runForCurrentWorkspace(View view, Runnable action) {
+        long generation = mActivity.getWorkspaceGeneration();
+        Object workspace = moreWorkspace();
+        TerminalSession session = mActivity.getCurrentSession();
+        class WorkspaceAction implements Runnable {
+            private Runnable cancel;
+
+            @Override
+            public void run() {
+                mPendingFocusActions.remove(cancel);
+                if (mActivity.isVisible() && !mActivity.isFinishing() && !mActivity.isDestroyed() &&
+                    generation == mActivity.getWorkspaceGeneration() && workspace == moreWorkspace() &&
+                    session == mActivity.getCurrentSession()) action.run();
+            }
         }
 
-        view.getViewTreeObserver().addOnWindowFocusChangeListener(new ViewTreeObserver.OnWindowFocusChangeListener() {
+        WorkspaceAction pending = new WorkspaceAction();
+        pending.cancel = runWithWindowFocus(view, pending);
+        mPendingFocusActions.add(pending.cancel);
+    }
+
+    /** Wait for window focus to return from a modal window, then let the IME observe the change first. */
+    @VisibleForTesting
+    static Runnable runWithWindowFocus(@NonNull View view, @NonNull Runnable action) {
+        class FocusAction implements ViewTreeObserver.OnWindowFocusChangeListener, Runnable {
+            private boolean cancelled;
+
+            void cancel() {
+                cancelled = true;
+                stopWaiting();
+                view.removeCallbacks(this);
+            }
+
+            void stopWaiting() {
+                ViewTreeObserver observer = view.getViewTreeObserver();
+                if (observer.isAlive()) observer.removeOnWindowFocusChangeListener(this);
+            }
+
             @Override
             public void onWindowFocusChanged(boolean hasFocus) {
-                if (!hasFocus) return;
-                view.getViewTreeObserver().removeOnWindowFocusChangeListener(this);
-                // Post since the input method is only told about the focus change after the listeners are called.
-                view.post(action);
+                if (!hasFocus || cancelled) return;
+                stopWaiting();
+                view.post(this);
             }
-        });
+
+            @Override
+            public void run() {
+                if (cancelled) return;
+                if (view.hasWindowFocus()) action.run();
+                else view.getViewTreeObserver().addOnWindowFocusChangeListener(this);
+            }
+        }
+
+        FocusAction pending = new FocusAction();
+        if (view.hasWindowFocus()) view.post(pending);
+        else view.getViewTreeObserver().addOnWindowFocusChangeListener(pending);
+        return pending::cancel;
     }
 
 }

@@ -3,6 +3,7 @@ package com.termux.app;
 import android.app.Notification;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.app.theme.OmaTermTheme;
@@ -20,6 +21,9 @@ import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 @RunWith(RobolectricTestRunner.class)
 public class WorkspaceLifecycleTest {
@@ -51,6 +55,45 @@ public class WorkspaceLifecycleTest {
         Assert.assertTrue(service.isTermuxSessionsEmpty());
 
         controller.pause().stop().destroy();
+    }
+
+    @Test
+    public void testDeferredActionIsCancelledOnStopAndRecreation() {
+        ShadowApplication application = Shadows.shadowOf(RuntimeEnvironment.getApplication());
+        TermuxService service = Robolectric.buildService(TermuxService.class).create().get();
+        Intent request = new Intent(RuntimeEnvironment.getApplication(), TermuxService.class);
+        application.setComponentNameAndServiceForBindService(request.getComponent(), service.onBind(request));
+        Bundle state = new Bundle();
+        state.putBoolean("empty_workspace", true);
+        ActivityController<TermuxActivity> controller = Robolectric.buildActivity(TermuxActivity.class)
+            .create(state).start().resume().visible();
+        ShadowLooper.idleMainLooper();
+
+        AtomicInteger runs = new AtomicInteger();
+        TermuxActivity first = controller.get();
+        controller.windowFocusChanged(false);
+        deferUntilFocused(first, runs);
+        controller.pause().stop().restart().resume().visible().windowFocusChanged(true);
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(0, runs.get());
+
+        controller.windowFocusChanged(false);
+        deferUntilFocused(first, runs);
+        controller.recreate().visible().windowFocusChanged(true);
+        ShadowLooper.idleMainLooper();
+        Assert.assertNotSame(first, controller.get());
+        Assert.assertEquals(0, runs.get());
+
+        deferUntilFocused(controller.get(), runs);
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(1, runs.get());
+        controller.pause().stop().destroy();
+    }
+
+    private static void deferUntilFocused(TermuxActivity activity, AtomicInteger runs) {
+        ReflectionHelpers.callInstanceMethod(activity.getShortcutBarController(), "runForCurrentWorkspace",
+            ReflectionHelpers.ClassParameter.from(View.class, activity.getWindow().getDecorView()),
+            ReflectionHelpers.ClassParameter.from(Runnable.class, runs::incrementAndGet));
     }
 
     @Test

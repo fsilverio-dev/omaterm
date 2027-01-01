@@ -456,6 +456,7 @@ public class SessionCloseTest {
         ReflectionHelpers.setField(renderer, "mFontWidth", 10f);
         ReflectionHelpers.setField(renderer, "mFontLineSpacing", 20);
         mActivityController.visible();
+        ReflectionHelpers.setField(mActivity, "mIsVisible", true);
         mActivityController.windowFocusChanged(true);
         return Shadows.shadowOf((InputMethodManager) mActivity.getSystemService(Context.INPUT_METHOD_SERVICE));
     }
@@ -591,6 +592,25 @@ public class SessionCloseTest {
         ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
         Assert.assertTrue(ime.isSoftInputVisible());
         shortcuts.run(NavigationAction.KEYBOARD);
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+    }
+
+    @Test
+    @Config(shadows = ShadowTerminalPty.class)
+    public void testKeyboardActionExpiresAfterSwitchingAwayAndBack() throws Exception {
+        ShadowInputMethodManager ime = setUpKeyboardWorkspace();
+        ShortcutBarController shortcuts = new ShortcutBarController(mActivity);
+        ReflectionHelpers.setField(mActivity, "mShortcutBarController", shortcuts);
+        TerminalSession first = addSession(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID);
+        TerminalSession second = addSession(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID);
+        mClient.setCurrentSession(first);
+
+        mActivityController.windowFocusChanged(false);
+        shortcuts.run(NavigationAction.KEYBOARD);
+        mClient.setCurrentSession(second);
+        mClient.setCurrentSession(first);
+        mActivityController.windowFocusChanged(true);
         ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
         Assert.assertFalse(ime.isSoftInputVisible());
     }

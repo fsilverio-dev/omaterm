@@ -396,6 +396,26 @@ public class EmbeddedAssistantTest {
         Assert.assertSame(pending, shadowOf(view).getLastEvaluatedJavascriptCallback());
     }
 
+    @Test
+    public void testComposerRetryStopsInBackgroundAndRestartsOnReturn() {
+        mActivity.setContentView(mContainer);
+        mAssistant.open(AssistantProvider.CHATGPT);
+        WebView view = parent();
+        supplyWebViewFocus(view);
+        finishNavigation(view, CONVERSATION);
+        ValueCallback<String> first = shadowOf(view).getLastEvaluatedJavascriptCallback();
+        Assert.assertNotNull(first);
+        first.onReceiveValue("false");
+
+        mAssistant.onStop();
+        ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS);
+        Assert.assertSame(first, shadowOf(view).getLastEvaluatedJavascriptCallback());
+
+        supplyWebViewFocus(view);
+        mAssistant.onStart();
+        Assert.assertNotSame(first, shadowOf(view).getLastEvaluatedJavascriptCallback());
+    }
+
     private static void supplyWebViewFocus(WebView view) {
         // Robolectric supplies a stub WebView without a renderer to establish Android focus.
         int focused = ReflectionHelpers.getStaticField(View.class, "PFLAG_FOCUSED");

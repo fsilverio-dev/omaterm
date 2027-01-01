@@ -36,6 +36,7 @@ import com.termux.terminal.TerminalSessionClient;
 import com.termux.terminal.TextStyle;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -145,6 +146,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
     @Override
     public void onSessionFinished(@NonNull TerminalSession finishedSession) {
+        if (finishedSession == mActivity.getCurrentSession()) mActivity.onWorkspaceChanged();
         TermuxService service = mActivity.getTermuxService();
 
         if (service == null || service.wantsToStop()) {
@@ -171,7 +173,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         // If not visible, then ssh is checked when it is used the next time.
         ShortcutBarController shortcutBar = mActivity.getShortcutBarController();
         if (shortcutBar != null && termuxSession != null && mActivity.isVisible() && !isClosedByUser)
-            shortcutBar.onSessionFinished(termuxSession.getExecutionCommand());
+            shortcutBar.onSessionFinished(termuxSession.getExecutionCommand(), finishedSession);
 
         if (mActivity.isVisible() && finishedSession != mActivity.getCurrentSession()) {
             // Show toast for non-current sessions that exit.
@@ -207,13 +209,30 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     }
 
     @Override
+    public void onInputRejected(@NonNull TerminalSession session) {
+        super.onInputRejected(session);
+        showInputFailure(session, R.string.msg_terminal_input_rejected);
+    }
+
+    @Override
+    public void onInputDeliveryFailed(@NonNull TerminalSession session, @NonNull IOException error) {
+        super.onInputDeliveryFailed(session, error);
+        showInputFailure(session, R.string.msg_terminal_input_delivery_failed);
+    }
+
+    private void showInputFailure(TerminalSession session, int message) {
+        if (mActivity.isVisible() && session == mActivity.getCurrentSession() && mActivity.getTerminalView().isShown())
+            mActivity.showToast(mActivity.getString(message), true);
+    }
+
+    @Override
     public void onPasteTextFromClipboard(@Nullable TerminalSession session) {
-        if (!mActivity.isVisible()) return;
+        if (!mActivity.isVisible() || !mActivity.getTerminalView().isShown()) return;
+        TerminalSession target = session == null ? mActivity.getCurrentSession() : session;
+        if (target == null || target != mActivity.getCurrentSession() || target.getEmulator() == null) return;
 
         String text = ShareUtils.getTextStringFromClipboardIfSet(mActivity, true);
-        // There is no emulator in an empty workspace.
-        if (text != null && mActivity.getTerminalView().mEmulator != null)
-            mActivity.getTerminalView().mEmulator.paste(text);
+        if (text != null) target.getEmulator().paste(text);
     }
 
     @Override
@@ -314,6 +333,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         if (session == null) return;
 
         if (mActivity.getTerminalView().attachSession(session)) {
+            mActivity.onWorkspaceChanged();
             // notify about switched session if not already displaying the session
             notifyOfSessionChange();
         }
@@ -632,8 +652,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
         termuxSessionsListView.setItemChecked(indexOfSession, true);
         // Delay is necessary otherwise sometimes scroll to newly added session does not happen
+        long workspace = mActivity.getWorkspaceGeneration();
         termuxSessionsListView.postDelayed(() -> {
-            if (session != mActivity.getCurrentSession()) return;
+            if (!mActivity.isVisible() || workspace != mActivity.getWorkspaceGeneration() ||
+                service != mActivity.getTermuxService() || session != mActivity.getCurrentSession()) return;
             int position = service.getIndexOfSession(session);
             if (position >= 0) termuxSessionsListView.smoothScrollToPosition(position);
         }, 1000);

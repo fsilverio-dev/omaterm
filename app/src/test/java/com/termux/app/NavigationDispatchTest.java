@@ -42,6 +42,7 @@ import com.termux.app.terminal.NavigationSettings;
 import com.termux.app.terminal.ShortcutBarController;
 import com.termux.app.terminal.TerminalFixtures;
 import com.termux.app.terminal.TermuxTerminalViewClient;
+import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
 import com.termux.shared.termux.settings.properties.TermuxAppSharedProperties;
 import com.termux.terminal.TerminalSession;
@@ -77,6 +78,8 @@ import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Collections;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Checks that the navigation actions reach their handlers. The activity is not created, since that would need the
@@ -156,6 +159,7 @@ public class NavigationDispatchTest {
         LayoutInflater.from(mActivity).inflate(R.layout.view_shortcut_bar, workspace, true);
         mActivity.setContentView(workspace);
         mActivityController.visible();
+        ReflectionHelpers.setField(mActivity, "mIsVisible", true);
         mActivityController.windowFocusChanged(true);
         mController.onCreate();
         ReflectionHelpers.setField(mActivity, "mShortcutBarController", mController);
@@ -466,6 +470,32 @@ public class NavigationDispatchTest {
         Assert.assertTrue(assistant.isShown());
     }
 
+    @Test
+    @Config(shadows = EditorShadow.class)
+    public void testDeferredAssistantInputExpiresEvenWhenReturningToSameEditor() throws Exception {
+        showSession(TerminalFixtures.createSession(20, 3, 100));
+        EmbeddedAssistant assistant = showAssistant();
+        WebView editor = assistant.getInputView();
+        EditorShadow input = Shadow.extract(editor);
+        setEditorFocus(editor, true);
+        mActivityController.windowFocusChanged(false);
+        mController.run(NavigationAction.PASTE);
+        mController.run(NavigationAction.ENTER);
+
+        assistant.hide();
+        AssistantLauncher.openPreferred(mActivity);
+        Assert.assertSame(editor, assistant.getInputView());
+        setEditorFocus(editor, true);
+        mActivityController.windowFocusChanged(true);
+        ShadowLooper.idleMainLooper();
+
+        Assert.assertEquals(0, input.pasteAction);
+        Assert.assertTrue(input.keys.isEmpty());
+        mController.run(NavigationAction.ENTER);
+        ShadowLooper.idleMainLooper();
+        assertEditorEnter(input);
+    }
+
     private static void setEditorFocus(WebView view, boolean focused) {
         // ShadowWebView supplies a fake renderer. Model its Android focus without a live editor.
         int focusedFlag = ReflectionHelpers.getStaticField(View.class, "PFLAG_FOCUSED");
@@ -513,6 +543,14 @@ public class NavigationDispatchTest {
         mActivity.mTerminalView.mEmulator = session == null ? null : session.getEmulator();
     }
 
+    private void showTerminalWindow() {
+        mActivity.setTheme(R.style.Theme_TermuxActivity_DayNight_NoActionBar);
+        LinearLayout host = new LinearLayout(mActivity);
+        host.addView(mActivity.mTerminalView, new LinearLayout.LayoutParams(0, 0));
+        mActivity.setContentView(host);
+        mActivityController.visible();
+    }
+
     private void assertToast(int message) {
         ShadowLooper.idleMainLooper();
         Assert.assertEquals(mActivity.getString(message), ShadowToast.getTextOfLatestToast());
@@ -555,8 +593,108 @@ public class NavigationDispatchTest {
         Assert.assertFalse(mActivity.mTerminalView.hasFocus());
     }
 
+    @Test(timeout = 10000)
+    public void testStalledPtyKeepsUiResponsiveAndPreservesPasteTabEnter() throws Exception {
+        TerminalSession first = TerminalFixtures.createSession(20, 3, 100);
+        showSession(first);
+        ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
+        ReflectionHelpers.setField(first, "mShellPid", 12345);
+        TerminalFixtures.append(first, "\033[?2004h");
+        String line = "echo café 😺";
+        String paste = String.join("\r\n", Collections.nCopies(800, line));
+        ClipboardManager clipboard = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("multiline", paste));
+
+        // No PTY consumer is running. A main-looper callback behind these actions must still execute.
+        Handler main = new Handler(Looper.getMainLooper());
+        main.post(() -> mController.run(NavigationAction.PASTE));
+        main.post(() -> mController.run(NavigationAction.TAB));
+        main.post(() -> mController.run(NavigationAction.ENTER));
+        AtomicBoolean responsive = new AtomicBoolean();
+        main.post(() -> responsive.set(true));
+        ShadowLooper.idleMainLooper();
+        Assert.assertTrue(responsive.get());
+
+        TerminalSession second = TerminalFixtures.createSession(20, 3, 100);
+        ReflectionHelpers.setField(second, "mShellPid", 12346);
+        mActivity.mTerminalView.attachSession(second);
+        Object firstQueue = ReflectionHelpers.getField(first, "mTerminalToProcessIOQueue");
+        Object secondQueue = ReflectionHelpers.getField(second, "mTerminalToProcessIOQueue");
+        Assert.assertEquals("", readTerminalInput(secondQueue));
+        Assert.assertEquals("\033[200~" + paste.replace("\r\n", "\r") + "\033[201~\t\r",
+            readTerminalInput(firstQueue, 32768));
+    }
+
+    @Test
+    public void testOverCapacityRejectsEntirePasteAndPreservesAcceptedBytes() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        showSession(session);
+        showTerminalWindow();
+        ReflectionHelpers.setField(mActivity, "mIsVisible", true);
+        ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
+        ReflectionHelpers.setField(session, "mShellPid", 12345);
+        session.updateTerminalSessionClient(new TermuxTerminalSessionActivityClient(mActivity));
+        TerminalFixtures.append(session, "\033[?2004h");
+        int capacity = ReflectionHelpers.getStaticField(TerminalSession.class, "INPUT_CAPACITY_BYTES");
+        byte[] accepted = new byte[capacity - 6];
+        Arrays.fill(accepted, (byte) 'a');
+        session.write(accepted, 0, accepted.length);
+        session.getEmulator().paste("😺");
+        assertToast(R.string.msg_terminal_input_rejected);
+        Object queue = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+        Assert.assertEquals(new String(accepted, StandardCharsets.UTF_8), readTerminalInput(queue, capacity));
+        session.getEmulator().paste("é");
+        Assert.assertEquals("\033[200~é\033[201~", readTerminalInput(queue));
+    }
+
+    @Test
+    public void testSessionExitCancelsPendingPtyInput() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        ReflectionHelpers.setField(session, "mShellPid", 12345);
+        session.write("pending");
+        ReflectionHelpers.callInstanceMethod(session, "cleanupResources",
+            ReflectionHelpers.ClassParameter.from(int.class, 0));
+        Assert.assertFalse(session.isRunning());
+        Assert.assertFalse(session.tryWriteInput("after close"));
+        Object queue = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+        int length = ReflectionHelpers.callInstanceMethod(queue, "read",
+            ReflectionHelpers.ClassParameter.from(byte[].class, new byte[8]),
+            ReflectionHelpers.ClassParameter.from(boolean.class, false));
+        Assert.assertEquals(-1, length);
+    }
+
+    @Test
+    public void testOldImeConnectionCannotWriteAfterSessionSwitchAndReturn() throws Exception {
+        TerminalSession first = TerminalFixtures.createSession(20, 3, 100);
+        TerminalSession second = TerminalFixtures.createSession(20, 3, 100);
+        showSession(first);
+        showTerminalWindow();
+        ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
+        ReflectionHelpers.setField(first, "mShellPid", 12345);
+        ReflectionHelpers.setField(second, "mShellPid", 12346);
+        InputConnection original = mActivity.mTerminalView.onCreateInputConnection(new EditorInfo());
+        Assert.assertTrue(original.commitText("é", 1));
+
+        mActivity.mTerminalView.attachSession(second);
+        mActivity.mTerminalView.mEmulator = second.getEmulator();
+        Assert.assertFalse(original.commitText("stale", 1));
+        Assert.assertFalse(original.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL)));
+        Assert.assertEquals("", readTerminalInput(ReflectionHelpers.getField(second, "mTerminalToProcessIOQueue")));
+
+        mActivity.mTerminalView.attachSession(first);
+        mActivity.mTerminalView.mEmulator = first.getEmulator();
+        Assert.assertFalse(original.finishComposingText());
+        InputConnection replacement = mActivity.mTerminalView.onCreateInputConnection(new EditorInfo());
+        Assert.assertTrue(replacement.commitText("😺", 1));
+        Assert.assertEquals("é😺", readTerminalInput(ReflectionHelpers.getField(first, "mTerminalToProcessIOQueue")));
+    }
+
     private static String readTerminalInput(Object input) {
-        byte[] bytes = new byte[64];
+        return readTerminalInput(input, 64);
+    }
+
+    private static String readTerminalInput(Object input, int capacity) {
+        byte[] bytes = new byte[capacity];
         int length = ReflectionHelpers.callInstanceMethod(input, "read",
             ReflectionHelpers.ClassParameter.from(byte[].class, bytes),
             ReflectionHelpers.ClassParameter.from(boolean.class, false));

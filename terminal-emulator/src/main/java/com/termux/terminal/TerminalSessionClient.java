@@ -3,6 +3,8 @@ package com.termux.terminal;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.io.IOException;
+
 /**
  * The interface for communication between {@link TerminalSession} and its client. It is used to
  * send callbacks to the client when {@link TerminalSession} changes or for sending other
@@ -19,6 +21,16 @@ public interface TerminalSessionClient {
     void onCopyTextToClipboard(@NonNull TerminalSession session, String text);
 
     void onPasteTextFromClipboard(@Nullable TerminalSession session);
+
+    /** A write could not be accepted by the session's input queue. */
+    default void onInputRejected(@NonNull TerminalSession session) {
+        logWarn("TerminalSession", "Terminal input queue could not accept a write");
+    }
+
+    /** The PTY failed while delivering accepted bytes. */
+    default void onInputDeliveryFailed(@NonNull TerminalSession session, @NonNull IOException error) {
+        logStackTraceWithMessage("TerminalSession", "Failed to deliver queued terminal input", error);
+    }
 
     void onBell(@NonNull TerminalSession session);
 
