@@ -28,7 +28,7 @@ public class NavigationSettingsTest {
         NavigationAction.SHELL, NavigationAction.SSH, NavigationAction.CHATGPT, NavigationAction.SESSIONS);
     private static final List<NavigationAction> DEFAULT_MORE = Arrays.asList(NavigationAction.RENAME_SESSION,
         NavigationAction.RECOVERY_SESSION, NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD,
-        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.ENTER, NavigationAction.CLEAR,
+        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.ENTER, NavigationAction.TAB, NavigationAction.CLEAR,
         NavigationAction.SETTINGS);
 
     private final Context mContext = RuntimeEnvironment.getApplication();
@@ -261,7 +261,8 @@ public class NavigationSettingsTest {
         // With Assistant hidden from the bar, so that it belongs into this menu.
         Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
         Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT,
-            NavigationAction.ENTER, NavigationAction.CLEAR, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT,
+            NavigationAction.ENTER, NavigationAction.TAB, NavigationAction.CLEAR, NavigationAction.KEYBOARD,
+            NavigationAction.COPY_TRANSCRIPT,
             NavigationAction.HELP, NavigationAction.RENAME_SESSION,
             NavigationAction.EXTRA_KEYS, NavigationAction.SHARE_TRANSCRIPT, NavigationAction.SETTINGS), getMore());
 
@@ -269,11 +270,11 @@ public class NavigationSettingsTest {
         Assert.assertTrue(mSettings.setVisible(Menu.MORE, NavigationAction.CLEAR, false));
         Assert.assertTrue(mSettings.move(Menu.MORE, NavigationAction.COPY_TRANSCRIPT, true));
         Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT,
-            NavigationAction.ENTER, NavigationAction.COPY_TRANSCRIPT, NavigationAction.KEYBOARD), getMore().subList(0, 4));
+            NavigationAction.ENTER, NavigationAction.TAB, NavigationAction.COPY_TRANSCRIPT), getMore().subList(0, 4));
     }
 
     @Test
-    public void testEnterIsAddedAfterPasteInExistingPreferences() {
+    public void testEnterAndTabAreAddedToExistingPreferences() {
         String legacyMore = "clear:0,help:1,paste:1,keyboard:0,copy_transcript:1,rename_session:1," +
             "recovery_session:1,extra_keys:1,chatgpt:1,chatgpt_conversations:0,select_url:0,share_transcript:0," +
             "autofill_username:0,autofill_password:0,reset_terminal:0,kill_process:0,keep_screen_on:0," +
@@ -283,7 +284,8 @@ public class NavigationSettingsTest {
         store(Menu.SHORTCUT_BAR, legacyBar);
 
         Assert.assertEquals(Arrays.asList(NavigationAction.HELP, NavigationAction.PASTE, NavigationAction.ENTER,
-            NavigationAction.COPY_TRANSCRIPT, NavigationAction.RENAME_SESSION, NavigationAction.RECOVERY_SESSION,
+            NavigationAction.TAB, NavigationAction.COPY_TRANSCRIPT, NavigationAction.RENAME_SESSION,
+            NavigationAction.RECOVERY_SESSION,
             NavigationAction.EXTRA_KEYS, NavigationAction.SHELL, NavigationAction.SETTINGS), getMore());
         Assert.assertEquals(Arrays.asList(NavigationAction.SESSIONS, NavigationAction.WATTS,
             NavigationAction.SSH, NavigationAction.CHATGPT), getBar());
@@ -297,6 +299,11 @@ public class NavigationSettingsTest {
         Assert.assertTrue(reloaded.setVisible(Menu.MORE, NavigationAction.ENTER, true));
         Assert.assertEquals(Arrays.asList(NavigationAction.HELP, NavigationAction.ENTER, NavigationAction.PASTE),
             getMore().subList(0, 3));
+
+        Assert.assertTrue(mSettings.move(Menu.MORE, NavigationAction.TAB, true));
+        Assert.assertEquals(getMore().indexOf(NavigationAction.PASTE) - 1, getMore().indexOf(NavigationAction.TAB));
+        Assert.assertTrue(mSettings.setVisible(Menu.MORE, NavigationAction.TAB, false));
+        Assert.assertFalse(new NavigationSettings(mContext).getVisibleActions(Menu.MORE).contains(NavigationAction.TAB));
     }
 
     @Test

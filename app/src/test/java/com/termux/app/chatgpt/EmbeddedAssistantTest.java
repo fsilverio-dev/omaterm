@@ -1,16 +1,18 @@
 package com.termux.app.chatgpt;
 
+import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.RoboCookieManager;
-import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.webkit.ValueCallback;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -33,10 +35,13 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowCookieManager;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import static org.robolectric.Shadows.shadowOf;
 
@@ -335,6 +340,68 @@ public class EmbeddedAssistantTest {
         AssistantSettings.preferences(mActivity).edit().putBoolean(AssistantSettings.CONTINUE_SESSION, false).apply();
         mAssistant.open(AssistantProvider.CHATGPT);
         Assert.assertEquals(AssistantProvider.CHATGPT.home, shadowOf(parent()).getLastLoadedUrl());
+    }
+
+    @Test
+    public void testComposerFocusOnLoadAndReturnWithoutRequestingIme() {
+        mActivity.setContentView(mContainer);
+        InputMethodManager ime = (InputMethodManager) mActivity.getSystemService(Context.INPUT_METHOD_SERVICE);
+        for (AssistantProvider provider : AssistantProvider.values()) {
+            Assert.assertTrue(mAssistant.open(provider));
+            WebView view = parent();
+            Assert.assertNull(shadowOf(view).getLastEvaluatedJavascript());
+
+            Assert.assertSame(view, mAssistant.getInputView());
+            supplyWebViewFocus(view);
+            finishNavigation(view, provider.home);
+            String script = shadowOf(view).getLastEvaluatedJavascript();
+            Assert.assertNotNull(provider.name(), script);
+            Assert.assertTrue(script.contains(provider.name()));
+            ValueCallback<String> first = shadowOf(view).getLastEvaluatedJavascriptCallback();
+            mAssistant.hide();
+            Assert.assertTrue(mAssistant.showLoaded());
+            Assert.assertSame(view, parent());
+            Assert.assertEquals(provider.home, view.getUrl());
+            supplyWebViewFocus(view);
+            mAssistant.onStart();
+            Assert.assertNotSame(first, shadowOf(view).getLastEvaluatedJavascriptCallback());
+            Assert.assertFalse(shadowOf(ime).isSoftInputVisible());
+        }
+    }
+
+    @Test
+    public void testComposerFocusSkipsSignInAndCancelsRetryWhenHidden() {
+        mActivity.setContentView(mContainer);
+        mAssistant.open(AssistantProvider.CHATGPT);
+        ShadowLooper.idleMainLooper();
+        WebView view = parent();
+        Assert.assertSame(view, mAssistant.getInputView());
+        supplyWebViewFocus(view);
+        finishNavigation(view, AUTH);
+        Assert.assertNull(shadowOf(view).getLastEvaluatedJavascript());
+
+        finishNavigation(view, CONVERSATION);
+        ValueCallback<String> pending = shadowOf(view).getLastEvaluatedJavascriptCallback();
+        Assert.assertNotNull(pending);
+        pending.onReceiveValue("false");
+        ShadowLooper.idleMainLooper(301, TimeUnit.MILLISECONDS);
+        Assert.assertSame(view, mAssistant.getInputView());
+        Assert.assertTrue(view.hasFocus());
+        Assert.assertNotSame(pending, shadowOf(view).getLastEvaluatedJavascriptCallback());
+
+        pending = shadowOf(view).getLastEvaluatedJavascriptCallback();
+        pending.onReceiveValue("false");
+        mAssistant.hide();
+        ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS);
+        Assert.assertSame(pending, shadowOf(view).getLastEvaluatedJavascriptCallback());
+    }
+
+    private static void supplyWebViewFocus(WebView view) {
+        // Robolectric supplies a stub WebView without a renderer to establish Android focus.
+        int focused = ReflectionHelpers.getStaticField(View.class, "PFLAG_FOCUSED");
+        int flags = ReflectionHelpers.getField(view, "mPrivateFlags");
+        ReflectionHelpers.setField(view, "mPrivateFlags", flags | focused);
+        Assert.assertTrue(view.hasFocus());
     }
 
     private void finishNavigation(WebView view, String url) {

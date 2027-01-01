@@ -12,6 +12,7 @@ import android.os.Message;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -20,6 +21,7 @@ import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import androidx.appcompat.widget.ListPopupWindow;
 import androidx.appcompat.widget.PopupMenu;
 
 import com.termux.R;
@@ -149,6 +151,7 @@ public class NavigationDispatchTest {
         mActivityController.visible();
         mActivityController.windowFocusChanged(true);
         mController.onCreate();
+        ReflectionHelpers.setField(mActivity, "mShortcutBarController", mController);
         EmbeddedAssistant assistant = new EmbeddedAssistant(mActivity, browser);
         ReflectionHelpers.setField(mActivity, "mEmbeddedAssistant", assistant);
         mActivity.getSharedPreferences(AssistantSettings.STORE, Context.MODE_PRIVATE)
@@ -170,7 +173,7 @@ public class NavigationDispatchTest {
         mController.updateMenuState(menu);
         for (NavigationAction action : Arrays.asList(NavigationAction.CLEAR, NavigationAction.COPY_TRANSCRIPT,
             NavigationAction.RENAME_SESSION, NavigationAction.RESET_TERMINAL, NavigationAction.SHARE_TRANSCRIPT,
-            NavigationAction.REPORT_ISSUE)) {
+            NavigationAction.REPORT_ISSUE, NavigationAction.TAB)) {
             Assert.assertFalse(action.name(), menu.findItem(action.ordinal()).isEnabled());
             mController.run(action); // Exercise the dispatch guard independently of the menu.
             Assert.assertTrue(assistant.isShown());
@@ -181,6 +184,116 @@ public class NavigationDispatchTest {
             Assert.assertTrue(action.name(), menu.findItem(action.ordinal()).isEnabled());
         assertStarts(NavigationAction.SETTINGS, SettingsActivity.class);
         Assert.assertTrue(assistant.isShown());
+    }
+
+    @Test
+    @Config(shadows = EditorShadow.class)
+    public void testMoreKeepsOnePopupForPasteAndEnterAndBackOnlyClosesMenu() throws Exception {
+        TerminalSession terminal = TerminalFixtures.createSession(20, 3, 100);
+        showSession(terminal);
+        EmbeddedAssistant assistant = showAssistant();
+        WebView editor = assistant.getInputView();
+        EditorShadow input = Shadow.extract(editor);
+        setEditorFocus(editor, true);
+
+        mActivity.findViewById(R.id.shortcut_more).performClick();
+        ListPopupWindow popup = ReflectionHelpers.getField(mController, "mMorePopup");
+        Assert.assertFalse(popup.isModal());
+        // The Robolectric popup simulates a separate window. Keep the host focus as Android does for this popup.
+        mActivityController.windowFocusChanged(true);
+        setEditorFocus(editor, true);
+        clickMore(popup, NavigationAction.PASTE);
+        clickMore(popup, NavigationAction.ENTER);
+        ShadowLooper.idleMainLooper();
+        Assert.assertTrue(popup.isShowing());
+        Assert.assertEquals(android.R.id.paste, input.pasteAction);
+        assertEditorEnter(input);
+        Assert.assertSame(terminal, mActivity.getCurrentSession());
+
+        mActivity.onBackPressed();
+        Assert.assertFalse(popup.isShowing());
+        Assert.assertTrue(assistant.isShown());
+
+        mActivity.findViewById(R.id.shortcut_more).performClick();
+        popup = ReflectionHelpers.getField(mController, "mMorePopup");
+        clickMore(popup, NavigationAction.SETTINGS);
+        Assert.assertFalse(popup.isShowing());
+        Assert.assertEquals(SettingsActivity.class.getName(),
+            Shadows.shadowOf(mActivity).getNextStartedActivity().getComponent().getClassName());
+    }
+
+    @Test
+    public void testCopyTranscriptKeepsTerminalMoreOpen() throws Exception {
+        TerminalSession terminal = TerminalFixtures.createSession(20, 3, 100);
+        showSession(terminal);
+        TerminalFixtures.append(terminal, "visible output");
+        showAssistant().hide();
+        mActivity.findViewById(R.id.shortcut_more).performClick();
+        ListPopupWindow popup = ReflectionHelpers.getField(mController, "mMorePopup");
+        clickMore(popup, NavigationAction.COPY_TRANSCRIPT);
+        Assert.assertTrue(popup.isShowing());
+        assertToast(R.string.msg_transcript_copied);
+        Assert.assertSame(terminal, mActivity.getCurrentSession());
+    }
+
+    @Test
+    public void testTabWritesOnlyToTheActiveTerminalAndKeepsMoreOpen() throws Exception {
+        TerminalSession terminal = TerminalFixtures.createSession(20, 3, 100);
+        showSession(terminal);
+        ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
+        ReflectionHelpers.setField(terminal, "mShellPid", 12345);
+        Object input = ReflectionHelpers.getField(terminal, "mTerminalToProcessIOQueue");
+        EmbeddedAssistant assistant = showAssistant();
+        assistant.hide();
+
+        View more = mActivity.findViewById(R.id.shortcut_more);
+        more.performClick();
+        ListPopupWindow popup = ReflectionHelpers.getField(mController, "mMorePopup");
+        clickMore(popup, NavigationAction.TAB);
+        Assert.assertEquals("\t", readTerminalInput(input));
+        Assert.assertTrue(popup.isShowing());
+        Assert.assertTrue(mController.dismissMoreMenu());
+
+        AssistantLauncher.openPreferred(mActivity);
+        more.performClick();
+        ListPopupWindow assistantPopup = ReflectionHelpers.getField(mController, "mMorePopup");
+        for (int i = 0; i < assistantPopup.getListView().getCount(); i++) {
+            MenuItem item = (MenuItem) assistantPopup.getListView().getItemAtPosition(i);
+            if (item.getItemId() == NavigationAction.TAB.ordinal()) {
+                Assert.assertFalse(item.isEnabled());
+                Assert.assertFalse(assistantPopup.getListView().getAdapter().isEnabled(i));
+                mController.run(NavigationAction.TAB);
+                Assert.assertEquals("", readTerminalInput(input));
+                Assert.assertTrue(assistantPopup.isShowing());
+                return;
+            }
+        }
+        Assert.fail("Missing Tab action in Assistant More menu");
+    }
+
+    @Test
+    public void testMoreDismissesWhenWorkspaceChanges() {
+        EmbeddedAssistant assistant = showAssistant();
+        View more = mActivity.findViewById(R.id.shortcut_more);
+        more.performClick();
+        ListPopupWindow popup = ReflectionHelpers.getField(mController, "mMorePopup");
+        Assert.assertTrue(popup.isShowing());
+        assistant.hide();
+        more.getViewTreeObserver().dispatchOnGlobalLayout();
+        Assert.assertFalse(popup.isShowing());
+        Assert.assertNull(ReflectionHelpers.getField(mController, "mMorePopup"));
+    }
+
+    private static void clickMore(ListPopupWindow popup, NavigationAction action) {
+        for (int position = 0; position < popup.getListView().getCount(); position++) {
+            MenuItem item = (MenuItem) popup.getListView().getItemAtPosition(position);
+            if (item.getItemId() == action.ordinal()) {
+                Assert.assertTrue(item.isEnabled());
+                Assert.assertTrue(popup.performItemClick(position));
+                return;
+            }
+        }
+        Assert.fail("Missing More action " + action);
     }
 
     @Test

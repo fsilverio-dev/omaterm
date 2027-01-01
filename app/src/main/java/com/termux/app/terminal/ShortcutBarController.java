@@ -10,13 +10,19 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.webkit.WebView;
+import android.widget.ArrayAdapter;
+import android.widget.CheckedTextView;
+import android.widget.ListView;
+import android.widget.PopupWindow;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
+import androidx.appcompat.widget.ListPopupWindow;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -37,6 +43,7 @@ import com.termux.shared.shell.command.ExecutionCommand;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.terminal.TerminalSession;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -59,12 +66,19 @@ public final class ShortcutBarController {
         NavigationAction.KEEP_SCREEN_ON, NavigationAction.HELP,
         NavigationAction.SETTINGS);
 
+    private static final Set<NavigationAction> KEEP_MORE_OPEN = EnumSet.of(NavigationAction.PASTE,
+        NavigationAction.ENTER, NavigationAction.TAB, NavigationAction.CLEAR, NavigationAction.COPY_TRANSCRIPT,
+        NavigationAction.KEYBOARD,
+        NavigationAction.EXTRA_KEYS, NavigationAction.KEEP_SCREEN_ON, NavigationAction.RESET_TERMINAL);
+
     private final TermuxActivity mActivity;
     private final NavigationSettings mNavigationSettings;
     private final CliLauncher mCliLauncher;
     private final SshLauncher mSshLauncher;
     private final SshRecovery mSshRecovery;
     private final Map<NavigationAction, Runnable> mHandlers = new EnumMap<>(NavigationAction.class);
+
+    private ListPopupWindow mMorePopup;
 
     public ShortcutBarController(@NonNull TermuxActivity activity) {
         mActivity = activity;
@@ -101,6 +115,7 @@ public final class ShortcutBarController {
             mActivity.getTermuxTerminalViewClient().copySessionTranscript());
         mHandlers.put(NavigationAction.PASTE, () -> mActivity.getTermuxTerminalViewClient().doPaste());
         mHandlers.put(NavigationAction.ENTER, this::sendEnter);
+        mHandlers.put(NavigationAction.TAB, this::sendTab);
         mHandlers.put(NavigationAction.CLEAR, this::clearShell);
 
         mHandlers.put(NavigationAction.SELECT_URL, () ->
@@ -257,21 +272,114 @@ public final class ShortcutBarController {
 
 
     private void showMoreMenu(@NonNull View anchor) {
-        EmbeddedAssistant assistantAtOpen = visibleAssistant();
-        TerminalSession sessionAtOpen = mActivity.getCurrentSession();
-        PopupMenu popup = new PopupMenu(mActivity, anchor);
-        popup.setForceShowIcon(true);
-        addMenuItems(popup.getMenu(), mNavigationSettings.getVisibleActions(NavigationSettings.Menu.MORE));
-        updateMenuState(popup.getMenu());
-        popup.setOnMenuItemClickListener(item -> {
-            if (assistantAtOpen != visibleAssistant()) return false;
+        if (dismissMoreMenu()) return;
+        Object workspace = moreWorkspace();
+        Menu menu = new PopupMenu(mActivity, anchor).getMenu();
+        addMenuItems(menu, mNavigationSettings.getVisibleActions(NavigationSettings.Menu.MORE));
+        updateMenuState(menu);
+        List<MenuItem> visibleItems = new ArrayList<>();
+        for (int i = 0; i < menu.size(); i++) {
+            if (menu.getItem(i).isVisible()) visibleItems.add(menu.getItem(i));
+        }
+
+        ListPopupWindow popup = new ListPopupWindow(mActivity);
+        mMorePopup = popup;
+        popup.setAnchorView(anchor);
+        popup.setDropDownGravity(Gravity.END);
+        int maxWidth = Math.round(280 * anchor.getResources().getDisplayMetrics().density);
+        popup.setWidth(Math.min(maxWidth, anchor.getResources().getDisplayMetrics().widthPixels));
+        // Keep the activity (and its editor input connection) focused when a row is tapped.
+        popup.setModal(false);
+        popup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NEEDED);
+        popup.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        ArrayAdapter<MenuItem> adapter = new ArrayAdapter<MenuItem>(mActivity,
+            android.R.layout.simple_list_item_multiple_choice, visibleItems) {
+            @Override public boolean areAllItemsEnabled() { return false; }
+            @Override public boolean isEnabled(int position) { return getItem(position).isEnabled(); }
+
+            @NonNull
+            @Override
+            public View getView(int position, View recycled, @NonNull ViewGroup parent) {
+                CheckedTextView row = (CheckedTextView) super.getView(position, recycled, parent);
+                MenuItem item = getItem(position);
+                row.setText(item.getTitle());
+                row.setEnabled(item.isEnabled());
+                row.setChecked(item.isChecked());
+                int checkmark = item.isChecked() ? android.R.drawable.checkbox_on_background :
+                    android.R.drawable.checkbox_off_background;
+                row.setCheckMarkDrawable(item.isCheckable() ? checkmark : 0);
+                row.setCompoundDrawablesRelativeWithIntrinsicBounds(item.getIcon(), null, null, null);
+                row.setCompoundDrawablePadding(Math.round(12 * row.getResources().getDisplayMetrics().density));
+                return row;
+            }
+        };
+        popup.setAdapter(adapter);
+        popup.setOnItemClickListener((parent, row, position, id) -> {
+            if (workspace != moreWorkspace()) {
+                dismissMoreMenu();
+                return;
+            }
+            MenuItem item = adapter.getItem(position);
+            updateMenuState(menu);
+            if (!item.isEnabled() || !item.isVisible()) {
+                adapter.notifyDataSetChanged();
+                return;
+            }
             NavigationAction action = NavigationAction.values()[item.getItemId()];
-            if (!GLOBAL_ACTIONS.contains(action) && !WORKSPACE_SHORTCUTS.contains(action) &&
-                assistantAtOpen == null && sessionAtOpen != mActivity.getCurrentSession()) return false;
+            if (!KEEP_MORE_OPEN.contains(action)) dismissMoreMenu();
             run(action);
-            return true;
+            if (mMorePopup == popup) {
+                updateMenuState(menu);
+                adapter.notifyDataSetChanged();
+            }
+        });
+        ViewTreeObserver.OnGlobalLayoutListener workspaceListener = () -> {
+            if (workspace != moreWorkspace()) dismissMoreMenu();
+        };
+        anchor.getViewTreeObserver().addOnGlobalLayoutListener(workspaceListener);
+        popup.setOnDismissListener(() -> {
+            if (anchor.getViewTreeObserver().isAlive())
+                anchor.getViewTreeObserver().removeOnGlobalLayoutListener(workspaceListener);
+            if (mMorePopup == popup) mMorePopup = null;
         });
         popup.show();
+    }
+
+    private Object moreWorkspace() {
+        EmbeddedAssistant assistant = visibleAssistant();
+        if (assistant == null) return mActivity.getCurrentSession();
+        WebView editor = assistant.getInputView();
+        return editor == null ? assistant : editor;
+    }
+
+    public boolean dismissMoreMenu() {
+        if (mMorePopup == null) return false;
+        mMorePopup.dismiss();
+        return true;
+    }
+
+    /** Navigate the non-modal list without taking keyboard focus from the workspace. */
+    public boolean onMoreKeyDown(int keyCode, KeyEvent event) {
+        if (mMorePopup == null) return false;
+        ListView list = mMorePopup.getListView();
+        if (list == null) return false;
+        int selected = list.getSelectedItemPosition();
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            int step = keyCode == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1;
+            int start = selected < 0 && step < 0 ? list.getCount() : selected;
+            for (int position = start + step; position >= 0 && position < list.getCount(); position += step) {
+                if (list.getAdapter().isEnabled(position)) {
+                    mMorePopup.setSelection(position);
+                    break;
+                }
+            }
+            return true;
+        }
+        if (selected >= 0 && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            if (event.getRepeatCount() == 0) mMorePopup.performItemClick(selected);
+            return true;
+        }
+        return false;
     }
 
     /** Add {@code actions} to {@code menu}. The item ids are the ordinals of the actions. */
@@ -318,6 +426,7 @@ public final class ShortcutBarController {
                     item.setEnabled(canClearShell(session));
                     break;
                 case ENTER:
+                case TAB:
                 case KEYBOARD:
                     item.setEnabled(hasTerminalInput(session));
                     break;
@@ -375,6 +484,14 @@ public final class ShortcutBarController {
             new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
     }
 
+    private void sendTab() {
+        if (!hasTerminalInput(mActivity.getCurrentSession())) return;
+        // Use the terminal's key mapping with no modifiers, even if an extra key is latched.
+        if (mActivity.getTerminalView().isSelectingText())
+            mActivity.getTerminalView().stopTextSelectionMode();
+        mActivity.getTerminalView().handleKeyCode(KeyEvent.KEYCODE_TAB, 0);
+    }
+
     private void toggleSoftKeyboard() {
         // Keep the focus of the toolbar text input if it is being used, since it also receives soft keyboard input.
         if (!mActivity.isTerminalToolbarShown() || !mActivity.isTerminalToolbarTextInputViewSelected())
@@ -383,9 +500,8 @@ public final class ShortcutBarController {
     }
 
     /**
-     * Run {@code action} once the window of {@code view} has focus. A popup menu still has it while its item
-     * click is handled, and the window manager only gives it back some time after the popup is dismissed.
-     * Until then the input method is not connected to the window and ignores requests to show it.
+     * Run {@code action} once the window of {@code view} has focus. When a modal window has focus, the input method
+     * ignores requests for the activity until the window manager returns focus.
      */
     @VisibleForTesting
     static void runWithWindowFocus(@NonNull View view, @NonNull Runnable action) {

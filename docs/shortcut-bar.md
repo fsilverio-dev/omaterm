@@ -51,16 +51,21 @@ When the embedded Assistant is visible, More keeps it open. Paste, Enter and Key
 editor. Terminal-only actions are disabled. Settings and other global actions remain available. Use a terminal
 shortcut to switch back to a terminal workspace.
 
-The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Enter, Clear
+The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Enter, Tab, Clear
 and Settings. Navigation actions appear as needed for hidden shortcuts. See
 [terminal actions](terminal.md) for **Copy transcript** and **Clear**. A customized menu keeps the order and visibility
-of its existing actions. New entries are inserted after their default predecessors, including Enter immediately after
-Paste in the saved order.
+of its existing actions. New entries are inserted after their default predecessors, including Enter after Paste and Tab after Enter in the saved order.
+
+More stays open while you use Paste, Enter, Tab, Clear, Copy transcript or Keyboard. Tap outside or press Back to
+close it. Opening another screen, dialog or workspace also closes it.
 
 To submit a command or prompt on a phone with the keyboard hidden, choose **More → Paste**, review the text, then
 choose **More → Enter**. Enter sends the same key as a terminal keyboard and leaves the clipboard and keyboard alone.
 It works with terminal sessions for local shells, SSH, WATTS, Codex and Claude Code. Enter is a More-only action and can
 be moved or hidden in **Settings → Navigation**. It is disabled when there is no active terminal ready for input.
+
+**More → Tab** sends the terminal’s Tab key for shell completion or CLI actions that use Tab, such as prompt
+queuing. It is available for running terminal sessions. Use **Settings → Navigation** to move or hide it.
 
 For v0.6.2, tap the active terminal to open the software keyboard, including when an interactive program has enabled
 mouse reporting. **More → Keyboard** also works once the terminal is ready for input. CLI, Shell, SSH and Sessions

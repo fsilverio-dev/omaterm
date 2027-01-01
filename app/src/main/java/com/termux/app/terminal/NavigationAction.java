@@ -31,6 +31,7 @@ public enum NavigationAction {
     COPY_TRANSCRIPT("copy_transcript", R.string.action_copy_transcript, R.drawable.ic_action_copy),
     PASTE("paste", R.string.action_paste, R.drawable.ic_action_paste),
     ENTER("enter", R.string.action_enter, R.drawable.ic_action_enter),
+    TAB("tab", R.string.action_tab, R.drawable.ic_action_tab),
     CLEAR("clear", R.string.action_clear, R.drawable.ic_action_clear),
     SELECT_URL("select_url", R.string.action_select_url, R.drawable.ic_action_link),
     SHARE_TRANSCRIPT("share_transcript", R.string.action_share_transcript, R.drawable.ic_action_share),

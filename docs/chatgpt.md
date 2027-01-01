@@ -13,6 +13,10 @@ discarded. Supported pages include ChatGPT conversations and projects, Claude ch
 Gemini conversations.
 [Claude project URLs](https://platform.claude.com/docs/en/manage-claude/project-tags/project-ids).
 
+When opening or returning to the Assistant, OmaTerm tries to focus the visible conversation composer so you can
+use **More → Paste → Enter** immediately. It leaves existing focus alone and skips sign-in pages and ambiguous
+editors. Tap the composer or use **More → Keyboard** to show Android’s keyboard.
+
 The Assistant selector uses original themed symbols alongside the provider names. The overflow has **Reload**,
 **Back**, **Home**, **Open in browser** and **Assistant settings**. In **More**, **Paste**, **Enter** and **Keyboard**
 target the focused web editor, including an attached sign-in popup. Tap a text field first. Clear, Copy transcript,

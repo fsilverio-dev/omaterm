@@ -36,10 +36,17 @@ import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.FragmentActivity;
 import androidx.appcompat.widget.PopupMenu;
 
+import com.google.common.io.ByteStreams;
 import com.termux.BuildConfig;
 import com.termux.R;
 import com.termux.app.activities.SettingsActivity;
 import com.termux.shared.view.KeyboardUtils;
+
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 /** An on-demand WebView workspace using Android’s platform browser identity. */
 public final class EmbeddedAssistant {
@@ -67,6 +74,9 @@ public final class EmbeddedAssistant {
     private AssistantProvider mProvider;
     private String mLastPage;
     private boolean mTerminalKeyboardDisabled;
+    @Nullable private String mComposerScript;
+    @Nullable private Object mComposerFocusRequest;
+    private final Handler mComposerFocusHandler = new Handler(Looper.getMainLooper());
     private static boolean sResetting;
     private final SharedPreferences.OnSharedPreferenceChangeListener mSettingsListener = (prefs, key) -> {
         if (AssistantSettings.RESET.equals(key)) destroy();
@@ -162,6 +172,7 @@ public final class EmbeddedAssistant {
             return false;
         }
 
+        webView.setFocusableInTouchMode(true);
         mMainClient = configure(webView, false);
         logWebViewProvider();
 
@@ -226,6 +237,7 @@ public final class EmbeddedAssistant {
                 showError(R.string.assistant_sign_in_blocked);
                 return false;
             }
+            mComposerFocusRequest = null;
             mPopup = popup;
             ((WebView.WebViewTransport) resultMsg.obj).setWebView(popup);
             diagnostic("popup accepted", null);
@@ -267,6 +279,7 @@ public final class EmbeddedAssistant {
     }
 
     private void loadPage(String page) {
+        mComposerFocusRequest = null;
         mMainClient.beginNavigation(page);
         mMainClient.inSignIn = false;
         mMainClient.clearHistoryOnFinish = false;
@@ -363,12 +376,47 @@ public final class EmbeddedAssistant {
             if (mPopup != null) {
                 mPopup.onResume();
                 if (mPopup.getParent() != null) mPopup.requestFocus();
-            } else mWebView.requestFocus();
+            } else {
+                mWebView.requestFocus();
+                focusComposer();
+            }
         }
+    }
+
+    private void focusComposer() {
+        mComposerFocusRequest = null;
+        WebView view = mWebView;
+        if (view == null || mMainClient == null || !mMainClient.finishedSitePage ||
+            mMainClient.failed || mMainClient.inSignIn || view != getInputView()) return;
+        String url = view.getUrl();
+        if (mProvider.restorablePage(url) == null) return;
+        if (mComposerScript == null) {
+            try (InputStream input = mActivity.getResources().openRawResource(R.raw.assistant_focus_composer)) {
+                mComposerScript = new String(ByteStreams.toByteArray(input), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                Log.w("OmaAssistant", "Could not load the composer focus script", e);
+                return;
+            }
+        }
+        Object request = new Object();
+        mComposerFocusRequest = request;
+        String script = mComposerScript.trim() + "(" + JSONObject.quote(url) + ", " +
+            JSONObject.quote(mProvider.name()) + ")";
+        tryComposerFocus(view, request, script, 8);
+    }
+
+    private void tryComposerFocus(WebView view, Object request, String script, int remaining) {
+        if (request != mComposerFocusRequest || view != getInputView() || !view.hasFocus()) return;
+        // Evaluate without a touch or an IME request. Some pages mount their composer after onPageFinished.
+        view.evaluateJavascript(script, result -> {
+            if ("false".equals(result) && remaining > 1 && request == mComposerFocusRequest)
+                mComposerFocusHandler.postDelayed(() -> tryComposerFocus(view, request, script, remaining - 1), 300);
+        });
     }
 
     /** Return to the terminal. The page stays loaded. */
     public void hide() {
+        mComposerFocusRequest = null;
         if (!isShown()) return;
         if (mTerminalKeyboardDisabled) KeyboardUtils.disableSoftKeyboard(mActivity, mContainer);
         mContainer.setVisibility(View.GONE);
@@ -393,9 +441,11 @@ public final class EmbeddedAssistant {
         if (mWebView == null || !isShown()) return;
         mWebView.onResume();
         if (mPopup != null) mPopup.onResume();
+        else focusComposer();
     }
 
     public void onStop() {
+        mComposerFocusRequest = null;
         if (mWebView == null) return;
         mWebView.onPause();
         if (mPopup != null) mPopup.onPause();
@@ -573,6 +623,7 @@ public final class EmbeddedAssistant {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             if (!isCurrent(view) || url == null) return;
+            if (!popup) mComposerFocusRequest = null;
             // A later allowed navigation can succeed after an earlier failed auth step.
             beginNavigation(url);
             Uri uri = Uri.parse(url);
@@ -604,6 +655,7 @@ public final class EmbeddedAssistant {
                 finishedSitePage = true;
                 hideError();
                 rememberPage(url);
+                focusComposer();
                 CookieManager.getInstance().flush();
             }
         }

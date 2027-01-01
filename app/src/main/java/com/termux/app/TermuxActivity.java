@@ -15,6 +15,7 @@ import android.text.TextUtils;
 import android.view.ContextMenu;
 import android.view.ContextMenu.ContextMenuInfo;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -382,6 +383,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         mIsVisible = false;
 
+        mShortcutBarController.dismissMoreMenu();
         mEmbeddedAssistant.onStop();
 
         if (mTermuxTerminalSessionActivityClient != null)
@@ -748,11 +750,19 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         return TextUtils.isEmpty(name) ? number : number + " " + name;
     }
 
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN && mShortcutBarController != null &&
+            mShortcutBarController.onMoreKeyDown(event.getKeyCode(), event)) return true;
+        return super.dispatchKeyEvent(event);
+    }
+
     // Back is handled explicitly by the Assistant,
     // session drawer, or guarded activity finish.
     @SuppressLint({"RtlHardcoded", "MissingSuperCall"})
     @Override
     public void onBackPressed() {
+        if (mShortcutBarController != null && mShortcutBarController.dismissMoreMenu()) return;
         if (mEmbeddedAssistant != null && mEmbeddedAssistant.onBackPressed()) return;
 
         if (getDrawer().isDrawerOpen(Gravity.LEFT)) {
