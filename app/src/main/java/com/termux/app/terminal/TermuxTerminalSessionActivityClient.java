@@ -147,6 +147,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             return;
         }
 
+        service.getCliWorkspace().onFinished(finishedSession);
         int index = service.getIndexOfSession(finishedSession);
         boolean isClosedByUser = mClosingSessions.remove(finishedSession);
 
@@ -171,8 +172,8 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             // Verify that session was not removed before we got told about it finishing:
             if (index >= 0)
                 mActivity.showToast(toToastTitle(finishedSession) + " - exited", true);
-        } else if (mActivity.isVisible() && termuxSession != null) {
-            WattsLauncher.onCurrentSessionFinished(mActivity, termuxSession);
+        } else if (mActivity.isVisible() && termuxSession != null && !isClosedByUser) {
+            CliLauncher.onCurrentSessionFinished(mActivity, termuxSession);
         }
 
         if (isClosedByUser) {
@@ -398,13 +399,13 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     private TerminalSession findRecentLocalShell(@NonNull TermuxService service) {
         for (String handle : getRecentShells()) {
             TerminalSession session = service.getTerminalSessionForHandle(handle);
-            if (session != null && session.isRunning() && !service.getWattsWorkspace().manages(session)) return session;
+            if (session != null && session.isRunning() && !service.getCliWorkspace().manages(session)) return session;
         }
         // None has been shown yet, like one that another app started.
         for (int i = service.getTermuxSessionsSize() - 1; i >= 0; i--) {
             TermuxSession session = service.getTermuxSession(i);
             if (session != null && session.getTerminalSession().isRunning() &&
-                !service.getWattsWorkspace().manages(session.getTerminalSession()) &&
+                !service.getCliWorkspace().manages(session.getTerminalSession()) &&
                 SessionKind.isLocalShell(session.getExecutionCommand())) return session.getTerminalSession();
         }
         return null;
@@ -454,6 +455,12 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
      */
     @Nullable
     public TerminalSession addNewSession(@Nullable String executablePath, @Nullable String[] arguments, boolean isFailSafe, @Nullable String sessionName) {
+        return addNewSession(executablePath, arguments, isFailSafe, sessionName, null);
+    }
+
+    @Nullable
+    TerminalSession addNewSession(@Nullable String executablePath, @Nullable String[] arguments, boolean isFailSafe,
+                                  @Nullable String sessionName, @Nullable String directory) {
         TermuxService service = mActivity.getTermuxService();
         if (service == null) return null;
 
@@ -464,7 +471,9 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             TerminalSession currentSession = mActivity.getCurrentSession();
 
             String workingDirectory;
-            if (currentSession == null) {
+            if (directory != null) {
+                workingDirectory = directory;
+            } else if (currentSession == null) {
                 workingDirectory = mActivity.getProperties().getDefaultWorkingDirectory();
             } else {
                 workingDirectory = currentSession.getCwd();

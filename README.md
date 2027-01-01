@@ -37,7 +37,7 @@ The detailed [implementation order](ROADMAP.md#implementation-order), verificati
 | OMA-010 (remaining) | Evidence-based optimization and distribution review | Planned after OMA-012. Public distribution is deferred |
 | OMA-009 | Voice and hands-free interaction | **Last** |
 
-WATTS CLI remains responsible for AI inference, model management and agent orchestration.
+WATTS CLI remains responsible for AI inference, model management and agent orchestration. For external engineering agents, WATTS uses headless commands such as `codex exec` and `claude -p`. OmaTerm's profiles start interactive terminal programs.
 
 **Completed baseline:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) closed on 2026-12-29 after owner-confirmed emulator acceptance.
 
@@ -63,7 +63,7 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 The bar below the terminal puts **CLI** first, followed by **Shell**, **SSH**, **Sessions** and **More**. **Settings → Navigation** chooses and orders up to five shortcuts, which can include the Assistant, and the actions of the More menu. This was added in v0.5.0. The fifth shortcut and the labels CLI and Assistant are [prepared for v0.5.1](ROADMAP.md#v051--usability-corrections-oma-013), with automated validation passed; physical-device acceptance remains pending.
 
-**CLI** opens WATTS in **Remote** mode over SSH or **Local** mode on this device. Subsequent taps return to the running CLI workspace. Long press **CLI** to choose a mode, or use **Remember across app restarts** to save a default. Configure hosts and executables in **Settings → CLI** and **Settings → SSH**. OmaTerm uses a separately installed WATTS executable. See the [shortcut bar guide](docs/shortcut-bar.md#cli).
+**CLI** starts interactive WATTS, Codex, Claude Code and custom profiles using the local terminal or SSH. Subsequent taps return to the selected running CLI. Long press to open the selector, and configure profiles in **Settings → CLI**. Existing WATTS settings carry forward. The owner verified interactive Codex by running it in an ordinary OmaTerm SSH session to the ThinkPad. Profile launch and Claude Code still need manual acceptance. See the [CLI guide](docs/shortcut-bar.md#cli).
 
 ## Assistant
 

@@ -476,14 +476,10 @@ Deferred: installing and updating WATTS Local, and all other CLI and Assistant p
 - No unsupported account integration.
 - Measure RAM and session continuity.
 
-### Future CLI providers
-- WATTS remains the first CLI provider.
-- Remember the selected provider.
-- Future Codex CLI, Claude Code and custom providers.
-- Preserve existing local and remote launch behavior.
+### CLI profiles
 
-Defer WATTS Local installation and update management.
-No implementation of additional providers yet.
+OMA-014D adds Codex, Claude Code and custom interactive profiles alongside the existing WATTS configurations.
+WATTS Local installation and update management remain deferred.
 Retain optional Neovim as a subsequent milestone.
 Voice and hands-free interaction remain last.
 APK distribution remains private.
@@ -634,9 +630,22 @@ TalkBack, sign-in in the browser, and the real OpenSSH repair with a connection.
 The owner develops and accepts changes on the emulator first, refines the UI throughout development, and deploys
 meaningful validated feature batches and release candidates to the physical Galaxy M51.
 
+### OMA-014D — Generic CLI profiles
+
+**Status:** Implemented. Manual profile-launch acceptance is pending.
+
+- The CLI shortcut opens WATTS, Codex, Claude Code and custom profiles in ordinary interactive local or SSH terminals.
+- Workspace selection, optional restart persistence and reset carry forward from OMA-014C. Profile identity, execution
+  mode, host and launch configuration distinguish sessions. Editing and deleting profiles leave running terminals open.
+- The owner verified interactive Codex inside an ordinary OmaTerm SSH session to the ThinkPad. Automatic profile launch
+  and Claude Code compatibility still require manual validation.
+- WATTS owns headless orchestration of external agents with `codex exec` and `claude -p`. See the [CLI guide](docs/shortcut-bar.md#cli).
+
+Accept on the emulator first. Validate the release candidate on the physical Galaxy M51 before v0.6.0 release.
+
 ### v0.6.0 — Stable private-use release
 
-Complete OMA-011B and OMA-014 through OMA-014C.
+Complete OMA-011B and OMA-014 through OMA-014D.
 
 Validate on emulator and physical Galaxy M51:
 - Full Gradle regression suite.

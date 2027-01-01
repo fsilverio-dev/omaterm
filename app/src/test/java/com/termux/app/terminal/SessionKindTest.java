@@ -19,7 +19,7 @@ public class SessionKindTest {
         ExecutionCommand command = new ExecutionCommand();
         command.executable = executable;
         command.arguments = arguments;
-        return SessionKind.of(command, WATTS);
+        return SessionKind.of(command);
     }
 
     @Test
@@ -27,8 +27,8 @@ public class SessionKindTest {
         Assert.assertEquals(SessionKind.LOCAL_SHELL, of("/data/bin/bash", "-bash"));
         Assert.assertEquals(SessionKind.LOCAL_SHELL, of("/system/bin/sh", "sh"));
         Assert.assertEquals(SessionKind.SSH, of(WattsCommand.SSH_EXECUTABLE.getPath(), "ssh", "--", "me@host"));
-        Assert.assertEquals(SessionKind.CLI, of(WATTS.getPath(), "watts-cli"));
-        Assert.assertEquals(SessionKind.CLI,
+        Assert.assertEquals(SessionKind.COMMAND, of(WATTS.getPath(), "watts-cli"));
+        Assert.assertEquals(SessionKind.SSH,
             of(WattsCommand.SSH_EXECUTABLE.getPath(), "ssh", "-t", "--", "me@host", "watts-cli"));
         Assert.assertEquals(SessionKind.COMMAND, of("/data/bin/pkg", "pkg", "install", "openssh"));
 
@@ -36,7 +36,7 @@ public class SessionKindTest {
         recovery.isFailsafe = true;
         recovery.executable = "/system/bin/sh";
         recovery.arguments = new String[]{"sh"};
-        Assert.assertEquals(SessionKind.RECOVERY, SessionKind.of(recovery, WATTS));
+        Assert.assertEquals(SessionKind.RECOVERY, SessionKind.of(recovery));
         Assert.assertFalse(SessionKind.isLocalShell(recovery));
     }
 

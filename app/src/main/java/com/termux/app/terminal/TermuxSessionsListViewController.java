@@ -23,14 +23,11 @@ import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.shared.theme.ThemeUtils;
 import com.termux.terminal.TerminalSession;
 
-import java.io.File;
 import java.util.List;
 
 public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession> implements AdapterView.OnItemClickListener, AdapterView.OnItemLongClickListener {
 
     final TermuxActivity mActivity;
-
-    private File mLocalWattsExecutable;
 
     final StyleSpan boldSpan = new StyleSpan(Typeface.BOLD);
     final StyleSpan italicSpan = new StyleSpan(Typeface.ITALIC);
@@ -67,13 +64,9 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         String name = sessionAtRow.mSessionName;
         String sessionTitle = sessionAtRow.getTitle();
 
-        // Read once, since it is loaded from termux.properties.
-        if (mLocalWattsExecutable == null)
-            mLocalWattsExecutable = new LauncherSettings(mActivity)
-                .resolveLocalExecutable(LauncherSettings.readLocalExecutableProperty());
         TermuxService service = mActivity.getTermuxService();
-        SessionKind kind = service != null && service.getWattsWorkspace().manages(sessionAtRow) ? SessionKind.CLI :
-            SessionKind.of(getItem(position).getExecutionCommand(), mLocalWattsExecutable);
+        SessionKind kind = service != null && service.getCliWorkspace().manages(sessionAtRow) ? SessionKind.CLI :
+            SessionKind.of(getItem(position).getExecutionCommand());
         sessionTitleView.setCompoundDrawablesRelativeWithIntrinsicBounds(kind.getIcon(), 0, 0, 0);
 
         String numberPart = SessionKind.isDefaultShellName(name) ? "" : "[" + (position + 1) + "] ";

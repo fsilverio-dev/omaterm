@@ -86,6 +86,26 @@
 
     <string name="title_watts_launcher">CLI</string>
     <string name="watts_launcher_provider" translatable="false">WATTS</string>
+    <string name="cli_preferences_summary">Interactive CLI profiles and workspace selection</string>
+    <string name="cli_watts_remote">WATTS · Remote</string>
+    <string name="cli_watts_local">WATTS · Local</string>
+    <string name="cli_watts_settings">WATTS defaults</string>
+    <string name="cli_add_profile">Add CLI profile</string>
+    <string name="cli_delete_profile">Delete profile</string>
+    <string name="cli_confirm_delete">Delete %1$s? Its running sessions will stay open.</string>
+    <string name="cli_profile_name">Display name</string>
+    <string name="cli_execution_mode">Execution</string>
+    <string name="cli_profile_executable">Executable name or path</string>
+    <string name="cli_profile_arguments">Arguments (optional, one literal argument per line)</string>
+    <string name="cli_profile_directory">Working directory (optional)</string>
+    <string name="title_cli_select_host">SSH host</string>
+    <string name="cli_choose_host_on_launch">Choose at launch</string>
+    <string name="title_cli_launch_failed">CLI launch or session failed</string>
+    <string name="msg_cli_invalid_profile">Enter a display name and a command name or an absolute executable path. Use an absolute or home-relative working directory.</string>
+    <string name="msg_cli_directory_missing">Cannot open the working directory %1$s.</string>
+    <string name="msg_cli_unavailable">The executable at %1$s is missing or cannot be run. Check the path in CLI settings.</string>
+    <string name="msg_cli_remote_executable_failed">The executable could not run on %1$s (exit %2$d). Check the terminal output and use an absolute executable path if it is outside the SSH command PATH.</string>
+    <string name="msg_cli_remote_failed">The CLI on %1$s exited with status %2$d. Check the terminal output. Tap CLI to retry or long press to choose a profile.</string>
     <string name="cli_mode_remote">Remote</string>
     <string name="cli_mode_local">Local</string>
     <string name="msg_watts_cloud_host">Runs on %1$s over SSH</string>

@@ -7,7 +7,6 @@ import androidx.annotation.Nullable;
 import com.termux.R;
 import com.termux.shared.shell.command.ExecutionCommand;
 
-import java.io.File;
 import java.util.regex.Pattern;
 
 /** What a session runs, decided by the command that it was started with and not by its name, which can be changed. */
@@ -38,12 +37,10 @@ public enum SessionKind {
         return name != null && DEFAULT_SHELL_NAME.matcher(name).matches();
     }
 
-    /** {@code localWattsExecutable} is the configured executable of the local CLI. */
+    /** Launcher-managed sessions are identified by the terminal service. */
     @NonNull
-    static SessionKind of(@NonNull ExecutionCommand command, @NonNull File localWattsExecutable) {
+    static SessionKind of(@NonNull ExecutionCommand command) {
         if (command.isFailsafe) return RECOVERY;
-        if (WattsCommand.getCloudDestination(command) != null ||
-            WattsCommand.local(localWattsExecutable).matches(command)) return CLI;
         if (isLocalShell(command)) return LOCAL_SHELL;
         if (WattsCommand.SSH_EXECUTABLE.getPath().equals(command.executable)) return SSH;
         return COMMAND;

@@ -15,6 +15,8 @@ import com.termux.app.terminal.LauncherSettings.LaunchMode;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.Rule;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -23,7 +25,9 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,9 +37,13 @@ public class WattsDialogsTest {
 
     private final List<String> mSelections = new ArrayList<>();
     private Activity mActivity;
+    private File mExecutable;
+    @Rule public final TemporaryFolder mFiles = new TemporaryFolder();
 
     @Before
-    public void setUp() {
+    public void setUp() throws IOException {
+        mExecutable = mFiles.newFile("watts-cli");
+        Assert.assertTrue(mExecutable.setExecutable(true));
         mActivity = Robolectric.buildActivity(Activity.class).setup().get();
         mActivity.setTheme(R.style.Theme_TermuxActivity_DayNight_NoActionBar);
     }
@@ -45,8 +53,12 @@ public class WattsDialogsTest {
     }
 
     private AlertDialog showChooser(boolean localAvailable) {
-        WattsDialogs.showChooser(mActivity, "cloud summary", "local summary", localAvailable,
-            (mode, remember) -> mSelections.add(mode + " " + remember));
+        CliProfile remote = new CliProfile(CliProfile.WATTS, "WATTS", LaunchMode.CLOUD, "watts-cli",
+            Collections.emptyList(), "", null);
+        CliProfile local = new CliProfile(CliProfile.WATTS, "WATTS", LaunchMode.LOCAL,
+            localAvailable ? mExecutable.getPath() : "/missing/watts-cli", Collections.emptyList(), "", null);
+        CliDialogs.showProfiles(mActivity, Arrays.asList(remote, local), false,
+            (profile, remember) -> mSelections.add(profile.mode + " " + remember));
         return getDialog();
     }
 
@@ -75,8 +87,8 @@ public class WattsDialogsTest {
         AlertDialog dialog = showChooser();
         TextView cloud = dialog.findViewById(R.id.watts_launcher_cloud_summary);
         TextView local = dialog.findViewById(R.id.watts_launcher_local_summary);
-        Assert.assertEquals("cloud summary", cloud.getText().toString());
-        Assert.assertEquals("local summary", local.getText().toString());
+        Assert.assertEquals(mActivity.getString(R.string.msg_watts_cloud_no_host), cloud.getText().toString());
+        Assert.assertEquals(mActivity.getString(R.string.msg_watts_local), local.getText().toString());
         Assert.assertEquals(0xff9da9a0, cloud.getCurrentTextColor());
 
         CheckBox remember = dialog.findViewById(R.id.watts_launcher_remember);
@@ -129,7 +141,7 @@ public class WattsDialogsTest {
     @Test
     public void testLocalUnavailable() {
         AtomicInteger shells = new AtomicInteger();
-        WattsDialogs.showLocalUnavailable(mActivity, new File("/missing/watts"), shells::incrementAndGet);
+        CliDialogs.showLocalUnavailable(mActivity, new File("/missing/watts"), shells::incrementAndGet);
         AlertDialog dialog = getDialog();
         String message = ((TextView) dialog.findViewById(android.R.id.message)).getText().toString();
         Assert.assertTrue(message, message.contains("/missing/watts"));

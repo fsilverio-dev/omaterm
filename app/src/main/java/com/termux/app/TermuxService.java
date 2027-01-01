@@ -22,7 +22,7 @@ import com.termux.R;
 import com.termux.app.event.SystemEventReceiver;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.app.terminal.TermuxTerminalSessionServiceClient;
-import com.termux.app.terminal.WattsWorkspace;
+import com.termux.app.terminal.CliWorkspace;
 import com.termux.app.theme.ThemeManager;
 import com.termux.shared.termux.plugins.TermuxPluginUtils;
 import com.termux.shared.data.IntentUtils;
@@ -77,10 +77,10 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
     private final IBinder mBinder = new LocalBinder();
 
     private final Handler mHandler = new Handler();
-    private final WattsWorkspace mWattsWorkspace = new WattsWorkspace();
+    private final CliWorkspace mCliWorkspace = new CliWorkspace();
 
-    public WattsWorkspace getWattsWorkspace() {
-        return mWattsWorkspace;
+    public CliWorkspace getCliWorkspace() {
+        return mCliWorkspace;
     }
 
 
@@ -175,7 +175,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
     @Override
     public void onDestroy() {
         Logger.logVerbose(LOG_TAG, "onDestroy");
-        mWattsWorkspace.clear();
+        mCliWorkspace.clear();
 
         TermuxShellUtils.clearTermuxTMPDIR(true);
 
@@ -655,7 +655,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
             if (executionCommand != null && executionCommand.isPluginExecutionCommand)
                 TermuxPluginUtils.processPluginExecutionCommandResult(this, LOG_TAG, executionCommand);
 
-            mWattsWorkspace.remove(termuxSession.getTerminalSession());
+            mCliWorkspace.remove(termuxSession.getTerminalSession());
             mShellManager.mTermuxSessions.remove(termuxSession);
 
             // Notify {@link TermuxSessionsListViewController} that sessions list has been updated if

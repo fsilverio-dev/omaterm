@@ -35,16 +35,18 @@ public class WattsWorkspaceTest {
     private final TerminalSession mSession = TerminalFixtures.createSessionWithoutEmulator();
     private TerminalSession mShown;
     private TermuxService mService;
-    private WattsWorkspace mWorkspace;
+    private CliWorkspace mWorkspace;
+    private CliProfile mProfile;
 
     @Before
     public void setUp() {
         mService = Robolectric.buildService(TermuxService.class).get();
-        mWorkspace = mService.getWattsWorkspace();
+        mWorkspace = mService.getCliWorkspace();
         ReflectionHelpers.setField(mSession, "mShellPid", 123);
         mSettings.setRemoteHost(mHost);
         Assert.assertTrue(mSettings.setRemoteExecutable(REMOTE_EXECUTABLE));
         Assert.assertTrue(mSettings.setLocalExecutable("/missing/watts-cli"));
+        mProfile = mSettings.getProfiles().get(0);
     }
 
     private TermuxActivity createActivity() {
@@ -71,15 +73,15 @@ public class WattsWorkspaceTest {
     }
 
     private void settleStartup() {
-        ShadowLooper.idleMainLooper(WattsWorkspace.STARTUP_GRACE_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+        ShadowLooper.idleMainLooper(CliWorkspace.STARTUP_GRACE_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     @Test
     public void testTemporaryChoiceResumesDirectlyAfterActivityRecreation() {
         mWorkspace.register(mSession, mCommand);
-        mWorkspace.select(mSession, LaunchMode.CLOUD, mSettings, false);
+        mWorkspace.select(mSession, mProfile, mSettings, false);
         TermuxActivity activity = createActivity();
-        new WattsLauncher(activity, mSettings, SshRecovery.create(activity, WattsCommand.SSH_EXECUTABLE)).open();
+        new CliLauncher(activity, mSettings, SshRecovery.create(activity, WattsCommand.SSH_EXECUTABLE)).open();
 
         Assert.assertSame(mSession, mShown);
         Assert.assertNull(ShadowAlertDialog.getLatestAlertDialog());
@@ -92,11 +94,11 @@ public class WattsWorkspaceTest {
     @Test
     public void testPersistentChoiceSurvivesNewWorkspaceAndResetKeepsConfiguration() {
         mWorkspace.register(mSession, mCommand);
-        mWorkspace.select(mSession, LaunchMode.CLOUD, mSettings, true);
+        mWorkspace.select(mSession, mProfile, mSettings, true);
         settleStartup();
         LauncherSettings reloaded = new LauncherSettings(RuntimeEnvironment.getApplication());
         Assert.assertEquals(LaunchMode.CLOUD, reloaded.getLaunchMode());
-        Assert.assertNull(new WattsWorkspace().getSelected());
+        Assert.assertNull(new CliWorkspace().getSelected());
 
         reloaded.resetLaunchMode();
         Assert.assertNull(mWorkspace.getSelected());
@@ -110,11 +112,11 @@ public class WattsWorkspaceTest {
     @Test
     public void testResetTemporaryChoiceOpensSelectorAndSelectingRemoteResumes() {
         mWorkspace.register(mSession, mCommand);
-        mWorkspace.select(mSession, LaunchMode.CLOUD, mSettings, false);
+        mWorkspace.select(mSession, mProfile, mSettings, false);
         mSettings.resetLaunchMode();
 
         TermuxActivity activity = createActivity();
-        WattsLauncher launcher = new WattsLauncher(activity, mSettings,
+        CliLauncher launcher = new CliLauncher(activity, mSettings,
             SshRecovery.create(activity, WattsCommand.SSH_EXECUTABLE));
         launcher.open();
         AlertDialog chooser = ShadowAlertDialog.getLatestAlertDialog();
@@ -128,7 +130,7 @@ public class WattsWorkspaceTest {
     @Test
     public void testLongPressAlwaysOpensSelector() {
         mWorkspace.register(mSession, mCommand);
-        mWorkspace.select(mSession, LaunchMode.CLOUD, mSettings, false);
+        mWorkspace.select(mSession, mProfile, mSettings, false);
 
         TermuxActivity activity = createActivity();
         new ShortcutBarController(activity).onCreate();
@@ -141,11 +143,11 @@ public class WattsWorkspaceTest {
 
     @Test
     public void testFailedStartAndResetDuringStartupDoNotSaveMode() {
-        mWorkspace.select(null, LaunchMode.CLOUD, mSettings, true);
+        mWorkspace.select(null, mProfile, mSettings, true);
         Assert.assertNull(mWorkspace.getSelected());
 
         mWorkspace.register(mSession, mCommand);
-        mWorkspace.select(mSession, LaunchMode.CLOUD, mSettings, true);
+        mWorkspace.select(mSession, mProfile, mSettings, true);
         ReflectionHelpers.setField(mSession, "mShellPid", -1);
         settleStartup();
         Assert.assertNull(mWorkspace.getSelected());
@@ -153,7 +155,7 @@ public class WattsWorkspaceTest {
 
         ReflectionHelpers.setField(mSession, "mShellPid", 124);
         mWorkspace.register(mSession, mCommand);
-        mWorkspace.select(mSession, LaunchMode.CLOUD, mSettings, true);
+        mWorkspace.select(mSession, mProfile, mSettings, true);
         mSettings.resetLaunchMode();
         settleStartup();
         Assert.assertEquals(LaunchMode.ASK, mSettings.getLaunchMode());

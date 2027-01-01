@@ -45,7 +45,7 @@ public final class ShortcutBarController {
 
     private final TermuxActivity mActivity;
     private final NavigationSettings mNavigationSettings;
-    private final WattsLauncher mWattsLauncher;
+    private final CliLauncher mCliLauncher;
     private final SshLauncher mSshLauncher;
     private final SshRecovery mSshRecovery;
     private final Map<NavigationAction, Runnable> mHandlers = new EnumMap<>(NavigationAction.class);
@@ -55,7 +55,7 @@ public final class ShortcutBarController {
         mNavigationSettings = new NavigationSettings(activity);
         LauncherSettings settings = new LauncherSettings(activity);
         mSshRecovery = SshRecovery.create(activity, WattsCommand.SSH_EXECUTABLE);
-        mWattsLauncher = new WattsLauncher(activity, settings, mSshRecovery);
+        mCliLauncher = new CliLauncher(activity, settings, mSshRecovery);
         mSshLauncher = new SshLauncher(activity, settings, mSshRecovery, host ->
             activity.getTermuxTerminalSessionClient().addNewSession(WattsCommand.SSH_EXECUTABLE.getPath(),
                 host.toArguments(), false, host.toString()));
@@ -64,7 +64,7 @@ public final class ShortcutBarController {
 
     /** The clients and views of mActivity are not set yet, so they must only be used when an action runs. */
     private void addHandlers() {
-        mHandlers.put(NavigationAction.WATTS, mWattsLauncher::open);
+        mHandlers.put(NavigationAction.WATTS, mCliLauncher::open);
         mHandlers.put(NavigationAction.SHELL, () ->
             mActivity.getTermuxTerminalSessionClient().openLocalShell());
         mHandlers.put(NavigationAction.SSH, mSshLauncher::open);
@@ -133,7 +133,7 @@ public final class ShortcutBarController {
 
         mActivity.findViewById(R.id.shortcut_watts).setOnLongClickListener(v -> {
             hideAssistant();
-            mWattsLauncher.choose();
+            mCliLauncher.choose();
             return true;
         });
         mActivity.findViewById(R.id.shortcut_ssh).setOnLongClickListener(v -> {
