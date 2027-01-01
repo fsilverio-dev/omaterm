@@ -29,6 +29,7 @@ import android.widget.Toast;
 import com.termux.BuildConfig;
 import com.termux.R;
 import com.termux.app.api.file.FileReceiverActivity;
+import com.termux.app.chatgpt.AssistantLauncher;
 import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.app.terminal.ShortcutBarController;
 import com.termux.app.terminal.TermuxActivityRootView;
@@ -404,7 +405,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         if (mIsInvalidState) return;
 
-        mEmbeddedAssistant.destroy();
+        mEmbeddedAssistant.release();
 
         if (mTermuxService != null) {
             // Do not leave service and session clients with references to activity.
@@ -933,6 +934,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == AssistantLauncher.REQUEST_PARTIAL_TAB) return;
         Logger.logVerbose(LOG_TAG, "onActivityResult: requestCode: " + requestCode + ", resultCode: "  + resultCode + ", data: "  + IntentUtils.getIntentString(data));
         if (requestCode == PermissionUtils.REQUEST_GRANT_STORAGE_PERMISSION) {
             requestStoragePermission(true);

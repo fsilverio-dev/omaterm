@@ -53,6 +53,7 @@ public class ChatGptLauncherTest {
     public static class TestActivity extends AppCompatActivity {
         final List<Intent> mStarted = new ArrayList<>();
         boolean mFails;
+        int mRequestCode = -1;
 
         @Override
         protected void onCreate(Bundle savedInstanceState) {
@@ -64,6 +65,12 @@ public class ChatGptLauncherTest {
         public void startActivity(Intent intent) {
             if (mFails) throw new ActivityNotFoundException();
             mStarted.add(intent);
+        }
+
+        @Override
+        public void startActivityForResult(Intent intent, int requestCode) {
+            startActivity(intent);
+            mRequestCode = requestCode;
         }
     }
 
@@ -150,7 +157,7 @@ public class ChatGptLauncherTest {
 
     @Test
     public void testBrowserIntent() {
-        Intent intent = ChatGptLauncher.createBrowserIntent(URL);
+        Intent intent = AssistantLauncher.createBrowserIntent(URL);
         Assert.assertEquals(Intent.ACTION_VIEW, intent.getAction());
         Assert.assertEquals(URL, intent.getDataString());
         Assert.assertNotNull("Must not open the ChatGPT app", intent.getSelector());
@@ -239,6 +246,24 @@ public class ChatGptLauncherTest {
         getDialog(ChatGptPickerDialogFragment.TAG);
         Assert.assertEquals(1, mActivity.mStarted.size());
         Assert.assertEquals(1, mBookmarks.getProjects().size());
+    }
+
+    @Test
+    public void testAssistantUsesResultLaunchOnlyForRequestedPartialTab() throws Exception {
+        installBrowser(BROWSER, true);
+        AssistantLauncher.open(mActivity, AssistantProvider.CLAUDE);
+        Assert.assertEquals("https://claude.ai/", mActivity.mStarted.get(0).getDataString());
+        Assert.assertEquals(-1, mActivity.mRequestCode);
+        mController.pause().resume();
+
+        EmbeddedAssistant.setPartialTabEnabled(mActivity, true);
+        AssistantLauncher.open(mActivity, AssistantProvider.GEMINI);
+        Intent partial = mActivity.mStarted.get(1);
+        Assert.assertEquals("https://gemini.google.com/", partial.getDataString());
+        Assert.assertEquals(BROWSER, partial.getPackage());
+        Assert.assertEquals(AssistantLauncher.REQUEST_PARTIAL_TAB, mActivity.mRequestCode);
+        Assert.assertTrue(CustomTabsIntent.getInitialActivityHeightPx(partial) > 0);
+        mController.pause().resume();
     }
 
     @Test

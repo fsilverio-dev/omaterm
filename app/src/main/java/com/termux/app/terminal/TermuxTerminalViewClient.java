@@ -631,21 +631,6 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
         mActivity.showToast(mActivity.getString(result.message), true);
     }
 
-    /** Clear the current display and scrollback without sending input to the process. */
-    public void clearDisplay() {
-        TerminalSession session = mActivity.getCurrentSession();
-        if (session == null || !session.clearDisplay()) {
-            mActivity.showToast(mActivity.getString(R.string.msg_session_unavailable), true);
-            return;
-        }
-
-        // The view does not scroll to the display by itself while selecting text or if auto scroll is disabled.
-        if (mActivity.getTerminalView().isSelectingText())
-            mActivity.getTerminalView().stopTextSelectionMode();
-        mActivity.getTerminalView().setTopRow(0);
-        mActivity.getTerminalView().invalidate();
-    }
-
     public void shareSelectedText() {
         String selectedText = mActivity.getTerminalView().getStoredSelectedText();
         if (DataUtils.isNullOrEmpty(selectedText)) return;

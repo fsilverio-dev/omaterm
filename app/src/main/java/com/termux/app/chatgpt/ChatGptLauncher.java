@@ -3,32 +3,18 @@ package com.termux.app.chatgpt;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
-import android.graphics.Insets;
-import android.net.Uri;
-import android.os.Build;
-import android.view.WindowInsets;
-import android.view.WindowMetrics;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
-import androidx.browser.customtabs.CustomTabColorSchemeParams;
-import androidx.browser.customtabs.CustomTabsClient;
-import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.fragment.app.FragmentActivity;
 
 import com.termux.R;
-import com.termux.app.theme.ThemeManager;
 import com.termux.shared.logger.Logger;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * Opens bookmarks in a Custom Tab, which belongs to the browser of the user, including its sign-in and storage. Nothing
+ * Archived bookmark launcher. Opens bookmarks in a Custom Tab, which belongs to the browser of the user, including its sign-in and storage. Nothing
  * is loaded before the user opens a bookmark, and there is no connection to the browser service.
  *
  * The tab is started in the task of the activity without changing any terminal session, so closing it returns to the
@@ -60,14 +46,14 @@ public final class ChatGptLauncher {
         if (page != null) {
             String projectId = page.isEmpty() ? null : page;
             if (getUrl(activity, projectId, null) != null) {
-                open(activity, projectId, null, true);
+                openBookmark(activity, projectId, null);
                 return;
             }
         } else {
             ChatGptProject project = bookmarks.getLastProject();
             ChatGptConversation conversation = project == null ? null : project.getRememberedConversation();
             if (conversation != null && ChatGptUrl.parseConversation(conversation.url) != null) {
-                open(activity, project.id, conversation.id, true);
+                openBookmark(activity, project.id, conversation.id);
                 return;
             }
         }
@@ -81,10 +67,10 @@ public final class ChatGptLauncher {
      * @param conversationId The conversation, or {@code null} for the page of the project.
      */
     public static void open(@NonNull FragmentActivity activity, @Nullable String projectId, @Nullable String conversationId) {
-        open(activity, projectId, conversationId, false);
+        openBookmark(activity, projectId, conversationId);
     }
 
-    private static void open(FragmentActivity activity, String projectId, String conversationId, boolean resume) {
+    private static void openBookmark(FragmentActivity activity, String projectId, String conversationId) {
         if (isLaunching()) return;
 
         String url = getUrl(activity, projectId, conversationId);
@@ -98,15 +84,7 @@ public final class ChatGptLauncher {
         else
             bookmarks.rememberPage(projectId);
 
-        EmbeddedAssistant embedded = getEmbedded(activity);
-        if (embedded != null && embedded.open(url, projectId, conversationId, resume)) return;
         openTab(activity, projectId, conversationId);
-    }
-
-    @Nullable
-    static EmbeddedAssistant getEmbedded(@NonNull FragmentActivity activity) {
-        if (!(activity instanceof EmbeddedAssistant.Host) || !EmbeddedAssistant.isEnabled(activity)) return null;
-        return ((EmbeddedAssistant.Host) activity).getEmbeddedAssistant();
     }
 
     /** Like {@link #open}, but always in a Custom Tab. */
@@ -136,7 +114,7 @@ public final class ChatGptLauncher {
         String url = getUrl(activity, projectId, conversationId);
         if (url == null)
             showUnavailable(activity);
-        else if (!start(activity, createBrowserIntent(url)))
+        else if (!start(activity, AssistantLauncher.createBrowserIntent(url)))
             Toast.makeText(activity, R.string.error_chatgpt_no_browser, Toast.LENGTH_LONG).show();
     }
 
@@ -173,73 +151,15 @@ public final class ChatGptLauncher {
 
 
 
-    /** An intent that only browsers accept, unlike one for chatgpt.com, which the ChatGPT app may also accept. */
-    @NonNull
-    private static Intent createAnyBrowserIntent() {
-        return new Intent(Intent.ACTION_VIEW, Uri.fromParts("http", "", null)).addCategory(Intent.CATEGORY_BROWSABLE);
+    static boolean hasBrowser(Context context) {
+        return AssistantLauncher.hasBrowser(context);
     }
 
-    @NonNull
-    private static List<String> getBrowsers(@NonNull Context context) {
-        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PackageManager.MATCH_ALL : 0;
-        List<String> packages = new ArrayList<>();
-        for (ResolveInfo info : context.getPackageManager().queryIntentActivities(createAnyBrowserIntent(), flags))
-            if (!packages.contains(info.activityInfo.packageName)) packages.add(info.activityInfo.packageName);
-        return packages;
+    static String findCustomTabsBrowser(Context context) {
+        return AssistantLauncher.findCustomTabsBrowser(context);
     }
 
-    static boolean hasBrowser(@NonNull Context context) {
-        return !getBrowsers(context).isEmpty();
+    static Intent createCustomTabIntent(Context context, String url, String browser) {
+        return AssistantLauncher.createCustomTabIntent(context, url, browser);
     }
-
-    /** Get the default browser if it supports Custom Tabs, or else another one that does, or else {@code null}. */
-    @Nullable
-    @VisibleForTesting
-    static String findCustomTabsBrowser(@NonNull Context context) {
-        return CustomTabsClient.getPackageName(context, getBrowsers(context));
-    }
-
-    @NonNull
-    @VisibleForTesting
-    static Intent createCustomTabIntent(@NonNull Context context, @NonNull String url, @NonNull String browser) {
-        int background = ThemeManager.getSelectedThemeColor(context, R.attr.omatermColorBackground);
-        CustomTabColorSchemeParams colors = new CustomTabColorSchemeParams.Builder()
-            .setToolbarColor(background)
-            .setSecondaryToolbarColor(background)
-            .setNavigationBarColor(background)
-            .setNavigationBarDividerColor(ThemeManager.getSelectedThemeColor(context, R.attr.omatermColorBorder))
-            .build();
-
-        // The package keeps the ChatGPT app from opening the link instead of the browser.
-        CustomTabsIntent.Builder builder = new CustomTabsIntent.Builder()
-            .setDefaultColorSchemeParams(colors)
-            .setShowTitle(true);
-        if (EmbeddedAssistant.isPartialTabEnabled(context)) {
-            int height = context.getResources().getDisplayMetrics().heightPixels;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && context instanceof FragmentActivity) {
-                WindowMetrics metrics = ((FragmentActivity) context).getWindowManager().getCurrentWindowMetrics();
-                Insets insets = metrics.getWindowInsets().getInsetsIgnoringVisibility(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                height = metrics.getBounds().height() - insets.top - insets.bottom;
-            }
-            if (height > 0)
-                builder.setInitialActivityHeightPx(Math.max(1, Math.round(height * 0.8f)),
-                    CustomTabsIntent.ACTIVITY_HEIGHT_ADJUSTABLE);
-        }
-        return builder.build()
-            .intent
-            .setPackage(browser)
-            .setData(Uri.parse(url));
-    }
-
-    /** Create an intent that opens {@code url} in the default browser, even if another app accepts such links. */
-    @NonNull
-    public static Intent createBrowserIntent(@NonNull String url) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE);
-        // Android selects the app with this intent, and then sends it the one with the URL.
-        intent.setSelector(createAnyBrowserIntent());
-        // Without this, the browser would be opened in the task of the terminal.
-        return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    }
-
 }

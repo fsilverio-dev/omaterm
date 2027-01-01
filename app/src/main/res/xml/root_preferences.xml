@@ -39,8 +39,8 @@
         app:key="chatgpt"
         app:icon="@drawable/ic_shortcut_chatgpt"
         app:title="@string/shortcut_assistant"
-        app:summary="@string/chatgpt_preferences_summary"
-        app:fragment="com.termux.app.fragments.settings.ChatGptPreferencesFragment"/>
+        app:summary="@string/assistant_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.AssistantPreferencesFragment"/>
 
     <Preference
         app:key="termux_api"

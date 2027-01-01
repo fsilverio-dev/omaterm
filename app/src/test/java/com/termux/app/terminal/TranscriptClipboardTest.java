@@ -49,14 +49,23 @@ public class TranscriptClipboardTest {
     }
 
     @Test
-    public void testExcludesClearedOutput() throws Exception {
+    public void testExcludesOutputErasedByShellEscapeSequence() throws Exception {
         TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
         TerminalFixtures.append(session, "1\r\n2\r\n$ ");
-        Assert.assertTrue(session.clearDisplay());
-        TerminalFixtures.append(session, "\r\nfresh output");
+        TerminalFixtures.append(session, "\033[3J\033[H\033[2Jfresh output");
 
         Assert.assertEquals(Result.COPIED, TranscriptClipboard.copy(mContext, session));
         Assert.assertEquals("fresh output", getClipboardText());
+    }
+
+    @Test
+    public void testIncludesScrollbackWhenShellOnlyClearsDisplay() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        TerminalFixtures.append(session, "retained\r\n2\r\n3\r\n$ ");
+        TerminalFixtures.append(session, "\033[H\033[2J$ ");
+
+        Assert.assertEquals(Result.COPIED, TranscriptClipboard.copy(mContext, session));
+        Assert.assertEquals("retained\n$", getClipboardText());
     }
 
     @Test

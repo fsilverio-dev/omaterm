@@ -18,13 +18,15 @@ import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.termux.R;
 import com.termux.app.TermuxActivity;
+import com.termux.app.TermuxService;
 import com.termux.app.activities.HelpActivity;
 import com.termux.app.activities.SettingsActivity;
-import com.termux.app.chatgpt.ChatGptLauncher;
-import com.termux.app.chatgpt.ChatGptPickerDialogFragment;
+import com.termux.app.chatgpt.AssistantLauncher;
+import com.termux.app.chatgpt.AssistantPicker;
 import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.shared.activity.ActivityUtils;
 import com.termux.shared.shell.command.ExecutionCommand;
+import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.terminal.TerminalSession;
 
 import java.util.Collections;
@@ -71,8 +73,8 @@ public final class ShortcutBarController {
             mActivity.getTermuxTerminalSessionClient().openLocalShell());
         mHandlers.put(NavigationAction.SSH, mSshLauncher::open);
         mHandlers.put(NavigationAction.SESSIONS, this::toggleSessionsDrawer);
-        mHandlers.put(NavigationAction.CHATGPT, () -> ChatGptLauncher.openLastOrChoose(mActivity));
-        mHandlers.put(NavigationAction.CHATGPT_CONVERSATIONS, () -> ChatGptPickerDialogFragment.show(mActivity));
+        mHandlers.put(NavigationAction.CHATGPT, () -> AssistantLauncher.openPreferred(mActivity));
+        mHandlers.put(NavigationAction.CHATGPT_CONVERSATIONS, () -> AssistantPicker.show(mActivity));
 
         mHandlers.put(NavigationAction.RENAME_SESSION, () ->
             mActivity.getTermuxTerminalSessionClient().renameSession(mActivity.getCurrentSession()));
@@ -85,7 +87,7 @@ public final class ShortcutBarController {
             mActivity.getTermuxTerminalViewClient().copySessionTranscript());
         mHandlers.put(NavigationAction.PASTE, () -> mActivity.getTermuxTerminalViewClient().doPaste());
         mHandlers.put(NavigationAction.ENTER, this::sendEnter);
-        mHandlers.put(NavigationAction.CLEAR, () -> mActivity.getTermuxTerminalViewClient().clearDisplay());
+        mHandlers.put(NavigationAction.CLEAR, this::clearShell);
 
         mHandlers.put(NavigationAction.SELECT_URL, () ->
             mActivity.getTermuxTerminalViewClient().showUrlSelection());
@@ -250,6 +252,9 @@ public final class ShortcutBarController {
                     item.setVisible(isAutoFillEnabled);
                     item.setEnabled(session != null);
                     break;
+                case CLEAR:
+                    item.setEnabled(canClearShell(session));
+                    break;
                 case ENTER:
                 case KEYBOARD:
                     item.setEnabled(hasTerminalInput(session));
@@ -257,7 +262,6 @@ public final class ShortcutBarController {
                 case RENAME_SESSION:
                 case COPY_TRANSCRIPT:
                 case PASTE:
-                case CLEAR:
                 case SELECT_URL:
                 case SHARE_TRANSCRIPT:
                 case RESET_TERMINAL:
@@ -272,6 +276,35 @@ public final class ShortcutBarController {
 
     private static boolean hasTerminalInput(TerminalSession session) {
         return session != null && session.isRunning() && session.getEmulator() != null;
+    }
+
+    private boolean canClearShell(TerminalSession session) {
+        if (!hasTerminalInput(session) || session.getEmulator().isAlternateBufferActive()) return false;
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null || service.getCliWorkspace().manages(session)) return false;
+        TermuxSession managed = service.getTermuxSessionForTerminalSession(session);
+        if (managed == null) return false;
+        SessionKind kind = SessionKind.of(managed.getExecutionCommand());
+        return kind == SessionKind.LOCAL_SHELL ||
+            (kind == SessionKind.SSH && WattsCommand.getCloudDestination(managed.getExecutionCommand()) == null);
+    }
+
+    private void clearShell() {
+        TerminalSession session = mActivity.getCurrentSession();
+        if (!hasTerminalInput(session)) {
+            mActivity.showToast(mActivity.getString(R.string.msg_session_unavailable), true);
+            return;
+        }
+        if (!canClearShell(session)) {
+            mActivity.showToast(mActivity.getString(R.string.msg_clear_shell_only), true);
+            return;
+        }
+        if (mActivity.getTerminalView().isSelectingText())
+            mActivity.getTerminalView().stopTextSelectionMode();
+        mActivity.getTerminalView().setTopRow(0);
+        mActivity.getTerminalView().invalidate();
+        session.getEmulator().paste("clear");
+        sendEnter();
     }
 
     private void sendEnter() {

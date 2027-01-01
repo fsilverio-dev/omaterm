@@ -7,7 +7,7 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.termux.app.chatgpt.ChatGptLauncher;
+import com.termux.app.chatgpt.AssistantLauncher;
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.data.TermuxUrlUtils;
 import com.termux.terminal.TerminalEmulator;
@@ -40,7 +40,7 @@ final class TerminalLinks {
     /** @return Returns {@code false} if there is no browser that can be started. */
     static boolean open(@NonNull Context context, @NonNull String url) {
         try {
-            context.startActivity(ChatGptLauncher.createBrowserIntent(url));
+            context.startActivity(AssistantLauncher.createBrowserIntent(url));
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
             // The message contains the URL, which can be private.

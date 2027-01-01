@@ -15,14 +15,14 @@ be read by the keyboard and the app in the foreground. Check it for secrets befo
 
 ## Clear
 
-**More → Clear** blanks the selected session’s normal and alternate screens and deletes its scrollback locally.
-Copy transcript uses the remaining emulator content, so it excludes erased output. The clipboard changes only
-when a copy succeeds.
+Use **More → Clear** at an empty local or ordinary SSH shell prompt. OmaTerm inserts `clear` and sends a terminal
+Enter event. The shell redraws the prompt as usual. The installed `clear` command and terminal capabilities determine
+whether scrollback is erased. **Copy transcript** copies the output that remains available after the terminal processes
+the shell’s response.
 
-Clear sends no input to the process and preserves cursor position, modes, margins and terminal state. The prompt
-may stay blank until the shell redraws it. Full-screen applications can repaint old content from their own state,
-including in response to input or resizing. Clear leaves shell command history, CLI conversation history and AI
-context intact.
+Clear keeps the session and clipboard in place and leaves the keyboard hidden. It is unavailable for managed CLI
+sessions, alternate screens, and empty or finished workspaces. Session metadata cannot identify the foreground program
+or tell whether a shell input line already contains text. Invoke Clear only when the shell is ready for a new command.
 
 ## Links
 
@@ -51,15 +51,14 @@ Limitations:
 
 ## Implementation
 
-- **`TerminalEmulator.clearDisplay()`** only uses the existing operations for blanking rows and deleting scrollback.
+- **`ShortcutBarController`** dispatches Clear through terminal paste and the same Enter handler as **More → Enter**.
 - **`TranscriptClipboard`** copies the transcript, with the extraction and size limit of Share transcript.
 - **`TerminalLinks`** finds links with the URL detection of upstream, and opens them.
 
 ## Validation status
 
-**Automated:** the full Gradle regression suite, the terminal emulator regression tests and the debug APK build passed, reported by
-the owner and recorded on 2026-12-31. Lint and the signed release build are **pending**. Covered by `ClearDisplayTest`, `ScreenBufferTest`, `TranscriptClipboardTest`, `TerminalLinksTest`, `NavigationDispatchTest`,
-`NavigationSettingsTest` and `ShortcutBarTest`.
+Automated coverage includes local and SSH dispatch, managed CLI and alternate-screen guards, and transcript
+handling after shell erase sequences in `NavigationDispatchTest` and `TranscriptClipboardTest`.
 
 **On a device**, no results recorded:
 

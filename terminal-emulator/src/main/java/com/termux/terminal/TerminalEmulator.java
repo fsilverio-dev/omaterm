@@ -3484,23 +3484,6 @@ public final class TerminalEmulator {
     }
 
 
-    /**
-     * Erase display and scrollback locally while preserving cursor position and terminal modes.
-     * Clear the inactive buffer too, so returning from the alternate screen cannot restore old output.
-     */
-    public void clearDisplay() {
-        clearBuffer(mMainBuffer);
-        clearBuffer(mAltBuffer);
-        mTopRow = 0;
-        clearScrollCounter();
-    }
-
-    private static void clearBuffer(TerminalBuffer buffer) {
-        // The inactive buffer may still have its previous dimensions.
-        buffer.blockSet(0, 0, buffer.mColumns, buffer.mScreenRows, ' ', TextStyle.NORMAL);
-        buffer.clearTranscript();
-    }
-
     /** Reset terminal state so user can interact with it regardless of present state. */
     public void reset() {
         setCursorStyle();

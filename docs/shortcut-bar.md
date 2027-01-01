@@ -40,14 +40,14 @@ to move it. The terminal uses the changes when you return to it. Running session
 - **More menu:** any of the actions below, in any order.
 - **More** is always the last shortcut, and **Settings** the last entry of the More menu. They cannot be hidden or moved.
 - A shortcut that is not in the bar is always in the More menu, so that it stays accessible.
-- Long press **Assistant** to choose a destination. **Assistant conversations** is also available in More by default.
+- Long press **Assistant** to choose a destination. **Choose assistant** is also available in More by default.
   Without the shortcut, both Assistant actions stay in More.
 - **Restore defaults** resets the order and visibility of both.
 
 ## More menu
 
 The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Enter, Clear,
-Assistant conversations and Settings. Assistant is also included if it is absent from the bar. See
+Choose assistant and Settings. Assistant is also included if it is absent from the bar. See
 [terminal actions](terminal.md) for **Copy transcript** and **Clear**. A customized menu keeps the order and visibility
 of its existing actions. New entries are inserted after their default predecessors, including Enter immediately after
 Paste in the saved order.
@@ -239,23 +239,11 @@ Simulated Android tests can observe these requests. Check the actual keyboard an
 
 ### Galaxy M51 terminal acceptance
 
-OMA-016E uses the emulator’s existing screen blanking and scrollback operations. Clear affects the selected
-session, including the saved normal screen beneath an alternate screen. The cursor stays at its current position,
-so the prompt may stay blank until the shell next draws it. An app that redraws its interface can bring old text
-back into the display and transcript from its own state.
-
 - Start with no sessions. Open three shells and check `Shell [1]`, `Shell [2]` and `Shell [3]`. Close the second,
-  open another, and verify the free number is reused. Rename a session and check that it and the SSH and CLI
-  profiles keep their names.
-- In a local shell and an SSH session, generate enough recognisable output to scroll. Copy it, scroll up and
-  invoke **More → Clear**. Check that the view returns to the blank screen, pre-Clear output is gone, and the
-  clipboard still holds the previous copy. Copy again while empty, then generate and copy fresh output.
-  Repeat while selecting text and verify the old selection disappears.
-- Switch to a second session with its own output and copy its transcript. Check that the first session’s Clear
-  left it intact. In the cleared session, verify the same PID or SSH connection, current directory, a shell
-  environment variable, and command recall. Repeat during a running command and check that it completes.
-- Clear in an active Codex or Claude Code conversation and in an alternate-screen app such as vim. Confirm the
-  app still accepts input, any conversation retains its context, and returning from the alternate screen does
-  not restore the erased shell output. Observe whether the app redraws old content after further input or resize.
-- Try Clear on a blank terminal and with no session available. Check that the clipboard is preserved and the
-  workspace remains usable.
+  open another, and verify the free number is reused.
+- At empty prompts in local and SSH shells, generate enough output to scroll. Copy the transcript, scroll up, then
+  invoke **More → Clear**. Verify the prompt redraws, the keyboard stays hidden and the clipboard retains the previous
+  copy. Copy again and confirm it matches the screen and any scrollback retained by that shell’s `clear`.
+- Return to a second shell and to the same SSH connection. Verify their processes and output are still there.
+- Check that Clear is unavailable in managed Codex, Claude Code and WATTS sessions, in an alternate-screen app such as
+  vim, and with no session. Exercise **More → Paste**, **More → Enter**, and session-close confirmation.

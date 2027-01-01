@@ -67,11 +67,10 @@ The bar below the terminal puts **CLI** first, followed by **Shell**, **SSH**, *
 
 ## Assistant
 
-Tap **Assistant** to choose a ChatGPT destination on first use and reopen it on later taps. Long press the shortcut or use
-**More → Assistant conversations** to choose again. Saved projects and links are optional and stay on the device. Regular
-Custom Tabs use your browser's sign-in by default. **Settings → Assistant** offers an experimental resizable Partial Custom
-Tab on compatible browsers. The separate experimental embedded view still has sign-in restrictions. See
-[the Assistant guide](docs/chatgpt.md).
+Tap **Assistant** to open ChatGPT, Claude or Google Gemini. Long press the shortcut or use **More → Choose assistant**
+to switch providers. **Settings → Assistant** controls the default provider, selection memory and browser mode.
+Custom Tabs use the browser’s sign-in. The experimental embedded workspace keeps the shortcut bar visible
+and has its own website data. See [the Assistant guide](docs/chatgpt.md).
 
 Closing the last shell or exiting it successfully leaves the workspace open. **Start a shell** opens a new session, and
 Assistant and navigation remain available while the workspace is empty.
@@ -82,11 +81,10 @@ With the Android keyboard hidden, tap **More → Paste**, review the command or 
 
 **Known issue:** Tapping the input area of the interactive Codex CLI does not automatically open the Android software keyboard. Manual keyboard activation with **More → Keyboard** still works.
 
-**More → Copy transcript** copies the session with its scrollback to the clipboard. Starting with OMA-016E,
-**More → Clear** erases the selected session’s visible output and scrollback while its process keeps running.
-Full-screen programs may redraw content from their own state. Tap an HTTP or HTTPS link to open it in the default
-browser, or set `terminal-onclick-url-open=false` in `termux.properties` to disable this. See the
-[terminal actions and limitations](docs/terminal.md).
+**More → Copy transcript** copies the available scrollback and screen. **More → Clear** submits `clear` at a
+local or SSH shell prompt. The shell redraws the prompt, and its `clear` implementation determines what stays
+in scrollback. Tap an HTTP or HTTPS link to open it in the default browser, or set
+`terminal-onclick-url-open=false` in `termux.properties` to disable this. See [terminal actions](docs/terminal.md).
 
 ## Architecture and upstream compatibility
 

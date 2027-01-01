@@ -15,7 +15,7 @@ import androidx.preference.PreferenceFragmentCompat;
 
 import com.termux.R;
 import com.termux.app.OmaTermInfo;
-import com.termux.app.fragments.settings.ChatGptPreferencesFragment;
+import com.termux.app.fragments.settings.AssistantPreferencesFragment;
 import com.termux.app.fragments.settings.CliPreferencesFragment;
 import com.termux.app.fragments.settings.SshPreferencesFragment;
 import com.termux.app.fragments.settings.TermuxPreferencesFragment;
@@ -57,7 +57,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (PAGE_CLI.equals(page)) return new CliPreferencesFragment();
         if (PAGE_WATTS.equals(page)) return new WattsPreferencesFragment();
         if (PAGE_SSH.equals(page)) return new SshPreferencesFragment();
-        if (PAGE_CHATGPT.equals(page)) return new ChatGptPreferencesFragment();
+        if (PAGE_CHATGPT.equals(page)) return new AssistantPreferencesFragment();
         if (PAGE_TERMINAL.equals(page)) return new TermuxPreferencesFragment();
         return new RootPreferencesFragment();
     }

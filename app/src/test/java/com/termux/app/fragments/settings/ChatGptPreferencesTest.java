@@ -41,6 +41,8 @@ public class ChatGptPreferencesTest {
         mController = Robolectric.buildActivity(SettingsActivity.class,
             SettingsActivity.newInstance(mContext, SettingsActivity.PAGE_CHATGPT)).setup();
         ShadowLooper.idleMainLooper();
+        mController.get().getSupportFragmentManager().beginTransaction()
+            .replace(R.id.settings, new ChatGptPreferencesFragment()).commitNow();
     }
 
     private ChatGptPreferencesFragment getPage() {

@@ -77,7 +77,7 @@
     <string name="shortcut_ssh" translatable="false">SSH</string>
     <string name="shortcut_sessions">Sessions</string>
     <string name="shortcut_assistant">Assistant</string>
-    <string name="action_assistant_conversations">Assistant conversations</string>
+    <string name="action_assistant_conversations">Choose assistant</string>
     <string name="shortcut_more">More</string>
 
     <string name="watts_cloud" translatable="false">WATTS Cloud</string>
@@ -152,11 +152,30 @@
     <string name="assistant_partial_tab_summary">Open browser tabs as a resizable sheet when supported by your browser</string>
     <string name="assistant_embedded_title">Embedded view (experimental)</string>
     <string name="assistant_embedded_summary">Show ChatGPT above the shortcut bar. Sign-in may not work, and Google sign-in does not. Its sign-in is separate from your browser</string>
-    <string name="assistant_action_switch">Switch conversation</string>
-    <string name="assistant_action_refresh">Refresh page</string>
+    <string name="msg_clear_shell_only">Clear is available for local and SSH shell prompts.</string>
+    <string name="assistant_action_overflow">Assistant menu</string>
+    <string name="assistant_action_back">Back</string>
+    <string name="assistant_action_home">Home</string>
+    <string name="assistant_action_settings">Assistant settings</string>
+    <string name="assistant_preferences_summary">Assistant provider, browser mode and website data</string>
+    <string name="assistant_default">Default assistant</string>
+    <string name="assistant_choose_on_open">Ask when opening</string>
+    <string name="assistant_browser_mode">Browser mode</string>
+    <string name="assistant_mode_custom_tab">Custom Tab</string>
+    <string name="assistant_mode_embedded">Embedded (experimental)</string>
+    <string name="assistant_remember">Remember selected assistant</string>
+    <string name="assistant_auto_popup">Automatic sign-in popups (experimental)</string>
+    <string name="assistant_auto_popup_summary">Allow popups without a tap while on a recognised sign-in page</string>
+    <string name="assistant_reset">Reset website data</string>
+    <string name="assistant_reset_summary">Clear embedded cookies, cache and site storage</string>
+    <string name="assistant_reset_confirm">This signs you out of the embedded assistants and clears their website data. Browser sign-ins and saved bookmarks are kept.</string>
+    <string name="assistant_reset_done">Embedded website data cleared</string>
+    <string name="assistant_reset_failed">Embedded website data could not be cleared</string>
+    <string name="assistant_action_switch">Choose assistant</string>
+    <string name="assistant_action_refresh">Reload</string>
     <string name="assistant_action_browser">Open in browser</string>
-    <string name="assistant_error">ChatGPT could not be loaded. Refresh, or open it in the browser.</string>
-    <string name="assistant_sign_in_blocked">This sign-in step cannot be completed here. Open ChatGPT in the browser, and sign in there.</string>
+    <string name="assistant_error">The page could not be loaded. Use Reload or open the assistant in your browser.</string>
+    <string name="assistant_sign_in_blocked">This sign-in step could not finish here. Open the assistant in your browser and sign in there.</string>
     <string name="chatgpt_load_more">Load more</string>
     <string name="title_ssh_select_host">Connect to SSH host</string>
     <string name="title_ssh_enter_host">SSH host: [user@]host[:port]</string>
@@ -190,7 +209,7 @@
         browser that supports Custom Tabs.\n\nOpen it in a separate browser window instead? Your terminal sessions
         continue.</string>
     <string name="action_chatgpt_open_browser">Open browser</string>
-    <string name="error_chatgpt_no_browser">No browser was found. Install or enable one to open ChatGPT. Your terminal
+    <string name="error_chatgpt_no_browser">No browser was found. Install or enable one to open the assistant. Your terminal
         sessions are not affected.</string>
     <string name="error_chatgpt_bookmark_unavailable">This link was removed or is not valid</string>
 

@@ -30,6 +30,12 @@ import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 
+import com.termux.shared.shell.command.ExecutionCommand;
+import com.termux.shared.termux.TermuxConstants;
+import com.termux.shared.termux.shell.TermuxShellManager;
+import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
+
+import java.lang.reflect.Constructor;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 
@@ -167,54 +173,79 @@ public class NavigationDispatchTest {
         Assert.assertSame(finished, mActivity.getCurrentSession());
     }
 
-    @Test
-    public void testClear() throws Exception {
-        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
-        TerminalFixtures.append(session, "1\r\n2\r\n3\r\n$ ");
-        TerminalSession other = TerminalFixtures.createSession(20, 3, 100);
-        TerminalFixtures.append(other, "other session");
+    private TermuxService registerSession(TerminalSession session, String executable, String... arguments)
+        throws Exception {
         showSession(session);
-        mActivity.mTerminalView.setTopRow(-1);
+        ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
         ReflectionHelpers.setField(session, "mShellPid", 12345);
-        Object input = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
-        String handle = session.mHandle;
-        ClipboardManager clipboard = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText("previous", "keep me"));
-
-        mController.run(NavigationAction.CLEAR);
-        Assert.assertEquals("", session.getEmulator().getScreen().getTranscriptText());
-        Assert.assertEquals(0, session.getEmulator().getScreen().getActiveTranscriptRows());
-        Assert.assertEquals(0, mActivity.mTerminalView.getTopRow());
-        Assert.assertTrue(session.isRunning());
-        Assert.assertEquals(12345, session.getPid());
-        Assert.assertEquals(handle, session.mHandle);
-        Assert.assertSame(session, mActivity.getCurrentSession());
-        Assert.assertEquals("", readTerminalInput(input));
-        Assert.assertEquals("keep me", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
-
-        mController.run(NavigationAction.COPY_TRANSCRIPT);
-        assertToast(R.string.msg_transcript_empty);
-        Assert.assertEquals("keep me", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
-        TerminalFixtures.append(session, "\r\nnew output");
-        mController.run(NavigationAction.COPY_TRANSCRIPT);
-        Assert.assertEquals("new output", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
-
-        showSession(other);
-        mController.run(NavigationAction.COPY_TRANSCRIPT);
-        Assert.assertEquals("other session", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+        TermuxService service = Robolectric.buildService(TermuxService.class).get();
+        TermuxShellManager manager = new TermuxShellManager(mActivity);
+        ReflectionHelpers.setField(service, "mShellManager", manager);
+        mActivity.mTermuxService = service;
+        ExecutionCommand command = new ExecutionCommand(0);
+        command.executable = executable;
+        command.arguments = arguments;
+        Constructor<TermuxSession> constructor = TermuxSession.class.getDeclaredConstructor(TerminalSession.class,
+            ExecutionCommand.class, TermuxSession.TermuxSessionClient.class, boolean.class);
+        constructor.setAccessible(true);
+        TermuxSession.TermuxSessionClient client = manager.mTermuxSessions::remove;
+        manager.mTermuxSessions.add(constructor.newInstance(session, command, client, false));
+        return service;
     }
 
     @Test
-    public void testClearInFullScreenProgram() throws Exception {
+    public void testClearInLocalAndOrdinarySshShell() throws Exception {
+        for (boolean remote : new boolean[]{false, true}) {
+            TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+            TerminalFixtures.append(session, "1\r\n2\r\n3\r\n$ ");
+            if (remote) registerSession(session, TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/ssh",
+                "ssh", "--", "host");
+            else registerSession(session, "/system/bin/sh", "-sh");
+            mActivity.mTerminalView.setTopRow(-1);
+            Object input = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+            ClipboardManager clipboard = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("previous", "keep me"));
+
+            mController.run(NavigationAction.CLEAR);
+            Assert.assertEquals("clear\r", readTerminalInput(input));
+            Assert.assertEquals("1\n2\n3\n$", session.getEmulator().getScreen().getTranscriptText());
+            Assert.assertEquals(0, mActivity.mTerminalView.getTopRow());
+            Assert.assertEquals(12345, session.getPid());
+            Assert.assertSame(session, mActivity.getCurrentSession());
+            Assert.assertFalse(mActivity.mTerminalView.hasFocus());
+            Assert.assertEquals("keep me", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+
+            // Simulate the application's clear sequence and the shell's new prompt.
+            TerminalFixtures.append(session, "\033[3J\033[H\033[2J$ ");
+            mController.run(NavigationAction.COPY_TRANSCRIPT);
+            Assert.assertEquals("$", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+        }
+    }
+
+    @Test
+    public void testClearSkipsManagedCliEvenWhenItsProcessIsSsh() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        TermuxService service = registerSession(session, TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/ssh",
+            "ssh", "--", "host");
+        ReflectionHelpers.callInstanceMethod(service.getCliWorkspace(), "register",
+            ReflectionHelpers.ClassParameter.from(TerminalSession.class, session),
+            ReflectionHelpers.ClassParameter.from(com.termux.app.terminal.WattsCommand.class, null));
+        mController.run(NavigationAction.CLEAR);
+        Assert.assertEquals("", readTerminalInput(ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue")));
+        assertToast(R.string.msg_clear_shell_only);
+    }
+
+    @Test
+    public void testClearSkipsAlternateScreen() throws Exception {
         TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
         TerminalFixtures.append(session, "old shell output\033[?1049h\033[Hvim");
-        showSession(session);
+        registerSession(session, "/system/bin/sh", "-sh");
 
         mController.run(NavigationAction.CLEAR);
+        assertToast(R.string.msg_clear_shell_only);
         Assert.assertTrue(session.getEmulator().isAlternateBufferActive());
-        Assert.assertEquals("", session.getEmulator().getScreen().getTranscriptText());
-        TerminalFixtures.append(session, "\033[?1049l");
-        Assert.assertEquals("", session.getEmulator().getScreen().getTranscriptText());
+        Assert.assertEquals("vim", session.getEmulator().getScreen().getTranscriptText());
+        Assert.assertEquals("", readTerminalInput(ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue")));
     }
 
     @Test

@@ -34,13 +34,13 @@
             android:textSize="16sp" />
 
         <ImageButton
-            android:id="@+id/assistant_refresh"
+            android:id="@+id/assistant_overflow"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/assistant_action_refresh"
+            android:contentDescription="@string/assistant_action_overflow"
             android:scaleType="center"
-            android:src="@drawable/ic_assistant_refresh" />
+            android:src="@drawable/ic_shortcut_more" />
     </LinearLayout>
 
     <LinearLayout

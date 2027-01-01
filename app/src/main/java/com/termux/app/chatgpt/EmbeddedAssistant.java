@@ -33,15 +33,14 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.FragmentActivity;
+import androidx.appcompat.widget.PopupMenu;
+
+import com.termux.app.activities.SettingsActivity;
 
 import com.termux.BuildConfig;
 import com.termux.R;
 
-/**
- * An optional and experimental view of ChatGPT above the shortcut bar, which is off by default. It is an ordinary
- * {@link WebView}: the page is not read or changed, there is no script or bridge, and the user agent is not altered.
- * Custom Tabs remain available from its header. Check docs/chatgpt.md.
- */
+/** An on-demand WebView workspace using Android’s platform browser identity. */
 public final class EmbeddedAssistant {
 
     /** Implemented by the activity that can show the view. */
@@ -50,15 +49,10 @@ public final class EmbeddedAssistant {
         EmbeddedAssistant getEmbeddedAssistant();
     }
 
-    private static final String PREFERENCES_NAME = "omaterm_assistant_view";
-    private static final String KEY_ENABLED = "embedded";
-    private static final String KEY_PARTIAL_TAB = "partial_tab";
-
-    private static final String STATE_WEB = "web"; // Legacy state marker
+    private static final String STATE_PROVIDER = "assistant_provider";
     private static final String STATE_PAGE = "assistant_page";
-    private static final String STATE_PROJECT = "project";
-    private static final String STATE_CONVERSATION = "conversation";
-    private static final String STATE_VISIBLE = "visible";
+    private static final String STATE_VISIBLE = "assistant_visible";
+    private static final String STATE_RESET = "assistant_saved_reset";
 
     private final FragmentActivity mActivity;
     private final ViewGroup mContainer;
@@ -69,10 +63,12 @@ public final class EmbeddedAssistant {
     private WebView mWebView;
     private WebView mPopup;
     private Client mMainClient;
-    private String mUrl;
-    private boolean mRecoveredHome;
-    private String mProjectId;
-    private String mConversationId;
+    private AssistantProvider mProvider;
+    private String mLastPage;
+    private static boolean sResetting;
+    private final SharedPreferences.OnSharedPreferenceChangeListener mSettingsListener = (prefs, key) -> {
+        if (AssistantSettings.RESET.equals(key)) destroy();
+    };
 
     /** The {@code covered} views are hidden while the assistant is shown in {@code container}. */
     public EmbeddedAssistant(@NonNull FragmentActivity activity, @NonNull ViewGroup container, @NonNull View... covered) {
@@ -80,62 +76,87 @@ public final class EmbeddedAssistant {
         mContainer = container;
         mCovered = covered;
         mCoveredVisibility = new int[covered.length];
+        getPreferences(activity).registerOnSharedPreferenceChangeListener(mSettingsListener);
     }
 
     private static SharedPreferences getPreferences(@NonNull Context context) {
-        return context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
+        return AssistantSettings.preferences(context);
     }
 
     public static boolean isEnabled(@NonNull Context context) {
-        return getPreferences(context).getBoolean(KEY_ENABLED, false);
+        return getPreferences(context).getBoolean(AssistantSettings.EMBEDDED, false);
     }
 
     public static void setEnabled(@NonNull Context context, boolean enabled) {
-        getPreferences(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
+        getPreferences(context).edit().putBoolean(AssistantSettings.EMBEDDED, enabled).apply();
     }
 
     public static boolean isPartialTabEnabled(@NonNull Context context) {
-        return getPreferences(context).getBoolean(KEY_PARTIAL_TAB, false);
+        return getPreferences(context).getBoolean(AssistantSettings.PARTIAL_TAB, false);
     }
 
     public static void setPartialTabEnabled(@NonNull Context context, boolean enabled) {
-        getPreferences(context).edit().putBoolean(KEY_PARTIAL_TAB, enabled).apply();
+        getPreferences(context).edit().putBoolean(AssistantSettings.PARTIAL_TAB, enabled).apply();
     }
 
     public boolean isShown() {
         return mContainer.getVisibility() == View.VISIBLE;
     }
 
-    /** Show the page that is already loaded. Returns {@code false} if there is none. */
+    /** Show the provider that is already loaded, including its recovery controls. */
     boolean showLoaded() {
-        if (mWebView == null) return false;
+        if (mPanel == null) return false;
         show();
         return true;
     }
 
-    /** Load {@code url} and show it. Returns {@code false} if there is no usable WebView. */
-    boolean open(@NonNull String url, @Nullable String projectId, @Nullable String conversationId,
-                 boolean resume) {
-        closePopup();
-        boolean alreadyLoaded = !needsRecovery() && !mRecoveredHome && url.equals(mUrl) &&
-            (resume || !ChatGptUrl.HOME.equals(url) || url.equals(mWebView.getUrl()));
-        if (!create()) return false;
-        mUrl = url;
-        mRecoveredHome = false;
-        mProjectId = projectId;
-        mConversationId = conversationId;
-        if (alreadyLoaded) {
-            updateTitle(mWebView.getUrl());
-            return showLoaded();
+    boolean open(@NonNull AssistantProvider provider) {
+        if (sResetting) return false;
+        if (mProvider == provider && showLoaded()) return true;
+        destroy();
+        mProvider = provider;
+        if (!create()) {
+            mProvider = null;
+            return false;
         }
-        loadPage(url);
+        loadPage(provider.home);
         show();
         return true;
     }
 
-    /** Open what is shown here in the browser. The address of the page is not used, since it may be one of a sign-in. */
-    void openInBrowser() {
-        ChatGptLauncher.openTabOrHome(mActivity, mProjectId, mConversationId);
+    private void openInBrowser() {
+        AssistantLauncher.openBrowser(mActivity, mProvider);
+    }
+
+    /** Called after the user confirms in settings. Only app WebView storage is affected. */
+    public static void resetWebsiteData(Context context, Runnable finished) {
+        if (sResetting) return;
+        sResetting = true;
+        SharedPreferences preferences = getPreferences(context);
+        preferences.edit().putLong(AssistantSettings.RESET,
+            preferences.getLong(AssistantSettings.RESET, 0) + 1).apply();
+        Runnable complete = () -> {
+            sResetting = false;
+            finished.run();
+        };
+        try {
+            WebView cache = new WebView(context);
+            try {
+                cache.clearCache(true);
+            } finally {
+                cache.destroy();
+            }
+            android.webkit.WebStorage.getInstance().deleteAllData();
+            CookieManager cookies = CookieManager.getInstance();
+            cookies.removeAllCookies(removed -> {
+                cookies.flush();
+                complete.run();
+            });
+        } catch (RuntimeException e) {
+            sResetting = false;
+            android.widget.Toast.makeText(context, R.string.assistant_reset_failed,
+                android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private boolean create() {
@@ -151,14 +172,16 @@ public final class EmbeddedAssistant {
         mMainClient = configure(webView, false);
         logWebViewProvider();
 
-        mContainer.removeAllViews();
-        mPanel = LayoutInflater.from(mActivity).inflate(R.layout.view_assistant, mContainer, false);
-        mContainer.addView(mPanel);
+        if (mPanel == null) {
+            mPanel = LayoutInflater.from(mActivity).inflate(R.layout.view_assistant, mContainer, false);
+            mContainer.addView(mPanel);
+            mPanel.findViewById(R.id.assistant_switch).setOnClickListener(v -> AssistantPicker.show(mActivity));
+            mPanel.findViewById(R.id.assistant_overflow).setOnClickListener(this::showMenu);
+            mPanel.findViewById(R.id.assistant_browser).setOnClickListener(v -> openInBrowser());
+        }
+        ((TextView) mPanel.findViewById(R.id.assistant_title)).setText(mProvider.title);
         ((ViewGroup) mPanel.findViewById(R.id.assistant_web)).addView(webView,
             new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        mPanel.findViewById(R.id.assistant_switch).setOnClickListener(v -> ChatGptPickerDialogFragment.show(mActivity));
-        mPanel.findViewById(R.id.assistant_refresh).setOnClickListener(v -> refresh());
-        mPanel.findViewById(R.id.assistant_browser).setOnClickListener(v -> openInBrowser());
         mWebView = webView;
         return true;
     }
@@ -170,7 +193,10 @@ public final class EmbeddedAssistant {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(!popup);
+        settings.setJavaScriptCanOpenWindowsAutomatically(!popup &&
+            getPreferences(mActivity).getBoolean(AssistantSettings.AUTOMATIC_POPUPS, false));
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(webView, popup);
@@ -196,18 +222,21 @@ public final class EmbeddedAssistant {
                 diagnostic("popup rejected: inactive or invalid transport", null);
                 return false;
             }
-            if (mPopup != null || !isUserGesture) {
+            if (mPopup != null || (!isUserGesture &&
+                (!getPreferences(mActivity).getBoolean(AssistantSettings.AUTOMATIC_POPUPS, false) ||
+                    !(client.inSignIn || isAuthPage(view.getUrl()))))) {
                 diagnostic(mPopup != null ? "popup rejected: child already open" : "popup rejected: no gesture", null);
                 return false;
             }
-            WebView popup = new WebView(mActivity);
-            configure(popup, true);
+            WebView popup;
+            try {
+                popup = new WebView(mActivity);
+                configure(popup, true);
+            } catch (RuntimeException e) {
+                showError(R.string.assistant_sign_in_blocked);
+                return false;
+            }
             mPopup = popup;
-            ViewGroup frame = mPanel.findViewById(R.id.assistant_web);
-            frame.addView(popup, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-            mWebView.setVisibility(View.INVISIBLE);
-            popup.requestFocus();
             ((WebView.WebViewTransport) resultMsg.obj).setWebView(popup);
             diagnostic("popup accepted", null);
             resultMsg.sendToTarget();
@@ -217,18 +246,25 @@ public final class EmbeddedAssistant {
         @Override
         public void onCloseWindow(WebView window) {
             if (window != mPopup || !client.popup) return;
-            dismissPopup();
+            if (!client.failed && client.inSignIn) resumeAfterSignIn();
+            else dismissPopup();
         }
     }
 
+    private void attachPopup(WebView popup) {
+        if (popup != mPopup || popup.getParent() != null) return;
+        ViewGroup frame = mPanel.findViewById(R.id.assistant_web);
+        frame.addView(popup, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT));
+        mWebView.setVisibility(View.INVISIBLE);
+        if (isShown()) popup.requestFocus();
+        else popup.onPause();
+    }
+
     private void resumeAfterSignIn() {
-        String page = needsRecovery() ? null : restorablePage(mWebView.getUrl());
+        closePopup();
         diagnostic("parent resumes after popup completion", null);
-        if (page == null || ChatGptUrl.HOME.equals(page)) {
-            page = mUrl;
-            mRecoveredHome = false;
-        }
-        loadPage(page);
+        if (mWebView != null) loadPage(mLastPage != null ? mLastPage : mProvider.home);
     }
 
     private void dismissPopup() {
@@ -245,16 +281,13 @@ public final class EmbeddedAssistant {
         mMainClient.inSignIn = false;
         mMainClient.clearHistoryOnFinish = false;
         hideError();
-        updateTitle(page);
         mWebView.loadUrl(page);
     }
 
     private void recoverHome() {
-        // Keep the selected bookmark for the picker and browser handoff.
         diagnostic("parent recovers to home", null);
         if (create()) {
-            mRecoveredHome = !ChatGptUrl.HOME.equals(mUrl);
-            loadPage(ChatGptUrl.HOME);
+            loadPage(mProvider.home);
             mMainClient.clearHistoryOnFinish = true;
         }
     }
@@ -273,15 +306,15 @@ public final class EmbeddedAssistant {
     }
 
     private static void dispose(WebView view) {
-        ((ViewGroup) view.getParent()).removeView(view);
+        if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
         // Chromium can still be on the callback stack.
         new Handler(Looper.getMainLooper()).post(view::destroy);
     }
 
-    private void refresh() {
+    void refresh() {
         closePopup();
         if (needsRecovery()) recoverHome();
-        else if (mWebView.getUrl() == null) loadPage(mUrl);
+        else if (mWebView.getUrl() == null) loadPage(mProvider.home);
         else mWebView.reload();
     }
 
@@ -295,20 +328,26 @@ public final class EmbeddedAssistant {
         if (mPanel != null) mPanel.findViewById(R.id.assistant_error).setVisibility(View.GONE);
     }
 
-    /** Show the name of the bookmark, but only while its page is shown. */
-    private void updateTitle(@Nullable String url) {
-        if (mPanel == null) return;
-        String title = null;
-        boolean isOpened = url != null && mUrl != null && (url.equals(mUrl) ||
-            mUrl.equals(ChatGptUrl.parseConversation(url)) || mUrl.equals(ChatGptUrl.parseProject(url)));
-        ChatGptProject project = isOpened && mProjectId != null ?
-            new ChatGptBookmarks(mActivity).getProject(mProjectId) : null;
-        if (project != null) {
-            ChatGptConversation conversation = project.getConversation(mConversationId);
-            title = conversation != null ? conversation.name : project.name;
-        }
-        ((TextView) mPanel.findViewById(R.id.assistant_title))
-            .setText(title != null ? title : mActivity.getString(R.string.shortcut_assistant));
+    private void showMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(mActivity, anchor);
+        addMenuAction(menu, R.string.assistant_action_refresh, this::refresh);
+        addMenuAction(menu, R.string.assistant_action_back, this::onBackPressed);
+        addMenuAction(menu, R.string.assistant_action_home, () -> {
+            closePopup();
+            if (needsRecovery()) recoverHome();
+            else loadPage(mProvider.home);
+        });
+        addMenuAction(menu, R.string.assistant_action_browser, this::openInBrowser);
+        addMenuAction(menu, R.string.assistant_action_settings, () ->
+            mActivity.startActivity(SettingsActivity.newInstance(mActivity, SettingsActivity.PAGE_CHATGPT)));
+        menu.show();
+    }
+
+    private static void addMenuAction(PopupMenu menu, @StringRes int title, Runnable action) {
+        menu.getMenu().add(title).setOnMenuItemClickListener(item -> {
+            action.run();
+            return true;
+        });
     }
 
     private void show() {
@@ -321,15 +360,18 @@ public final class EmbeddedAssistant {
         }
         if (mWebView != null) {
             mWebView.onResume();
-            mWebView.requestFocus();
+            if (mPopup != null) {
+                mPopup.onResume();
+                if (mPopup.getParent() != null) mPopup.requestFocus();
+            } else mWebView.requestFocus();
         }
     }
 
     /** Return to the terminal. The page stays loaded. */
     public void hide() {
         if (!isShown()) return;
-        closePopup();
         mContainer.setVisibility(View.GONE);
+        if (mPopup != null) mPopup.onPause();
         for (int i = 0; i < mCovered.length; i++)
             mCovered[i].setVisibility(mCoveredVisibility[i]);
         if (mWebView != null) mWebView.onPause();
@@ -348,7 +390,10 @@ public final class EmbeddedAssistant {
 
     public void onStart() {
         if (!isEnabled(mActivity)) destroy();
-        else if (isShown() && mWebView != null) {
+        else if (mWebView != null) {
+            mWebView.getSettings().setJavaScriptCanOpenWindowsAutomatically(
+                getPreferences(mActivity).getBoolean(AssistantSettings.AUTOMATIC_POPUPS, false));
+            if (!isShown()) return;
             mWebView.onResume();
             if (mPopup != null) mPopup.onResume();
         }
@@ -363,37 +408,36 @@ public final class EmbeddedAssistant {
     }
 
     public void saveState(@NonNull Bundle state) {
-        if (mUrl == null) return;
-        String page = needsRecovery() ? ChatGptUrl.HOME : restorablePage(mWebView.getUrl());
-        state.putString(STATE_PAGE, page != null ? page : mUrl);
-        state.putString(STATE_PROJECT, mProjectId);
-        state.putString(STATE_CONVERSATION, mConversationId);
+        if (mProvider == null) return;
+        state.putString(STATE_PROVIDER, mProvider.name());
+        state.putString(STATE_PAGE, mLastPage);
         state.putBoolean(STATE_VISIBLE, isShown());
+        state.putLong(STATE_RESET, getPreferences(mActivity).getLong(AssistantSettings.RESET, 0));
     }
 
     public void restoreState(@Nullable Bundle state) {
-        if (state == null || (!state.containsKey(STATE_PAGE) && !state.containsKey(STATE_WEB)) ||
-            !isEnabled(mActivity) || !create()) return;
-        mProjectId = state.getString(STATE_PROJECT);
-        mConversationId = state.getString(STATE_CONVERSATION);
-        String url = ChatGptLauncher.getUrl(mActivity, mProjectId, mConversationId);
-        mUrl = url != null ? url : ChatGptUrl.HOME;
-        String page = restorablePage(state.getString(STATE_PAGE));
-        if (page == null) page = mUrl;
-        mRecoveredHome = ChatGptUrl.HOME.equals(page) && !ChatGptUrl.HOME.equals(mUrl);
-        loadPage(page);
-        if (state.getBoolean(STATE_VISIBLE)) show();
+        if (state == null || !state.getBoolean(STATE_VISIBLE) || !isEnabled(mActivity) || sResetting ||
+            state.getLong(STATE_RESET) != getPreferences(mActivity).getLong(AssistantSettings.RESET, 0)) return;
+        AssistantProvider provider = AssistantProvider.fromId(state.getString(STATE_PROVIDER));
+        if (provider == null) return;
+        mProvider = provider;
+        if (!create()) {
+            mProvider = null;
+            return;
+        }
+        String page = provider.restorablePage(state.getString(STATE_PAGE));
+        loadPage(page != null ? page : provider.home);
+        show();
     }
 
-    @Nullable
-    private static String restorablePage(@Nullable String url) {
-        if (ChatGptUrl.HOME.equals(url)) return url;
-        String conversation = ChatGptUrl.parseConversation(url);
-        return conversation != null ? conversation : ChatGptUrl.parseProject(url);
+    public void release() {
+        getPreferences(mActivity).unregisterOnSharedPreferenceChangeListener(mSettingsListener);
+        destroy();
     }
 
-    public void destroy() {
+    private void destroy() {
         hide();
+        closePopup();
         mContainer.removeAllViews();
         if (mWebView != null) {
             ((ViewGroup) mWebView.getParent()).removeView(mWebView);
@@ -402,16 +446,8 @@ public final class EmbeddedAssistant {
         mWebView = null;
         mMainClient = null;
         mPanel = null;
-        mUrl = null;
-    }
-
-    /** Whether a page stays in the view. Other destinations are handled by Client. */
-    @VisibleForTesting
-    static boolean isInAppUrl(@NonNull Uri uri) {
-        String host = uri.getHost();
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || uri.getUserInfo() != null) return false;
-        return host.equalsIgnoreCase("chatgpt.com") || host.equalsIgnoreCase("openai.com") ||
-            host.toLowerCase(java.util.Locale.ROOT).endsWith(".openai.com");
+        mProvider = null;
+        mLastPage = null;
     }
 
     /**
@@ -419,8 +455,7 @@ public final class EmbeddedAssistant {
      * the cookies of this view.
      */
     @VisibleForTesting
-    static boolean isSignInStep(@NonNull Uri uri, @Nullable String currentUrl) {
-        if (isAuthPage(currentUrl)) return true;
+    static boolean isExternalSignIn(@NonNull Uri uri) {
         String host = uri.getHost();
         if (host == null || !uri.isHierarchical()) return false;
         return host.equalsIgnoreCase("accounts.google.com") || host.equalsIgnoreCase("appleid.apple.com") ||
@@ -428,14 +463,8 @@ public final class EmbeddedAssistant {
             uri.getQueryParameter("client_id") != null || uri.getQueryParameter("redirect_uri") != null;
     }
 
-    private static boolean isAuthPage(@Nullable String url) {
-        if (url == null) return false;
-        Uri uri = Uri.parse(url);
-        String host = uri.getHost();
-        String path = uri.getPath();
-        return "auth.openai.com".equalsIgnoreCase(host) || "auth0.openai.com".equalsIgnoreCase(host) ||
-            ("chatgpt.com".equalsIgnoreCase(host) && path != null &&
-                (path.equals("/auth") || path.startsWith("/auth/")));
+    private boolean isAuthPage(@Nullable String url) {
+        return url != null && mProvider.isAuth(Uri.parse(url));
     }
 
     // Optional diagnostics use the platform API where available.
@@ -466,8 +495,13 @@ public final class EmbeddedAssistant {
             return view == (popup ? mPopup : mWebView);
         }
 
+        private boolean isSignInContext() {
+            return inSignIn || (popup && mMainClient != null && mMainClient.inSignIn);
+        }
+
         private boolean allows(Uri uri) {
-            return isInAppUrl(uri) || (popup && "about:blank".equals(uri.toString()));
+            return mProvider.allows(uri, isSignInContext()) ||
+                (popup && "about:blank".equals(uri.toString()));
         }
 
         private void showNavigationFallback() {
@@ -484,7 +518,7 @@ public final class EmbeddedAssistant {
                 return false;
             }
             String scheme = uri.getScheme();
-            if (inSignIn || isSignInStep(uri, view.getUrl())) {
+            if (isSignInContext() || isAuthPage(view.getUrl()) || isExternalSignIn(uri)) {
                 diagnostic("navigation blocked during sign-in", uri);
                 showNavigationFallback();
             } else if (userGesture && uri.getUserInfo() == null &&
@@ -492,7 +526,7 @@ public final class EmbeddedAssistant {
                 diagnostic("navigation sent to browser", uri);
                 if (popup) closePopup();
                 try {
-                    mActivity.startActivity(ChatGptLauncher.createBrowserIntent(uri.toString()));
+                    mActivity.startActivity(AssistantLauncher.createBrowserIntent(uri.toString()));
                 } catch (ActivityNotFoundException | SecurityException e) {
                     android.widget.Toast.makeText(mActivity, R.string.error_chatgpt_no_browser,
                         android.widget.Toast.LENGTH_LONG).show();
@@ -529,7 +563,8 @@ public final class EmbeddedAssistant {
                 return;
             }
             diagnostic("page started", uri);
-            if (!inSignIn && (isAuthPage(url) || isSignInStep(uri, url))) {
+            if (popup && !"about:blank".equals(url)) attachPopup(view);
+            if (!inSignIn && isAuthPage(url)) {
                 inSignIn = true;
                 diagnostic("sign-in started", uri);
             }
@@ -537,25 +572,27 @@ public final class EmbeddedAssistant {
 
         @Override
         public void onPageFinished(WebView view, String url) {
-            if (!isCurrent(view) || failed || restorablePage(url) == null) return;
+            if (!isCurrent(view) || failed || !mProvider.isSite(Uri.parse(url)) || isAuthPage(url)) return;
             if (clearHistoryOnFinish && url.equals(view.getUrl())) {
                 clearHistoryOnFinish = false;
                 view.clearHistory();
             }
-            if (!inSignIn) return;
-            inSignIn = false;
-            diagnostic("sign-in returned to site", Uri.parse(url));
-            if (popup) {
-                closePopup();
-                resumeAfterSignIn();
-            } else {
+            if (popup && inSignIn) resumeAfterSignIn();
+            else if (!popup) {
+                inSignIn = false;
+                rememberPage(url);
                 CookieManager.getInstance().flush();
             }
         }
 
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
-            if (!popup && isCurrent(view)) updateTitle(url);
+            if (!popup && isCurrent(view) && !failed && !inSignIn) rememberPage(url);
+        }
+
+        private void rememberPage(String url) {
+            String page = mProvider.restorablePage(url);
+            if (page != null) mLastPage = page;
         }
 
         @SuppressWarnings("deprecation")
@@ -584,7 +621,7 @@ public final class EmbeddedAssistant {
 
         private void showLoadError() {
             failed = true;
-            if (popup || inSignIn) showNavigationFallback();
+            if (popup || isSignInContext()) showNavigationFallback();
             else showError(R.string.assistant_error);
         }
 
@@ -597,7 +634,9 @@ public final class EmbeddedAssistant {
                 showNavigationFallback();
             } else {
                 mWebView = null;
-                closePopup();
+                WebView popupView = mPopup;
+                mPopup = null;
+                if (popupView != null) dispose(popupView);
                 dispose(view);
                 mMainClient = null;
                 CookieManager.getInstance().flush();

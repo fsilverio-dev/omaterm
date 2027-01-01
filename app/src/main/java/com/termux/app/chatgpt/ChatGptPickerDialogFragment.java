@@ -78,17 +78,6 @@ public class ChatGptPickerDialogFragment extends DialogFragment {
         addRow(inflater, list, R.drawable.ic_shortcut_chatgpt, getString(R.string.action_chatgpt_open),
             getString(R.string.chatgpt_open_summary), null, null);
 
-        // Also if the embedded page is broken, for example after a failed sign-in.
-        FragmentActivity host = requireActivity();
-        EmbeddedAssistant embedded = ChatGptLauncher.getEmbedded(host);
-        if (embedded != null) {
-            View browser = inflate(inflater, list, R.drawable.ic_pref_view, getString(R.string.assistant_action_browser), null);
-            browser.setOnClickListener(v -> {
-                dismissAllowingStateLoss();
-                embedded.openInBrowser();
-            });
-        }
-
         ChatGptProject lastProject = bookmarks.getLastProject();
         ChatGptConversation lastConversation = lastProject == null ? null : lastProject.getRememberedConversation();
         if (lastConversation != null) {
