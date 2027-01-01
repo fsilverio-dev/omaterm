@@ -21,11 +21,14 @@ import com.termux.app.activities.HelpActivity;
 import com.termux.app.activities.SettingsActivity;
 import com.termux.app.chatgpt.ChatGptLauncher;
 import com.termux.app.chatgpt.ChatGptPickerDialogFragment;
+import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.shared.activity.ActivityUtils;
+import com.termux.shared.shell.command.ExecutionCommand;
 import com.termux.terminal.TerminalSession;
 
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,18 +40,23 @@ import java.util.Set;
  */
 public final class ShortcutBarController {
 
+    private static final Set<NavigationAction> KEEPS_ASSISTANT = EnumSet.of(NavigationAction.CHATGPT,
+        NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.KEEP_SCREEN_ON);
+
     private final TermuxActivity mActivity;
     private final NavigationSettings mNavigationSettings;
-    private final WattsLauncher mWattsLauncher;
+    private final CliLauncher mCliLauncher;
     private final SshLauncher mSshLauncher;
+    private final SshRecovery mSshRecovery;
     private final Map<NavigationAction, Runnable> mHandlers = new EnumMap<>(NavigationAction.class);
 
     public ShortcutBarController(@NonNull TermuxActivity activity) {
         mActivity = activity;
         mNavigationSettings = new NavigationSettings(activity);
         LauncherSettings settings = new LauncherSettings(activity);
-        mWattsLauncher = new WattsLauncher(activity, settings);
-        mSshLauncher = new SshLauncher(activity, settings, WattsCommand.SSH_EXECUTABLE, host ->
+        mSshRecovery = SshRecovery.create(activity, WattsCommand.SSH_EXECUTABLE);
+        mCliLauncher = new CliLauncher(activity, settings, mSshRecovery);
+        mSshLauncher = new SshLauncher(activity, settings, mSshRecovery, host ->
             activity.getTermuxTerminalSessionClient().addNewSession(WattsCommand.SSH_EXECUTABLE.getPath(),
                 host.toArguments(), false, host.toString()));
         addHandlers();
@@ -56,12 +64,12 @@ public final class ShortcutBarController {
 
     /** The clients and views of mActivity are not set yet, so they must only be used when an action runs. */
     private void addHandlers() {
-        mHandlers.put(NavigationAction.WATTS, mWattsLauncher::open);
+        mHandlers.put(NavigationAction.WATTS, mCliLauncher::open);
         mHandlers.put(NavigationAction.SHELL, () ->
-            mActivity.getTermuxTerminalSessionClient().addNewSession(false, null));
+            mActivity.getTermuxTerminalSessionClient().openLocalShell());
         mHandlers.put(NavigationAction.SSH, mSshLauncher::open);
         mHandlers.put(NavigationAction.SESSIONS, this::toggleSessionsDrawer);
-        mHandlers.put(NavigationAction.CHATGPT, () -> ChatGptLauncher.openLastOrHome(mActivity));
+        mHandlers.put(NavigationAction.CHATGPT, () -> ChatGptLauncher.openLastOrChoose(mActivity));
         mHandlers.put(NavigationAction.CHATGPT_CONVERSATIONS, () -> ChatGptPickerDialogFragment.show(mActivity));
 
         mHandlers.put(NavigationAction.RENAME_SESSION, () ->
@@ -106,9 +114,16 @@ public final class ShortcutBarController {
     @VisibleForTesting
     public void run(@NonNull NavigationAction action) {
         Runnable handler = mHandlers.get(action);
-        if (handler != null) handler.run();
+        if (handler == null) return;
+        // Other actions are about the terminal, so it must be visible.
+        if (!KEEPS_ASSISTANT.contains(action)) hideAssistant();
+        handler.run();
     }
 
+    private void hideAssistant() {
+        EmbeddedAssistant assistant = mActivity.getEmbeddedAssistant();
+        if (assistant != null) assistant.hide();
+    }
 
 
     /** Should be called when mActivity.onCreate() is called, after its clients have been set. */
@@ -117,10 +132,12 @@ public final class ShortcutBarController {
             mActivity.findViewById(getShortcutViewId(item.action)).setOnClickListener(v -> run(item.action));
 
         mActivity.findViewById(R.id.shortcut_watts).setOnLongClickListener(v -> {
-            mWattsLauncher.choose();
+            hideAssistant();
+            mCliLauncher.choose();
             return true;
         });
         mActivity.findViewById(R.id.shortcut_ssh).setOnLongClickListener(v -> {
+            hideAssistant();
             mSshLauncher.choose();
             return true;
         });
@@ -129,6 +146,11 @@ public final class ShortcutBarController {
             return true;
         });
         mActivity.findViewById(R.id.shortcut_more).setOnClickListener(this::showMoreMenu);
+    }
+
+    /** Should be called when a session has ended, to check ssh again after it was installed or repaired. */
+    void onSessionFinished(@NonNull ExecutionCommand command) {
+        if (OpenSshInstall.isInstallSession(WattsCommand.SSH_EXECUTABLE, command)) mSshRecovery.onInstallFinished();
     }
 
     /** Should be called when mActivity.onStart() is called, since the settings may have been changed. */

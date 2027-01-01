@@ -76,7 +76,7 @@ source-only development pre-release, and an APK built from the tag was tested su
 **Status:** Implementation and owner acceptance are complete for [issue #5](https://github.com/fsilverio-dev/omaterm/issues/5),
 including OMA-003B and OMA-003C. [PR #6](https://github.com/fsilverio-dev/omaterm/pull/6) is merged, see the [validation record](#validation-record).
 v0.2.0 is a source-only development release, and the APK gates remain open. WATTS Cloud runs the CLI of a remote host over SSH, and
-WATTS Local runs one on the device. See [docs/shortcut-bar.md](docs/shortcut-bar.md#watts) for the behaviour and settings.
+WATTS Local runs one on the device. See [docs/shortcut-bar.md](docs/shortcut-bar.md#cli) for the behaviour and settings.
 
 **OMA-003B, settings interface:** the settings have the sections Terminal, WATTS, SSH and About, with icons that follow the
 theme. The upstream donation link is in About.
@@ -384,9 +384,9 @@ customizing, disabling and restoring the upstream message.
 
 ### Header after `clear` (OMA-002F)
 
-For interactive local Bash sessions, OmaTerm adds its own file to `$PREFIX/etc/profile.d`, which the upstream profile reads.
-Package-owned files and user configuration are not changed. Other shells are not supported. See
-[docs/welcome-message.md](docs/welcome-message.md#header-after-clear).
+For interactive local Bash sessions, OmaTerm added its own file to `$PREFIX/etc/profile.d`, which the upstream profile reads.
+OMA-014B removes that file, unless it was changed, since the workspace header replaces it. See
+[docs/welcome-message.md](docs/welcome-message.md#clear).
 
 ### Release strategy for v0.1.0 to v0.3.0
 
@@ -457,7 +457,7 @@ Native ChatGPT comparison remains pending.
 | Stale v0.4.0 banner | Cause: the file was created once and never updated. Unmodified files are now updated, and changed ones are never touched. See [welcome message](docs/welcome-message.md#updates) |
 | Saved SSH hosts | Cause found: an entered host was only saved if **Remember my selection** was also selected. It is now always saved. No loss of stored settings was found in the code. **To confirm on the device** that this is what was reported |
 | Stalled **Installing** | That screen belongs to the Android package installer, and why it stalled on the M51 is **unresolved**. OmaTerm now compares the installed version when returning, and allows a retry. The verification is unchanged. See [releasing](docs/releasing.md#native-updater) |
-| WATTS Cloud working directory | **Unresolved.** OmaTerm runs `ssh -t … watts-cli` without a directory, so it starts in the remote home. No location is guessed. Needs the exact error of the terminal, and what WATTS CLI expects. A [wrapper script](docs/shortcut-bar.md#watts-cloud) is the workaround |
+| WATTS Cloud launch | The owner verified that configuring the absolute executable path resolves the launch failure. The executable must be reachable in the non-interactive SSH environment. See [WATTS Cloud setup](docs/shortcut-bar.md#watts-cloud) |
 
 Deferred: installing and updating WATTS Local, and all other CLI and Assistant providers.
 
@@ -476,14 +476,10 @@ Deferred: installing and updating WATTS Local, and all other CLI and Assistant p
 - No unsupported account integration.
 - Measure RAM and session continuity.
 
-### Future CLI providers
-- WATTS remains the first CLI provider.
-- Remember the selected provider.
-- Future Codex CLI, Claude Code and custom providers.
-- Preserve existing local and remote launch behavior.
+### CLI profiles
 
-Defer WATTS Local installation and update management.
-No implementation of additional providers yet.
+OMA-014D adds Codex, Claude Code and custom interactive profiles alongside the existing WATTS configurations.
+WATTS Local installation and update management remain deferred.
 Retain optional Neovim as a subsequent milestone.
 Voice and hands-free interaction remain last.
 APK distribution remains private.
@@ -524,3 +520,226 @@ Public distribution requires owner approval.
 Voice and hands-free interaction remain post-v1.0.0.
 
 These priorities supersede earlier release ordering.
+
+
+## Owner UI refinement and release priorities
+
+These requirements supersede conflicting earlier
+implementation priorities.
+
+### Continuous refinement
+
+Every future feature milestone includes continuous UI and performance refinement of what it touches.
+
+### OMA-014 — Workspace and terminal UX
+
+Target: v0.6.0.
+
+**Status:** implemented. Tests, debug build and device acceptance are pending.
+
+- Shell opens the most recently used local shell.
+- Create a shell only when no local shell exists
+  and the user selects Shell.
+- Default names: Shell [0], Shell [1], etc.
+- Preserve explicit user-defined session names.
+- Session icons identify local shell, SSH and CLI.
+- Closing the final session does not exit OmaTerm.
+- Show an empty workspace when no sessions remain.
+- Preserve running-process termination confirmations.
+- Remove redundant session sidebar settings control.
+- Replace sidebar footer with Terminal settings.
+- Retain explicit new-session creation via a plus button.
+- Do not show the keyboard automatically at startup.
+- Show keyboard on terminal interaction.
+- Add a slim, theme-aware workspace header:
+  logo, OmaTerm version and active workspace name.
+- Keep original lightning bolt icon for CLI.
+- Enable Assistant in the default shortcut bar.
+- Preserve existing user navigation preferences.
+- More remains pinned at the right.
+- Maximum five configurable shortcuts plus More.
+- Update stock welcome message to include Assistant.
+- Include IDE in the welcome message when implemented.
+- Preserve user-modified welcome messages.
+
+### OMA-011B — Assistant and SSH acceptance
+
+**Status:** automated validation passed (all Gradle tests and the debug build, reported by the owner). Physical-device
+acceptance is **pending**.
+
+- Validate the optional embedded Assistant.
+- Preserve terminal sessions when switching views.
+- Retain browser-backed Custom Tabs as fallback.
+- Support only authorized provider authentication.
+- Do not extract authentication cookies or tokens.
+- Do not use unsupported private conversation APIs.
+- No project selected by default.
+- Five conversation titles initially.
+- Load more in batches of five.
+- Load project conversations only when selected.
+- Clearly distinguish local bookmarks from live history.
+- Validate missing-OpenSSH installation assistance
+  for SSH and remote CLI.
+- No silent or repeated package installation.
+
+### OMA-014B — Emulator acceptance corrections
+
+Target: v0.6.0.
+
+**Validation before the corrections**, of OMA-011B and OMA-014, reported by the owner: 323 debug and 323 release unit
+tests, 15 release tooling tests, Android debug lint, and the signed release build with staging verification passed. The signed
+candidate installed over v0.5.1 on an emulator.
+
+**Emulator findings:**
+
+- The welcome message repeated the workspace header, and `clear` showed a v0.4.0 header.
+- More duplicated the Assistant entries of the bar.
+- The header of the embedded Assistant showed only a truncated title.
+- Anonymous ChatGPT messages worked in the embedded view. Signing in did not: after a Cloudflare check it moved to Chrome,
+  which showed `client_id_not_found_in_session`, and an embedded retry stalled waiting for `auth.openai.com`.
+- SSH failed with `library "libcrypto.so.4" not found`: openssh 10.7p2 was installed with openssl 3.6.1, since its
+  dependency on openssl has no version. A **simulated** `apt-get -s install --reinstall openssl openssh` upgraded openssl,
+  added openssl3 and removed nothing. The real repair and an SSH connection are **not verified**.
+
+**Status:** The owner reported 332 debug and 332 release unit tests passing, 15 release tooling tests passing,
+Android lint passing and signed emulator installation. WATTS Cloud launched using its configured absolute path.
+
+- Stock welcome messages no longer show the name and version. The stock header after `clear` is removed.
+- No Assistant entries in More while Assistant is in the bar.
+- Embedded header with switch, title and refresh. Saved links without a project, and a name and link project editor.
+- Sign-in steps stay out of the external browser. **Signed-in use is only supported in the browser.** The embedded view
+  stays experimental. Why an embedded sign-in stalls is unknown.
+- SSH and WATTS Cloud run `ssh -V` first, and offer a confirmed installation or repair. See
+  [SSH](docs/shortcut-bar.md#ssh).
+
+**Pending on an emulator and the Galaxy M51:** the upgrade from the first candidate, the header in all themes and with
+TalkBack, sign-in in the browser, and the real OpenSSH repair with a connection.
+
+### OMA-014C — CLI workspace navigation
+
+**Status:** Implemented. Emulator acceptance and Galaxy M51 validation are pending.
+
+- CLI returns to the selected running WATTS session across workspace navigation and activity recreation.
+  The selector shows WATTS as the provider and offers Remote and Local. Long press opens it directly.
+- The workspace selection expires with the session. Use **Remember across app restarts** to save a default.
+  Reset clears both choices and keeps running sessions available.
+- Local launch requires a runnable configured executable. Remote launch was verified by the owner with an
+  absolute executable path. A bare command must be available in the non-interactive SSH environment.
+  See [CLI setup](docs/shortcut-bar.md#cli).
+
+The owner develops and accepts changes on the emulator first, refines the UI throughout development, and deploys
+meaningful validated feature batches and release candidates to the physical Galaxy M51.
+
+### OMA-014D — Generic CLI profiles
+
+**Status:** Implemented. Manual profile-launch acceptance is pending.
+
+- The CLI shortcut opens WATTS, Codex, Claude Code and custom profiles in ordinary interactive local or SSH terminals.
+- Workspace selection, optional restart persistence and reset carry forward from OMA-014C. Profile identity, execution
+  mode, host and launch configuration distinguish sessions. Editing and deleting profiles leave running terminals open.
+- The owner verified interactive Codex inside an ordinary OmaTerm SSH session to the ThinkPad. Automatic profile launch
+  and Claude Code compatibility still require manual validation.
+- WATTS owns headless orchestration of external agents with `codex exec` and `claude -p`. See the [CLI guide](docs/shortcut-bar.md#cli).
+
+Accept on the emulator first. Validate the release candidate on the physical Galaxy M51 before v0.6.0 release.
+
+### OMA-014E — Final workspace and Assistant fixes
+
+- Closing or successfully exiting the last shell leaves an empty workspace with **Start a shell**, Assistant and navigation.
+  Idle service cleanup still runs, and explicit service Exit closes the activity.
+- Assistant offers the saved-link picker on first use, remembers the selected destination, and exposes the picker by long
+  press and through More.
+- Regular Custom Tabs are the default. An opt-in Partial Custom Tab requests a resizable browser sheet at about 80% of the
+  available window height. Authentication stays in the browser. The embedded WebView still has sign-in restrictions.
+
+Emulator and Galaxy M51 acceptance remain pending. Check explicit close and natural shell exit, relaunch from the empty
+workspace, notification Exit, and Assistant selection, resize and return on a supporting browser. Check regular browser
+behavior on a browser without partial-tab support.
+
+### v0.6.0 — Stable private-use release
+
+Complete OMA-011B and OMA-014 through OMA-014E.
+
+Validate on emulator and physical Galaxy M51:
+- Full Gradle regression suite.
+- Release tooling tests and GitHub CI.
+- Signed APK installation and native upgrade.
+- Settings, HOME and PREFIX persistence.
+- Terminal and SSH session continuity.
+- Theme and navigation behaviour.
+- Assistant authentication and browser fallback.
+- Session closing, keyboard and workspace navigation.
+- Memory consumption and app responsiveness.
+
+Retain the existing private Tailscale server,
+signed APK distribution and native updater.
+
+Pause feature development after owner acceptance.
+Essential stability fixes only during the pause.
+
+### OMA-015 — Local Assistant and onboarding
+
+Proposed after v0.6.0, pending native runtime validation.
+
+- Local-first Assistant, independent of CLI providers.
+- Evaluate Liquid AI LFM as default model candidate.
+- Reuse validated lightweight inference runtimes.
+- Optional provider connection during first launch.
+- Allow skipping external account connections.
+- Default to local Assistant when available.
+- Graceful operation without a downloaded model.
+- Optional startup model warming.
+- Never block terminal access on model initialization.
+- Permit model unloading to reclaim memory.
+- No mandatory large model bundled into the APK.
+
+### OMA-016 — GitHub release updates
+
+- Reuse the existing GitHub release source.
+- Preserve signing and manifest verification.
+- Retain private server until replacement is validated.
+- No public APK distribution without owner approval.
+
+### OMA-012 — IDE navigation integration
+
+- Optional Neovim/LazyVim development profiles.
+- Add IDE shortcut after implementation.
+- Hide SSH from the default bar once IDE is available.
+- SSH remains configurable and accessible.
+- Preserve all existing user navigation choices.
+
+### OMA-017 — Performance centre
+
+Settings > Performance.
+
+- CPU, memory and storage diagnostics.
+- Local inference benchmarking.
+- Prompt processing and generation speed.
+- Time to first token and model loading time.
+- Configurable inference threads and context size.
+- Balanced, performance and low-memory profiles.
+- Model load/unload and warm-start controls.
+- Benchmark history and diagnostic reporting.
+- Use Galaxy M51 as reference hardware.
+- Distinguish total device RAM from application PSS.
+- Reuse previous Liquid AI and llama.cpp experiments.
+- Avoid unnecessary continuous monitoring.
+
+### OMA-018 — Optimization and hardening
+
+After local CLI installation management and
+core Assistant/IDE functionality are operational.
+
+- RAM, CPU, battery and storage optimization.
+- Session lifecycle and settings persistence.
+- Dependency and Android compatibility review.
+- Update integrity and signing continuity.
+- Licensing and attribution audit.
+- Physical-device stability and regression testing.
+
+Target: stable v1.0.0.
+
+OmaTerm remains a private engineering tool.
+Community release may be considered after maturity.
+No commercialization, Play Store or iOS requirements.
+Voice and hands-free interaction remain post-v1.0.0.

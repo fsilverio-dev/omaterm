@@ -12,7 +12,7 @@ import java.util.Arrays;
 import java.util.regex.Pattern;
 
 /**
- * The command of a WATTS session, which is either the local executable or ssh running the remote one.
+ * A terminal launch command. CLI identity combines the profile with its resolved command and destination.
  *
  * It is also the identity of the session. Sessions are matched by the exact command that they were started
  * with, and not by their name, since users can rename any session.
@@ -36,12 +36,30 @@ public final class WattsCommand {
     private static final Pattern REMOTE_EXECUTABLE_PATTERN = Pattern.compile(
         "[A-Za-z0-9_][A-Za-z0-9_.+-]*|~?(?:/(?!\\.{1,2}(?:/|$))[A-Za-z0-9_.+-]+)+");
 
+    final String profileId;
+    final String workingDirectory;
+    final SshDestination remoteHost;
+
     @NonNull private final String mExecutable;
     @NonNull private final String[] mArguments;
 
     private WattsCommand(@NonNull String executable, @NonNull String... arguments) {
+        this(CliProfile.WATTS, null, null, executable, arguments);
+    }
+
+    private WattsCommand(String profileId, String directory, SshDestination host, String executable,
+                         String[] arguments) {
+        this.profileId = profileId;
+        this.workingDirectory = directory;
+        this.remoteHost = host;
         mExecutable = executable;
         mArguments = arguments;
+    }
+
+    /** Any other command, to find its session again with {@link #matches}. */
+    @NonNull
+    static WattsCommand of(@NonNull File executable, @NonNull String... arguments) {
+        return new WattsCommand(executable.getPath(), arguments);
     }
 
     @NonNull
@@ -55,12 +73,53 @@ public final class WattsCommand {
         if (!isValidRemoteExecutable(remoteExecutable)) return null;
 
         // Request a terminal, since ssh does not do so by default if there is a command.
-        String[] sshArguments = destination.toArguments();
-        String[] arguments = new String[sshArguments.length + 2];
+        return ssh(CliProfile.WATTS, destination, remoteExecutable);
+    }
+
+    static WattsCommand forProfile(CliProfile profile, @Nullable SshDestination host) {
+        if (profile.mode == LauncherSettings.LaunchMode.LOCAL)
+            return new WattsCommand(profile.id, profile.localDirectory(), null, profile.localExecutable().getPath(),
+                profile.arguments.toArray(new String[0]));
+        if (host == null || !profile.isValid()) throw new IllegalArgumentException("Invalid remote CLI profile");
+
+        // Keep the existing WATTS command form for unchanged installations, including bare commands on Windows.
+        if (CliProfile.WATTS.equals(profile.id) && profile.arguments.isEmpty() && profile.directory.isEmpty() &&
+            isValidRemoteExecutable(profile.executable)) return cloud(host, profile.executable);
+
+        // OpenSSH passes one command string to the remote login shell. Only the fixed command
+        // structure and the supported home prefix are interpreted; profile fields are literal words.
+        StringBuilder command = new StringBuilder();
+        if (!profile.directory.isEmpty())
+            command.append("CDPATH= cd ").append(quotePath(profile.directory)).append(" && ");
+        command.append("exec ").append(quotePath(profile.executable));
+        for (String argument : profile.arguments) command.append(' ').append(quote(argument));
+
+        return ssh(profile.id, host, command.toString());
+    }
+
+    private static WattsCommand ssh(String profileId, SshDestination host, String remoteCommand) {
+        String[] destination = host.toArguments();
+        String[] arguments = new String[destination.length + 2];
         arguments[0] = "-t";
-        System.arraycopy(sshArguments, 0, arguments, 1, sshArguments.length);
-        arguments[arguments.length - 1] = remoteExecutable;
-        return new WattsCommand(SSH_EXECUTABLE.getPath(), arguments);
+        System.arraycopy(destination, 0, arguments, 1, destination.length);
+        arguments[arguments.length - 1] = remoteCommand;
+        return new WattsCommand(profileId, null, host, SSH_EXECUTABLE.getPath(), arguments);
+    }
+
+    private static String quotePath(String path) {
+        return path.startsWith("~/") ? "\"$HOME\"/" + quote(path.substring(2)) : quote(path);
+    }
+
+    private static String quote(String word) {
+        return "'" + word.replace("'", "'\\''") + "'";
+    }
+
+    boolean sameCommand(@NonNull WattsCommand other) {
+        return profileId.equals(other.profileId) &&
+            (remoteHost == null ? other.remoteHost == null :
+                other.remoteHost != null && remoteHost.toString().equals(other.remoteHost.toString())) &&
+            (workingDirectory == null ? other.workingDirectory == null : workingDirectory.equals(other.workingDirectory)) &&
+            mExecutable.equals(other.mExecutable) && Arrays.equals(mArguments, other.mArguments);
     }
 
     public static boolean isValidRemoteExecutable(@Nullable String executable) {

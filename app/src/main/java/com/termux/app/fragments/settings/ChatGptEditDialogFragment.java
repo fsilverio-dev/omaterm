@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.RadioGroup;
 
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
@@ -19,7 +18,6 @@ import com.termux.R;
 import com.termux.app.chatgpt.ChatGptBookmarks;
 import com.termux.app.chatgpt.ChatGptConversation;
 import com.termux.app.chatgpt.ChatGptProject;
-import com.termux.app.chatgpt.ChatGptProject.LocationType;
 import com.termux.app.chatgpt.ChatGptUrl;
 
 /**
@@ -114,23 +112,14 @@ public class ChatGptEditDialogFragment extends DialogFragment {
     }
 
     private void showProject(@Nullable ChatGptProject project) {
-        RadioGroup types = mView.findViewById(R.id.chatgpt_edit_location_type);
-        types.setOnCheckedChangeListener((group, id) -> updateLocationField());
-        types.check(R.id.chatgpt_location_none);
         if (project == null) return;
-
         getField(R.id.chatgpt_edit_name).setText(project.name);
         getField(R.id.chatgpt_edit_url).setText(project.url);
-        getField(R.id.chatgpt_edit_location).setText(project.location);
-        if (project.locationType == LocationType.LOCAL) types.check(R.id.chatgpt_location_local);
-        if (project.locationType == LocationType.REMOTE) types.check(R.id.chatgpt_location_remote);
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        // The input has been restored by now.
-        if (isProject()) updateLocationField();
         ((AlertDialog) requireDialog()).getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> save());
     }
 
@@ -142,22 +131,6 @@ public class ChatGptEditDialogFragment extends DialogFragment {
     @NonNull
     private String getText(@NonNull EditText field) {
         return field.getText().toString();
-    }
-
-    @NonNull
-    private LocationType getLocationType() {
-        int id = ((RadioGroup) mView.findViewById(R.id.chatgpt_edit_location_type)).getCheckedRadioButtonId();
-        if (id == R.id.chatgpt_location_local) return LocationType.LOCAL;
-        if (id == R.id.chatgpt_location_remote) return LocationType.REMOTE;
-        return LocationType.NONE;
-    }
-
-    private void updateLocationField() {
-        LocationType type = getLocationType();
-        EditText location = getField(R.id.chatgpt_edit_location);
-        location.setError(null);
-        location.setVisibility(type == LocationType.NONE ? View.GONE : View.VISIBLE);
-        location.setHint(type == LocationType.LOCAL ? R.string.chatgpt_location_local_hint : R.string.chatgpt_location_remote_hint);
     }
 
     /** Show an error if {@code isValid} is {@code false}, which is returned. */
@@ -175,13 +148,12 @@ public class ChatGptEditDialogFragment extends DialogFragment {
         ChatGptBookmarks bookmarks = new ChatGptBookmarks(requireContext());
         String projectId = getProjectId();
         if (isProject()) {
-            LocationType type = getLocationType();
-            EditText location = getField(R.id.chatgpt_edit_location);
-            if (!check(ChatGptBookmarks.isValidLocation(type, getText(location)), location,
-                type == LocationType.LOCAL ? R.string.error_chatgpt_invalid_folder : R.string.error_chatgpt_invalid_label)) return;
-            if (!check(getText(url).trim().isEmpty() || ChatGptUrl.parseProject(getText(url)) != null, url,
+            // A new one needs a link. Older ones without one can still be renamed.
+            ChatGptProject project = bookmarks.getProject(projectId);
+            boolean isOptional = project != null && project.url == null && getText(url).trim().isEmpty();
+            if (!check(isOptional || ChatGptUrl.parseProject(getText(url)) != null, url,
                 R.string.error_chatgpt_invalid_project_url)) return;
-            bookmarks.saveProject(projectId, getText(name), type, getText(location), getText(url));
+            bookmarks.saveProject(projectId, getText(name), getText(url));
         } else {
             if (!check(ChatGptUrl.parseConversation(getText(url)) != null, url,
                 R.string.error_chatgpt_invalid_conversation_url)) return;

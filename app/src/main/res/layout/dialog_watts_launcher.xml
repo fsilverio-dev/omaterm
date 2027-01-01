@@ -22,7 +22,7 @@
 
                 <TextView
                     style="@style/TermuxActivity.WattsLauncher.Title"
-                    android:text="@string/watts_cloud" />
+                    android:text="@string/cli_watts_remote" />
 
                 <TextView
                     android:id="@+id/watts_launcher_cloud_summary"
@@ -42,13 +42,19 @@
 
                 <TextView
                     style="@style/TermuxActivity.WattsLauncher.Title"
-                    android:text="@string/watts_local" />
+                    android:text="@string/cli_watts_local" />
 
                 <TextView
                     android:id="@+id/watts_launcher_local_summary"
                     style="@style/TermuxActivity.WattsLauncher.Summary" />
             </LinearLayout>
         </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/cli_profile_rows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
         <CheckBox
             android:id="@+id/watts_launcher_remember"

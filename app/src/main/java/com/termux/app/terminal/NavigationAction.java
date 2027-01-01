@@ -21,7 +21,7 @@ public enum NavigationAction {
     SSH("ssh", R.string.shortcut_ssh, R.drawable.ic_shortcut_ssh),
     SESSIONS("sessions", R.string.shortcut_sessions, R.drawable.ic_shortcut_sessions),
     CHATGPT("chatgpt", R.string.shortcut_assistant, R.drawable.ic_shortcut_chatgpt),
-    /** Lists the bookmarks, which CHATGPT skips. Only in the More menu, where a long press is not available. */
+    /** Opens the same picker as a long press on the Assistant shortcut. */
     CHATGPT_CONVERSATIONS("chatgpt_conversations", R.string.action_assistant_conversations, R.drawable.ic_shortcut_chatgpt),
 
     RENAME_SESSION("rename_session", R.string.title_rename_session, R.drawable.ic_action_rename),

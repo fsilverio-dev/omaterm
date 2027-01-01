@@ -3,6 +3,7 @@
     style="@style/TermuxActivity.WattsLauncher.Item">
 
     <ImageView
+        android:id="@+id/ssh_host_icon"
         style="@style/TermuxActivity.WattsLauncher.Icon"
         android:src="@drawable/ic_shortcut_ssh" />
 

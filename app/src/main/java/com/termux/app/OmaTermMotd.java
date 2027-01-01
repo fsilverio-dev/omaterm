@@ -40,11 +40,11 @@ final class OmaTermMotd {
     private static final Pattern VERSION_PATTERN = Pattern.compile("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?");
 
     /**
-     * All scripts that OmaTerm has created, which only differ in the version. If the current one is changed, then a copy
-     * of the previous one must be added here, and never be changed.
+     * All scripts that earlier versions of OmaTerm have created, which showed the version. The current one does not, since
+     * the workspace header does. If it is changed, then a copy of it must be added here, and never be changed.
      */
     @RawRes
-    private static final int[] STOCK_SCRIPTS = {R.raw.omaterm_motd, R.raw.omaterm_motd_v1};
+    private static final int[] STOCK_SCRIPTS = {R.raw.omaterm_motd_v3, R.raw.omaterm_motd_v2, R.raw.omaterm_motd_v1};
     /** Larger than all of these, so that other files are not read. */
     private static final int MAX_STOCK_LENGTH = 8 * 1024;
 
@@ -105,20 +105,24 @@ final class OmaTermMotd {
 
     /** Whether {@code content} is exactly one of {@link #STOCK_SCRIPTS}, with any version. */
     private static boolean isStock(Context context, byte[] content) throws IOException {
-        String text = new String(content, StandardCharsets.UTF_8);
-        for (int resource : STOCK_SCRIPTS) {
-            String template = getTemplate(context, resource);
-            int index = template.indexOf(VERSION_PLACEHOLDER);
-            String start = template.substring(0, index);
-            String end = template.substring(index + VERSION_PLACEHOLDER.length());
-            if (text.length() > start.length() + end.length() && text.startsWith(start) && text.endsWith(end) &&
-                VERSION_PATTERN.matcher(text.substring(start.length(), text.length() - end.length())).matches()) return true;
-        }
+        for (int resource : STOCK_SCRIPTS)
+            if (matchesTemplate(context, resource, content)) return true;
         return false;
     }
 
+    /** Whether {@code content} is the script of {@code resource}, which has a version, with any version. */
+    static boolean matchesTemplate(@NonNull Context context, @RawRes int resource, @NonNull byte[] content) throws IOException {
+        String text = new String(content, StandardCharsets.UTF_8);
+        String template = getTemplate(context, resource);
+        int index = template.indexOf(VERSION_PLACEHOLDER);
+        String start = template.substring(0, index);
+        String end = template.substring(index + VERSION_PLACEHOLDER.length());
+        return text.length() > start.length() + end.length() && text.startsWith(start) && text.endsWith(end) &&
+            VERSION_PATTERN.matcher(text.substring(start.length(), text.length() - end.length())).matches();
+    }
+
     /** Only checks the file itself, since the directory can be a symlink too. java.nio.file needs Android 8. */
-    private static boolean isSymlink(File file) throws IOException {
+    static boolean isSymlink(File file) throws IOException {
         File inRealDirectory = new File(file.getParentFile().getCanonicalFile(), file.getName());
         return !inRealDirectory.getCanonicalFile().equals(inRealDirectory.getAbsoluteFile());
     }

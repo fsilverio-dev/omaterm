@@ -1,7 +1,11 @@
 package com.termux.app.fragments.settings;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ScrollView;
 
 import androidx.fragment.app.Fragment;
 import androidx.preference.EditTextPreference;
@@ -22,6 +26,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 
 import java.util.Arrays;
@@ -133,6 +138,39 @@ public class LauncherPreferencesTest {
             Assert.assertEquals(page, LaunchMode.CLOUD, settings.getLaunchMode());
             Assert.assertEquals(page, Arrays.asList("me@laptop:2222"), settings.getSavedHosts());
         }
+    }
+
+    @Test
+    public void testCliSettingsAddEditAndDeleteCustomProfile() {
+        SettingsActivity activity = Robolectric.buildActivity(SettingsActivity.class,
+            SettingsActivity.newInstance(mContext, SettingsActivity.PAGE_CLI)).setup().get();
+        ShadowLooper.idleMainLooper();
+        CliPreferencesFragment fragment =
+            (CliPreferencesFragment) activity.getSupportFragmentManager().findFragmentById(R.id.settings);
+        Assert.assertEquals("Codex", find(fragment, "codex:cloud").getTitle());
+        Assert.assertEquals("Claude Code", find(fragment, "claude:cloud").getTitle());
+        find(fragment, "cli_add_profile").performClick();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        ViewGroup form = (ViewGroup) ((ScrollView) dialog.findViewById(R.id.cli_profile_editor)).getChildAt(0);
+        ((EditText) form.getChildAt(1)).setText("Custom CLI");
+        ((EditText) form.getChildAt(5)).setText("/opt/my tool");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+
+        String key = mSettings.getProfiles().get(4).id + ":cloud";
+        find(fragment, key).performClick();
+        dialog = ShadowAlertDialog.getLatestAlertDialog();
+        form = (ViewGroup) ((ScrollView) dialog.findViewById(R.id.cli_profile_editor)).getChildAt(0);
+        ((EditText) form.getChildAt(1)).setText("Renamed CLI");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Assert.assertEquals("Renamed CLI", find(fragment, key).getTitle());
+
+        find(fragment, key).performClick();
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+        ShadowLooper.idleMainLooper();
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        Assert.assertNull(fragment.findPreference(key));
+        Assert.assertEquals(4, mSettings.getProfiles().size());
     }
 
     @Test

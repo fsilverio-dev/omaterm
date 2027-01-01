@@ -25,7 +25,6 @@ import java.nio.file.Path;
 public class OmaTermMotdTest {
 
     private static final String GREEN = "\033[32m";
-    private static final String BOLD = "\033[1m";
     private static final String RESET = "\033[0m";
 
     @Rule
@@ -169,14 +168,32 @@ public class OmaTermMotdTest {
     @Test
     public void testStockMotdIsUpdated() throws Exception {
         setInitialized();
-        String current = new String(OmaTermMotd.getScript(mContext), StandardCharsets.UTF_8);
+        String branded = new String(OmaTermMotd.getScript(mContext, R.raw.omaterm_motd_v3), StandardCharsets.UTF_8);
         for (String content : new String[]{getPreviousScript("0.4.0"), getPreviousScript("0.5.0"),
-            getPreviousScript("0.5.0-rc.1"), current.replace(BuildConfig.OMATERM_VERSION_NAME, "0.0.9")}) {
+            getPreviousScript("0.5.0-rc.1"), branded,
+            branded.replace("'" + BuildConfig.OMATERM_VERSION_NAME + "'", "'0.0.9'")}) {
             writeMotd(content);
             initialize();
             assertDefaultMotd();
             Assert.assertArrayEquals("No temporary file", new String[]{"motd.sh"}, mDataHome.list());
         }
+    }
+
+    /** The banner of v0.5.1, which did not list Assistant. */
+    @Test
+    public void testUnmodifiedPreviousBannerIsMigrated() throws Exception {
+        setInitialized();
+        String previous = new String(OmaTermMotd.getScript(mContext, R.raw.omaterm_motd_v2), StandardCharsets.UTF_8);
+        Assert.assertTrue(previous, previous.contains("'CLI'") && !previous.contains("Assistant"));
+
+        writeMotd(previous.replace("'" + BuildConfig.OMATERM_VERSION_NAME + "'", "'0.5.1'"));
+        initialize();
+        assertDefaultMotd();
+
+        writeMotd(previous + "echo mine\n");
+        initialize();
+        Assert.assertEquals(previous + "echo mine\n",
+            new String(Files.readAllBytes(mMotd.toPath()), StandardCharsets.UTF_8));
     }
 
     @Test
@@ -237,14 +254,15 @@ public class OmaTermMotdTest {
         String output = new String(ByteStreams.toByteArray(process.getInputStream()), StandardCharsets.UTF_8);
         Assert.assertEquals(output, 0, process.waitFor());
 
+        // The workspace header shows the name and version.
+        Assert.assertFalse(output, output.contains("OmaTerm") || output.contains(BuildConfig.OMATERM_VERSION_NAME));
         Assert.assertEquals(
-            GREEN + ">_" + RESET + " " + BOLD + "OmaTerm" + RESET +
-            " v" + BuildConfig.OMATERM_VERSION_NAME + "\n\n" +
             "Mobile engineering environment\n\n" +
-            GREEN + "CLI     " + RESET + "  AI runtime\n" +
-            GREEN + "Shell   " + RESET + "  Local terminal\n" +
-            GREEN + "SSH     " + RESET + "  Remote engineering\n" +
-            GREEN + "Sessions" + RESET + "  Workspace management\n\n" +
+            GREEN + "CLI      " + RESET + " AI runtime\n" +
+            GREEN + "Shell    " + RESET + " Local terminal\n" +
+            GREEN + "SSH      " + RESET + " Remote engineering\n" +
+            GREEN + "Assistant" + RESET + " AI conversations\n" +
+            GREEN + "Sessions " + RESET + " Workspace management\n\n" +
             "Powered by Termux\n\n", output);
 
         for (String line : output.split("\n")) {

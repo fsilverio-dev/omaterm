@@ -20,7 +20,6 @@ import com.termux.app.activities.SettingsActivity;
 import com.termux.shared.activity.ActivityUtils;
 import com.termux.shared.termux.interact.TextInputDialogUtils;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,18 +35,6 @@ public final class SshHostPicker {
     }
 
     private SshHostPicker() {}
-
-    /** Returns whether {@code sshExecutable} can be run, and otherwise explains how to install it. */
-    static boolean checkInstalled(@NonNull Activity activity, @NonNull File sshExecutable) {
-        if (WattsCommand.isRunnable(sshExecutable)) return true;
-
-        new AlertDialog.Builder(activity)
-            .setTitle(R.string.title_ssh_not_installed)
-            .setMessage(R.string.msg_ssh_not_installed)
-            .setPositiveButton(android.R.string.ok, null)
-            .show();
-        return false;
-    }
 
     /**
      * Choose one of the known hosts by tapping it, or enter another one, which is saved.

@@ -37,7 +37,7 @@ The detailed [implementation order](ROADMAP.md#implementation-order), verificati
 | OMA-010 (remaining) | Evidence-based optimization and distribution review | Planned after OMA-012. Public distribution is deferred |
 | OMA-009 | Voice and hands-free interaction | **Last** |
 
-WATTS CLI remains responsible for AI inference, model management and agent orchestration.
+WATTS CLI remains responsible for AI inference, model management and agent orchestration. For external engineering agents, WATTS uses headless commands such as `codex exec` and `claude -p`. OmaTerm's profiles start interactive terminal programs.
 
 **Completed baseline:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) closed on 2026-12-29 after owner-confirmed emulator acceptance.
 
@@ -63,11 +63,18 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 The bar below the terminal puts **CLI** first, followed by **Shell**, **SSH**, **Sessions** and **More**. **Settings → Navigation** chooses and orders up to five shortcuts, which can include the Assistant, and the actions of the More menu. This was added in v0.5.0. The fifth shortcut and the labels CLI and Assistant are [prepared for v0.5.1](ROADMAP.md#v051--usability-corrections-oma-013), with automated validation passed; physical-device acceptance remains pending.
 
-**CLI** offers WATTS Cloud, which runs the WATTS CLI of a remote host over SSH, and WATTS Local, which runs one installed on the device. The choice can be remembered, and so can the host of **SSH**, separately from that of WATTS Cloud. Long press either shortcut to choose again. Hosts and executables are configured in **Settings → CLI** and **Settings → SSH**. The WATTS CLI is not bundled or installed by OmaTerm, and passwords and keys are not stored. See [docs/shortcut-bar.md](docs/shortcut-bar.md) for the configuration, SSH hosts and extra keys.
+**CLI** starts interactive WATTS, Codex, Claude Code and custom profiles using the local terminal or SSH. Subsequent taps return to the selected running CLI. Long press to open the selector, and configure profiles in **Settings → CLI**. Existing WATTS settings carry forward. The owner verified interactive Codex by running it in an ordinary OmaTerm SSH session to the ThinkPad. Profile launch and Claude Code still need manual acceptance. See the [CLI guide](docs/shortcut-bar.md#cli).
 
 ## Assistant
 
-**More → Assistant** opens ChatGPT in a Custom Tab of your browser, at the conversation that you last opened from OmaTerm if there is one, and closing it returns to the terminal session. **More → Assistant conversations** selects another one. Projects and links are optional, are entered in **Settings → Assistant**, and are stored only on the device. The browser handles the sign-in, and there is no API key or embedded client. Opening ChatGPT without a saved link is prepared for v0.5.1, with automated validation passed; physical-device acceptance remains pending. See [docs/chatgpt.md](docs/chatgpt.md) for the accepted links and limitations.
+Tap **Assistant** to choose a ChatGPT destination on first use and reopen it on later taps. Long press the shortcut or use
+**More → Assistant conversations** to choose again. Saved projects and links are optional and stay on the device. Regular
+Custom Tabs use your browser's sign-in by default. **Settings → Assistant** offers an experimental resizable Partial Custom
+Tab on compatible browsers. The separate experimental embedded view still has sign-in restrictions. See
+[the Assistant guide](docs/chatgpt.md).
+
+Closing the last shell or exiting it successfully leaves the workspace open. **Start a shell** opens a new session, and
+Assistant and navigation remain available while the workspace is empty.
 
 ## Terminal actions and links
 
@@ -85,7 +92,7 @@ OmaTerm builds and releases must disclose their relationship to upstream, preser
 
 OmaTerm creates `~/.termux/motd.sh` once, if nothing exists there, and the upstream login script shows it. The file is yours to edit or delete: an app update only replaces it if you have not changed it. Package-owned files are not changed. Run `touch ~/.hushlogin` to show no message, or move the file away to show the upstream one.
 
-In local Bash sessions, `clear` also shows a compact header. Use `command clear` for the standard behaviour. Other shells are not supported. See [docs/welcome-message.md](docs/welcome-message.md).
+`clear` prints no OmaTerm header, since the workspace header already shows the name and version. See [docs/welcome-message.md](docs/welcome-message.md#clear).
 
 ## Build status
 

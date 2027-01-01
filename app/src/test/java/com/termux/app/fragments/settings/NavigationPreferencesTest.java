@@ -103,10 +103,13 @@ public class NavigationPreferencesTest {
 
     @Test
     public void testFifthShortcut() {
-        Assert.assertTrue(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isSelectable());
+        Assert.assertTrue(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isChecked());
+        click(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT);
+        Assert.assertFalse(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isChecked());
         click(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT);
         Assert.assertTrue(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isChecked());
-        Assert.assertTrue(find(Menu.MORE, NavigationAction.CHATGPT).isSelectable());
+        Assert.assertFalse("Already in the bar", find(Menu.MORE, NavigationAction.CHATGPT).isSelectable());
+        Assert.assertFalse(find(Menu.MORE, NavigationAction.CHATGPT).isChecked());
         Assert.assertEquals(5, mSettings.getVisibleActions(Menu.SHORTCUT_BAR).size());
         assertLockedLast(find(NavigationPreferencesFragment.KEY_LOCKED_MORE));
 
@@ -129,7 +132,8 @@ public class NavigationPreferencesTest {
         Assert.assertTrue(bind(find(Menu.SHORTCUT_BAR, NavigationAction.WATTS))
             .findViewById(R.id.navigation_move_up).isEnabled());
 
-        // It cannot be hidden, but can still be moved.
+        // It cannot be hidden while it is not in the bar, but can still be moved.
+        click(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT);
         View chatGpt = bind(find(Menu.MORE, NavigationAction.CHATGPT));
         Assert.assertFalse(chatGpt.findViewById(android.R.id.checkbox).isEnabled());
         Assert.assertTrue(chatGpt.findViewById(R.id.navigation_move_up).isEnabled());

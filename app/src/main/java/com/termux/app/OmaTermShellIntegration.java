@@ -13,91 +13,53 @@ import com.termux.shared.termux.TermuxConstants;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Creates $PREFIX/etc/profile.d/omaterm.sh, which shows a compact header after "clear" in Bash. The upstream
- * $PREFIX/etc/profile reads that directory before ~/.bashrc. No package owns the file. Check docs/welcome-message.md.
+ * Removes $PREFIX/etc/profile.d/omaterm.sh, which earlier versions created to show a header after "clear" in Bash. The
+ * workspace header replaces it. A file that the user changed is kept. Check docs/welcome-message.md.
  */
 final class OmaTermShellIntegration {
 
     private static final String LOG_TAG = "OmaTermShellIntegration";
 
-    /** The content last provided by the app, used to detect files changed or deleted by the user. */
+    /** The content that an earlier version stored when it created or updated the file. */
     @VisibleForTesting
     static final String KEY_CLEAR_SCRIPT = "clear_script";
 
+    /** Larger than the stock script, so that other files are not read. */
+    private static final int MAX_STOCK_LENGTH = 8 * 1024;
+
     private OmaTermShellIntegration() {}
 
-    /**
-     * Create the file, or update it if it was not changed since OmaTerm created it. Never throws.
-     *
-     * @param isNewPrefix Whether $PREFIX was just installed, so that a missing file was not deleted by the user.
-     */
-    static void initialize(@NonNull Context context, boolean isNewPrefix) {
-        initialize(context, new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH, "etc/profile.d/omaterm.sh"), isNewPrefix);
+    /** Remove the file if it is a stock one. Never throws. */
+    static void initialize(@NonNull Context context) {
+        initialize(context, new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH, "etc/profile.d/omaterm.sh"));
     }
 
     @VisibleForTesting
-    static void initialize(@NonNull Context context, @NonNull File file, boolean isNewPrefix) {
+    static void initialize(@NonNull Context context, @NonNull File file) {
         try {
             SharedPreferences preferences = context.getSharedPreferences(OmaTermMotd.PREFERENCES_NAME, Context.MODE_PRIVATE);
-            String previous = isNewPrefix ? null : preferences.getString(KEY_CLEAR_SCRIPT, null);
-            String script = getScript(context);
-            if (script.equals(previous)) return;
-
-            // Without this directory, nothing would read the file.
-            if (!file.getParentFile().isDirectory()) return;
-
-            if (previous == null) {
-                // Returns false for anything that already exists, including dangling symlinks.
-                if (file.createNewFile()) replace(file, script);
-            } else if (file.isFile() && previous.equals(read(file))) {
-                replace(file, script);
+            if (file.isFile() && file.length() <= MAX_STOCK_LENGTH && !OmaTermMotd.isSymlink(file)) {
+                byte[] content;
+                try (InputStream in = new FileInputStream(file)) {
+                    content = ByteStreams.toByteArray(in);
+                }
+                // The content decides too, since the stored one may not be that of the file.
+                boolean isStock = new String(content, StandardCharsets.UTF_8)
+                    .equals(preferences.getString(KEY_CLEAR_SCRIPT, null)) ||
+                    OmaTermMotd.matchesTemplate(context, R.raw.omaterm_clear, content);
+                // Kept on failure, so that it is tried again on the next start.
+                if (isStock && !file.delete()) throw new IOException("Failed to delete file");
             }
-
-            // Not set on failure, so that it is tried again on the next start.
-            preferences.edit().putString(KEY_CLEAR_SCRIPT, script).commit();
+            preferences.edit().remove(KEY_CLEAR_SCRIPT).apply();
         } catch (Exception e) {
-            // The header is optional, and must not prevent login.
-            Logger.logStackTraceWithMessage(LOG_TAG, "Failed to create \"" + file + "\"", e);
+            // Must not prevent login.
+            Logger.logStackTraceWithMessage(LOG_TAG, "Failed to remove \"" + file + "\"", e);
         }
-    }
-
-    private static String read(File file) throws IOException {
-        try (InputStream in = new FileInputStream(file)) {
-            return new String(ByteStreams.toByteArray(in), StandardCharsets.UTF_8);
-        }
-    }
-
-    /** Replace the file atomically, since a shell may be starting. */
-    private static void replace(File file, String content) throws IOException {
-        // Does not end with ".sh", so that shells do not read it.
-        File temp = new File(file.getPath() + ".tmp");
-        try {
-            try (FileOutputStream out = new FileOutputStream(temp)) {
-                out.write(content.getBytes(StandardCharsets.UTF_8));
-            }
-            if (!temp.renameTo(file))
-                throw new IOException("Failed to rename \"" + temp + "\"");
-        } catch (IOException | RuntimeException e) {
-            //noinspection ResultOfMethodCallIgnored
-            temp.delete();
-            // Do not leave the empty file from createNewFile(), since it would be preserved on the next start.
-            if (file.length() == 0) {
-                //noinspection ResultOfMethodCallIgnored
-                file.delete();
-            }
-            throw e;
-        }
-    }
-
-    @VisibleForTesting
-    static String getScript(@NonNull Context context) throws IOException {
-        return new String(OmaTermMotd.getScript(context, R.raw.omaterm_clear), StandardCharsets.UTF_8);
     }
 
 }

@@ -31,7 +31,7 @@ Limitations:
 - Programs that use fixed screen positions outside the alternate screen can draw in the wrong place afterwards. This can
   include the shell of a Windows host over SSH. Use the clear command of that shell instead, like `cls`.
 
-To also delete the scrollback in local Bash, use `command clear`, see [welcome message](welcome-message.md#header-after-clear).
+To also delete the scrollback in local Bash, use `command clear`, see [welcome message](welcome-message.md#clear).
 
 ## Links
 

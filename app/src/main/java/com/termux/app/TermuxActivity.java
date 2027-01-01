@@ -11,6 +11,7 @@ import android.content.ServiceConnection;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.text.TextUtils;
 import android.view.ContextMenu;
 import android.view.ContextMenu.ContextMenuInfo;
 import android.view.Gravity;
@@ -20,13 +21,15 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
+import com.termux.BuildConfig;
 import com.termux.R;
 import com.termux.app.api.file.FileReceiverActivity;
+import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.app.terminal.ShortcutBarController;
 import com.termux.app.terminal.TermuxActivityRootView;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
@@ -78,7 +81,16 @@ import java.util.Arrays;
  * </ul>
  * about memory leaks.
  */
-public final class TermuxActivity extends AppCompatActivity implements ServiceConnection {
+public final class TermuxActivity extends AppCompatActivity implements ServiceConnection, EmbeddedAssistant.Host {
+
+    /** The optional embedded view of the Assistant. */
+    private EmbeddedAssistant mEmbeddedAssistant;
+
+    @Nullable
+    @Override
+    public EmbeddedAssistant getEmbeddedAssistant() {
+        return mEmbeddedAssistant;
+    }
 
     /**
      * The connection to the {@link TermuxService}. Requested in {@link #onCreate(Bundle)} with a call to
@@ -144,6 +156,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      */
     private ShortcutBarController mShortcutBarController;
 
+    @Nullable
+    public ShortcutBarController getShortcutBarController() {
+        return mShortcutBarController;
+    }
+
     /**
      * The {@link TermuxActivity} broadcast receiver for various things like terminal style configuration changes.
      */
@@ -172,6 +189,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      */
     private boolean mIsActivityRecreated = false;
 
+    /** If there were no sessions when the activity that this one replaces saved its state. */
+    private boolean mIsEmptyWorkspaceRestored = false;
+
     /**
      * The {@link TermuxActivity} is in an invalid state and must not be run.
      */
@@ -196,6 +216,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     private static final String ARG_TERMINAL_TOOLBAR_TEXT_INPUT = "terminal_toolbar_text_input";
     private static final String ARG_ACTIVITY_RECREATED = "activity_recreated";
+    private static final String ARG_EMPTY_WORKSPACE = "empty_workspace";
 
     private static final String LOG_TAG = "TermuxActivity";
 
@@ -204,8 +225,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         Logger.logDebug(LOG_TAG, "onCreate");
         mIsOnResumeAfterOnCreate = true;
 
-        if (savedInstanceState != null)
+        if (savedInstanceState != null) {
             mIsActivityRecreated = savedInstanceState.getBoolean(ARG_ACTIVITY_RECREATED, false);
+            mIsEmptyWorkspaceRestored = savedInstanceState.getBoolean(ARG_EMPTY_WORKSPACE, false);
+        }
 
         // Delete ReportInfo serialized object files from cache older than 14 days
         ReportActivity.deleteReportInfoFilesOlderThanXDays(this, 14, false);
@@ -261,13 +284,19 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         mShortcutBarController = new ShortcutBarController(this);
         mShortcutBarController.onCreate();
 
-        setSettingsButtonView();
+        setTerminalSettingsButtonView();
 
         setNewSessionButtonView();
 
-        setToggleKeyboardView();
+        setWorkspaceViews();
 
         registerForContextMenu(mTerminalView);
+
+        // The workspace header is covered too, since the Assistant has its own one.
+        mEmbeddedAssistant = new EmbeddedAssistant(this, findViewById(R.id.assistant_container),
+            findViewById(R.id.drawer_layout), findViewById(R.id.terminal_toolbar_view_pager),
+            findViewById(R.id.workspace_header));
+        mEmbeddedAssistant.restoreState(savedInstanceState);
 
         FileReceiverActivity.updateFileReceiverActivityComponentsState(this);
 
@@ -278,7 +307,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
             // Attempt to bind to the service, this will call the {@link #onServiceConnected(ComponentName, IBinder)}
             // callback if it succeeds.
-            if (!bindService(serviceIntent, this, 0))
+            if (!bindService(serviceIntent, this, Context.BIND_AUTO_CREATE))
                 throw new RuntimeException("bindService() failed");
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG,"TermuxActivity failed to start TermuxService", e);
@@ -312,6 +341,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             mTermuxTerminalViewClient.onStart();
 
         mShortcutBarController.onStart();
+        mEmbeddedAssistant.onStart();
+        // Sessions may have ended while the activity was not visible.
+        updateWorkspace();
 
         if (mPreferences.isTerminalMarginAdjustmentEnabled())
             addTermuxActivityRootViewGlobalLayoutListener();
@@ -350,6 +382,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         mIsVisible = false;
 
+        mEmbeddedAssistant.onStop();
+
         if (mTermuxTerminalSessionActivityClient != null)
             mTermuxTerminalSessionActivityClient.onStop();
 
@@ -369,6 +403,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         Logger.logDebug(LOG_TAG, "onDestroy");
 
         if (mIsInvalidState) return;
+
+        mEmbeddedAssistant.destroy();
 
         if (mTermuxService != null) {
             // Do not leave service and session clients with references to activity.
@@ -396,7 +432,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         super.onSaveInstanceState(savedInstanceState);
         saveTerminalToolbarTextInput(savedInstanceState);
+        if (mEmbeddedAssistant != null) mEmbeddedAssistant.saveState(savedInstanceState);
         savedInstanceState.putBoolean(ARG_ACTIVITY_RECREATED, true);
+        savedInstanceState.putBoolean(ARG_EMPTY_WORKSPACE,
+            mTermuxService == null ? mIsEmptyWorkspaceRestored : mTermuxService.isTermuxSessionsEmpty());
     }
 
 
@@ -414,12 +453,20 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         mTermuxService = ((TermuxService.LocalBinder) service).service;
 
+        if (mTermuxService.wantsToStop()) {
+            finishActivityIfNotFinishing();
+            return;
+        }
+
         setTermuxSessionsListView();
 
         final Intent intent = getIntent();
         setIntent(null);
 
-        if (mTermuxService.isTermuxSessionsEmpty()) {
+        if (mTermuxService.isTermuxSessionsEmpty() && mIsEmptyWorkspaceRestored) {
+            // The user closed all sessions before the activity was recreated.
+            updateWorkspace();
+        } else if (mTermuxService.isTermuxSessionsEmpty()) {
             if (mIsVisible) {
                 TermuxInstaller.setupBootstrapIfNeeded(TermuxActivity.this, () -> {
                     if (mTermuxService == null) return; // Activity might have been destroyed.
@@ -458,7 +505,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     public void onServiceDisconnected(ComponentName name) {
         Logger.logDebug(LOG_TAG, "onServiceDisconnected");
 
-        // Respect being stopped from the {@link TermuxService} notification action.
+        // The service was lost unexpectedly. Explicit Exit is delivered before stopping it.
         finishActivityIfNotFinishing();
     }
 
@@ -636,10 +683,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
 
 
-    private void setSettingsButtonView() {
-        ImageButton settingsButton = findViewById(R.id.settings_button);
-        settingsButton.setOnClickListener(v -> {
-            ActivityUtils.startActivity(this, new Intent(this, SettingsActivity.class));
+    private void setTerminalSettingsButtonView() {
+        findViewById(R.id.terminal_settings_button).setOnClickListener(v -> {
+            getDrawer().closeDrawers();
+            ActivityUtils.startActivity(this, SettingsActivity.newInstance(this, SettingsActivity.PAGE_TERMINAL));
         });
     }
 
@@ -655,25 +702,60 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         });
     }
 
-    private void setToggleKeyboardView() {
-        findViewById(R.id.toggle_keyboard_button).setOnClickListener(v -> {
-            mTermuxTerminalViewClient.onToggleSoftKeyboardRequest();
-            getDrawer().closeDrawers();
-        });
+    private void setWorkspaceViews() {
+        TextView version = findViewById(R.id.workspace_version);
+        version.setText(getString(R.string.workspace_version, BuildConfig.OMATERM_VERSION_NAME));
 
-        findViewById(R.id.toggle_keyboard_button).setOnLongClickListener(v -> {
-            toggleTerminalToolbar();
-            return true;
-        });
+        findViewById(R.id.start_shell_button).setOnClickListener(v ->
+            TermuxInstaller.setupBootstrapIfNeeded(this, () -> {
+                if (mTermuxService != null) mTermuxTerminalSessionActivityClient.openLocalShell();
+            }));
+    }
+
+    /**
+     * Show the empty workspace if there are no sessions, and the terminal otherwise, and name the current session
+     * in the header.
+     */
+    public void updateWorkspace() {
+        if (mTermuxService == null || mTerminalView == null) return;
+
+        boolean isEmpty = mTermuxService.isTermuxSessionsEmpty();
+        if (isEmpty && mTerminalView.getCurrentSession() != null) {
+            if (mTerminalView.isSelectingText()) mTerminalView.stopTextSelectionMode();
+            mTerminalView.attachSession(null);
+        }
+
+        View emptyWorkspace = findViewById(R.id.empty_workspace);
+        if (emptyWorkspace != null) emptyWorkspace.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+
+        boolean wasEmpty = mTerminalView.getVisibility() != View.VISIBLE;
+        mTerminalView.setVisibility(isEmpty ? View.INVISIBLE : View.VISIBLE);
+        // For hardware keyboards. The soft keyboard stays hidden until the terminal is tapped.
+        if (wasEmpty && !isEmpty) mTermuxTerminalViewClient.focusTerminalWithoutKeyboard();
+
+        TextView name = findViewById(R.id.workspace_name);
+        if (name != null) name.setText(getWorkspaceName());
+    }
+
+    private String getWorkspaceName() {
+        TerminalSession session = getCurrentSession();
+        if (session == null) return "";
+        if (!TextUtils.isEmpty(session.mSessionName)) return session.mSessionName;
+        if (!TextUtils.isEmpty(session.getTitle())) return session.getTitle();
+        return "[" + (mTermuxService.getIndexOfSession(session) + 1) + "]";
     }
 
 
 
 
 
-    @SuppressLint("RtlHardcoded")
+    // Back is handled explicitly by the Assistant,
+    // session drawer, or guarded activity finish.
+    @SuppressLint({"RtlHardcoded", "MissingSuperCall"})
     @Override
     public void onBackPressed() {
+        if (mEmbeddedAssistant != null && mEmbeddedAssistant.onBackPressed()) return;
+
         if (getDrawer().isDrawerOpen(Gravity.LEFT)) {
             getDrawer().closeDrawers();
         } else {
@@ -915,7 +997,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
 
     public void termuxSessionListNotifyUpdated() {
-        mTermuxSessionListViewController.notifyDataSetChanged();
+        if (mTermuxSessionListViewController != null) mTermuxSessionListViewController.notifyDataSetChanged();
+        // The name of the current session may have changed.
+        updateWorkspace();
     }
 
     public boolean isVisible() {

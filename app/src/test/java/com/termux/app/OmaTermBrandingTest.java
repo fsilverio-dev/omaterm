@@ -61,13 +61,13 @@ public class OmaTermBrandingTest {
 
     @Test
     public void testVersionsAreSeparate() {
-        Assert.assertEquals("0.5.1", BuildConfig.OMATERM_VERSION_NAME);
+        Assert.assertEquals("0.6.0", BuildConfig.OMATERM_VERSION_NAME);
 
         // Exported as TERMUX_VERSION. CI builds append the commit hash as build metadata.
         Assert.assertTrue(BuildConfig.VERSION_NAME, BuildConfig.VERSION_NAME.matches("0\\.118\\.0([-+].*)?"));
 
         // Counts OmaTerm releases, and is exported as TERMUX_APP__VERSION_CODE. Must increase for every release.
-        Assert.assertEquals(100003, BuildConfig.VERSION_CODE);
+        Assert.assertEquals(100004, BuildConfig.VERSION_CODE);
     }
 
     /** The release tooling reads these from the APK. */
@@ -83,7 +83,7 @@ public class OmaTermBrandingTest {
     public void testAbout() {
         String about = OmaTermInfo.getAboutMarkdownString(mContext);
 
-        Assert.assertTrue(about, about.startsWith("## OmaTerm v0.5.1\n"));
+        Assert.assertTrue(about, about.startsWith("## OmaTerm v0.6.0\n"));
         Assert.assertTrue(about, about.contains(BuildConfig.VERSION_NAME));
         Assert.assertTrue(about, about.contains("https://github.com/termux/termux-app"));
         Assert.assertTrue(about, about.contains("https://github.com/termux/termux-app/graphs/contributors"));

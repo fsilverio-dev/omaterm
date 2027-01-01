@@ -29,8 +29,8 @@ public final class NavigationSettings {
         /** The More button is always shown after these, so it is not one of them. */
         SHORTCUT_BAR("shortcut_bar", 1, 5,
             Arrays.asList(NavigationAction.WATTS, NavigationAction.SHELL, NavigationAction.SSH,
-                NavigationAction.SESSIONS),
-            Collections.singletonList(NavigationAction.CHATGPT)),
+                NavigationAction.CHATGPT, NavigationAction.SESSIONS),
+            Collections.emptyList()),
 
         /** {@link NavigationAction#SETTINGS} is always shown after these, so it is not one of them. */
         MORE("more_menu", 0, Integer.MAX_VALUE,
@@ -99,6 +99,7 @@ public final class NavigationSettings {
         for (int i = 0; i < items.size(); i++) {
             NavigationAction action = items.get(i).action;
             if (isRequiredInMore(action)) items.set(i, new Item(action, true));
+            else if (isRedundantInMore(action)) items.set(i, new Item(action, false));
         }
         return items;
     }
@@ -115,16 +116,28 @@ public final class NavigationSettings {
 
     /** Whether the More menu always shows {@code action}, since it is a shortcut that is hidden from the bar. */
     public boolean isRequiredInMore(@NonNull NavigationAction action) {
+        // Without the Assistant shortcut, its long press is missing too.
+        if (action == NavigationAction.CHATGPT_CONVERSATIONS) action = NavigationAction.CHATGPT;
         List<Item> shortcuts = load(Menu.SHORTCUT_BAR);
         int index = indexOf(shortcuts, action);
         return index >= 0 && !shortcuts.get(index).isVisible;
+    }
+
+    /**
+     * Whether the More menu never shows {@code action}, since the Assistant shortcut in the bar provides it. What the
+     * user has chosen for the More menu stays stored.
+     */
+    public boolean isRedundantInMore(@NonNull NavigationAction action) {
+        if (action != NavigationAction.CHATGPT) return false;
+        List<Item> shortcuts = load(Menu.SHORTCUT_BAR);
+        return shortcuts.get(indexOf(shortcuts, NavigationAction.CHATGPT)).isVisible;
     }
 
     /** Whether {@code action} can be shown if it is hidden, or hidden if it is shown. */
     public boolean canToggle(@NonNull Menu menu, @NonNull NavigationAction action) {
         List<Item> items = load(menu);
         int index = indexOf(items, action);
-        if (index < 0 || (menu == Menu.MORE && isRequiredInMore(action))) return false;
+        if (index < 0 || (menu == Menu.MORE && (isRequiredInMore(action) || isRedundantInMore(action)))) return false;
 
         int visibleCount = countVisible(items);
         return items.get(index).isVisible ? visibleCount > menu.mMinVisible : visibleCount < menu.mMaxVisible;

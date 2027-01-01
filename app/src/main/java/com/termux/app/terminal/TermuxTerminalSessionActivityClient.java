@@ -5,6 +5,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.media.AudioAttributes;
@@ -31,7 +34,10 @@ import com.termux.terminal.TerminalSessionClient;
 import com.termux.terminal.TextStyle;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /** The {@link TerminalSessionClient} implementation that may require an {@link Activity} for its interface methods. */
@@ -40,6 +46,9 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     private final TermuxActivity mActivity;
 
     private static final int MAX_SESSIONS = 8;
+
+    private static final String PREFERENCES_RECENT_SHELLS = "omaterm_sessions";
+    private static final String KEY_RECENT_SHELLS = "recent_shells";
 
     private SoundPool mBellSoundPool;
 
@@ -128,6 +137,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         termuxSessionListNotifyUpdated();
     }
 
+    public void onServiceStopping() {
+        mActivity.finishActivityIfNotFinishing();
+    }
+
     @Override
     public void onSessionFinished(@NonNull TerminalSession finishedSession) {
         TermuxService service = mActivity.getTermuxService();
@@ -138,6 +151,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             return;
         }
 
+        service.getCliWorkspace().onFinished(finishedSession);
         int index = service.getIndexOfSession(finishedSession);
         boolean isClosedByUser = mClosingSessions.remove(finishedSession);
 
@@ -152,16 +166,21 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 Logger.logVerbose(LOG_TAG, "The \"" + finishedSession.mSessionName + "\" session will be force finished automatically since result in pending.");
         }
 
+        // If not visible, then ssh is checked when it is used the next time.
+        ShortcutBarController shortcutBar = mActivity.getShortcutBarController();
+        if (shortcutBar != null && termuxSession != null && mActivity.isVisible() && !isClosedByUser)
+            shortcutBar.onSessionFinished(termuxSession.getExecutionCommand());
+
         if (mActivity.isVisible() && finishedSession != mActivity.getCurrentSession()) {
             // Show toast for non-current sessions that exit.
             // Verify that session was not removed before we got told about it finishing:
             if (index >= 0)
                 mActivity.showToast(toToastTitle(finishedSession) + " - exited", true);
-        } else if (mActivity.isVisible() && termuxSession != null) {
-            WattsLauncher.onCurrentSessionFinished(mActivity, termuxSession);
+        } else if (mActivity.isVisible() && termuxSession != null && !isClosedByUser) {
+            CliLauncher.onCurrentSessionFinished(mActivity, termuxSession);
         }
 
-        if (isClosedByUser) {
+        if (isClosedByUser || finishedSession.getExitStatus() == 0) {
             removeFinishedSession(finishedSession);
         } else if (mActivity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
             // On Android TV devices we need to use older behaviour because we may
@@ -171,8 +190,8 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             }
         } else {
             // Once we have a separate launcher icon for the failsafe session, it
-            // should be safe to auto-close session on exit code '0' or '130'.
-            if (finishedSession.getExitStatus() == 0 || finishedSession.getExitStatus() == 130 || isPluginExecutionCommandWithPendingResult) {
+            // should be safe to auto-close session on exit code '130'.
+            if (finishedSession.getExitStatus() == 130 || isPluginExecutionCommandWithPendingResult) {
                 removeFinishedSession(finishedSession);
             }
         }
@@ -190,7 +209,8 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         if (!mActivity.isVisible()) return;
 
         String text = ShareUtils.getTextStringFromClipboardIfSet(mActivity, true);
-        if (text != null)
+        // There is no emulator in an empty workspace.
+        if (text != null && mActivity.getTerminalView().mEmulator != null)
             mActivity.getTerminalView().mEmulator.paste(text);
     }
 
@@ -300,6 +320,8 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         // be stale, like current session not selected or scrolled to.
         checkAndScrollToSession(session);
         updateBackgroundColor();
+        rememberIfLocalShell(session);
+        mActivity.updateWorkspace();
     }
 
     void notifyOfSessionChange() {
@@ -363,13 +385,88 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         addNewSession(null, null, isFailSafe, sessionName);
     }
 
+    /** Switch to the most recently used local shell, or start one if there is none. */
+    public void openLocalShell() {
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null) return;
+
+        TerminalSession shell = findRecentLocalShell(service);
+        if (shell == null) {
+            addNewSession(false, null);
+        } else {
+            setCurrentSession(shell);
+            mActivity.getDrawer().closeDrawers();
+        }
+    }
+
+    @Nullable
+    private TerminalSession findRecentLocalShell(@NonNull TermuxService service) {
+        for (String handle : getRecentShells()) {
+            TerminalSession session = service.getTerminalSessionForHandle(handle);
+            if (session != null && session.isRunning() && !service.getCliWorkspace().manages(session)) return session;
+        }
+        // None has been shown yet, like one that another app started.
+        for (int i = service.getTermuxSessionsSize() - 1; i >= 0; i--) {
+            TermuxSession session = service.getTermuxSession(i);
+            if (session != null && session.getTerminalSession().isRunning() &&
+                !service.getCliWorkspace().manages(session.getTerminalSession()) &&
+                SessionKind.isLocalShell(session.getExecutionCommand())) return session.getTerminalSession();
+        }
+        return null;
+    }
+
+    private SharedPreferences getRecentShellPreferences() {
+        return mActivity.getSharedPreferences(PREFERENCES_RECENT_SHELLS, Context.MODE_PRIVATE);
+    }
+
+    /** The handles of the local shells that were shown, the most recent one first. */
+    private List<String> getRecentShells() {
+        String value = getRecentShellPreferences().getString(KEY_RECENT_SHELLS, "");
+        return new ArrayList<>(Arrays.asList(TextUtils.split(value, ",")));
+    }
+
+    private void rememberIfLocalShell(@NonNull TerminalSession session) {
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null) return;
+        TermuxSession termuxSession = service.getTermuxSessionForTerminalSession(session);
+        if (termuxSession == null || !SessionKind.isLocalShell(termuxSession.getExecutionCommand())) return;
+
+        List<String> handles = getRecentShells();
+        handles.remove(session.mHandle);
+        handles.add(0, session.mHandle);
+        while (handles.size() > MAX_SESSIONS) handles.remove(handles.size() - 1);
+        getRecentShellPreferences().edit().putString(KEY_RECENT_SHELLS, TextUtils.join(",", handles)).apply();
+    }
+
+    /** The first "Shell [n]" that no session has. */
+    private String getNextShellName(@NonNull TermuxService service) {
+        Set<String> names = new HashSet<>();
+        for (int i = 0; i < service.getTermuxSessionsSize(); i++) {
+            TermuxSession session = service.getTermuxSession(i);
+            if (session != null) names.add(session.getTerminalSession().mSessionName);
+        }
+        int number = 0;
+        String name;
+        do {
+            name = mActivity.getString(R.string.session_name_shell, number++);
+        } while (names.contains(name));
+        return name;
+    }
+
     /**
      * Add a new session that runs {@code executablePath} directly with {@code arguments}, without a shell.
      * The default shell is started if {@code executablePath} is {@code null}.
      */
-    public void addNewSession(@Nullable String executablePath, @Nullable String[] arguments, boolean isFailSafe, @Nullable String sessionName) {
+    @Nullable
+    public TerminalSession addNewSession(@Nullable String executablePath, @Nullable String[] arguments, boolean isFailSafe, @Nullable String sessionName) {
+        return addNewSession(executablePath, arguments, isFailSafe, sessionName, null);
+    }
+
+    @Nullable
+    TerminalSession addNewSession(@Nullable String executablePath, @Nullable String[] arguments, boolean isFailSafe,
+                                  @Nullable String sessionName, @Nullable String directory) {
         TermuxService service = mActivity.getTermuxService();
-        if (service == null) return;
+        if (service == null) return null;
 
         if (service.getTermuxSessionsSize() >= MAX_SESSIONS) {
             new AlertDialog.Builder(mActivity).setTitle(R.string.title_max_terminals_reached).setMessage(R.string.msg_max_terminals_reached)
@@ -378,20 +475,31 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             TerminalSession currentSession = mActivity.getCurrentSession();
 
             String workingDirectory;
-            if (currentSession == null) {
+            if (directory != null) {
+                workingDirectory = directory;
+            } else if (currentSession == null) {
                 workingDirectory = mActivity.getProperties().getDefaultWorkingDirectory();
             } else {
                 workingDirectory = currentSession.getCwd();
             }
 
+            if (executablePath == null && !isFailSafe && TextUtils.isEmpty(sessionName))
+                sessionName = getNextShellName(service);
+
+            // The service asked to be stopped and left the foreground when the last session was closed.
+            if (service.isTermuxSessionsEmpty())
+                mActivity.startService(new Intent(mActivity, TermuxService.class));
+
             TermuxSession newTermuxSession = service.createTermuxSession(executablePath, arguments, null, workingDirectory, isFailSafe, sessionName);
-            if (newTermuxSession == null) return;
+            if (newTermuxSession == null) return null;
 
             TerminalSession newTerminalSession = newTermuxSession.getTerminalSession();
             setCurrentSession(newTerminalSession);
 
             mActivity.getDrawer().closeDrawers();
+            return newTerminalSession;
         }
+        return null;
     }
 
     public void setCurrentStoredSession() {
@@ -475,8 +583,9 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
         int size = service.getTermuxSessionsSize();
         if (size == 0) {
-            // There are no sessions to show, so finish the activity.
-            mActivity.finishActivityIfNotFinishing();
+            // Stay open with an empty workspace.
+            mActivity.updateWorkspace();
+            termuxSessionListNotifyUpdated();
         } else if (currentSession != finishedSession && service.getIndexOfSession(currentSession) >= 0) {
             // Another session was removed. Stay in the current one, but select its row again, which may have moved.
             setCurrentSession(currentSession);
@@ -516,9 +625,13 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
         final int indexOfSession = service.getIndexOfSession(session);
         if (indexOfSession < 0) return null;
-        StringBuilder toastTitle = new StringBuilder("[" + (indexOfSession + 1) + "]");
-        if (!TextUtils.isEmpty(session.mSessionName)) {
-            toastTitle.append(" ").append(session.mSessionName);
+        StringBuilder toastTitle = new StringBuilder();
+        if (SessionKind.isDefaultShellName(session.mSessionName)) {
+            toastTitle.append(session.mSessionName);
+        } else {
+            toastTitle.append("[").append(indexOfSession + 1).append("]");
+            if (!TextUtils.isEmpty(session.mSessionName))
+                toastTitle.append(" ").append(session.mSessionName);
         }
         String title = session.getTitle();
         if (!TextUtils.isEmpty(title)) {

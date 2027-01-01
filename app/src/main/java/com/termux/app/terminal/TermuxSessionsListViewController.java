@@ -18,6 +18,7 @@ import androidx.annotation.NonNull;
 
 import com.termux.R;
 import com.termux.app.TermuxActivity;
+import com.termux.app.TermuxService;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.shared.theme.ThemeUtils;
 import com.termux.terminal.TerminalSession;
@@ -63,7 +64,12 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         String name = sessionAtRow.mSessionName;
         String sessionTitle = sessionAtRow.getTitle();
 
-        String numberPart = "[" + (position + 1) + "] ";
+        TermuxService service = mActivity.getTermuxService();
+        SessionKind kind = service != null && service.getCliWorkspace().manages(sessionAtRow) ? SessionKind.CLI :
+            SessionKind.of(getItem(position).getExecutionCommand());
+        sessionTitleView.setCompoundDrawablesRelativeWithIntrinsicBounds(kind.getIcon(), 0, 0, 0);
+
+        String numberPart = SessionKind.isDefaultShellName(name) ? "" : "[" + (position + 1) + "] ";
         String sessionNamePart = (TextUtils.isEmpty(name) ? "" : name);
         String sessionTitlePart = (TextUtils.isEmpty(sessionTitle) ? "" : ((sessionNamePart.isEmpty() ? "" : "\n") + sessionTitle));
 

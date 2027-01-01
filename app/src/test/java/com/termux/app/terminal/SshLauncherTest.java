@@ -10,6 +10,8 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+
 import com.termux.R;
 import com.termux.app.activities.SettingsActivity;
 import com.termux.app.fragments.settings.SshPreferencesFragment;
@@ -56,7 +58,21 @@ public class SshLauncherTest {
 
         File ssh = mRoot.newFile("ssh");
         Assert.assertTrue(ssh.setExecutable(true));
-        mLauncher = new SshLauncher(mActivity, mSettings, ssh, host -> mConnections.add(host.toString()));
+        // Works, and is checked immediately. SshRecoveryTest covers the rest.
+        SshRecovery recovery = new SshRecovery(mActivity, ssh,
+            executable -> new SshHealth.Result(SshHealth.Status.HEALTHY, ""), Runnable::run, Runnable::run,
+            new SshRecovery.Sessions() {
+                @Override
+                public boolean showRunningInstall() {
+                    return false;
+                }
+
+                @Override
+                public void startInstall(@NonNull WattsCommand command) {
+                    Assert.fail("Must not install");
+                }
+            });
+        mLauncher = new SshLauncher(mActivity, mSettings, recovery, host -> mConnections.add(host.toString()));
     }
 
     private void save(String host) {

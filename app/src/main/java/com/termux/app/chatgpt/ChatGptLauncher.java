@@ -5,8 +5,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
+import android.view.WindowInsets;
+import android.view.WindowMetrics;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -49,21 +52,33 @@ public final class ChatGptLauncher {
         sLaunchGuard.release();
     }
 
-    /** Open the conversation that was last opened, or else the start page, which does not need a bookmark. */
-    public static void openLastOrHome(@NonNull FragmentActivity activity) {
-        ChatGptProject project = new ChatGptBookmarks(activity).getLastProject();
-        ChatGptConversation conversation = project == null ? null : project.getRememberedConversation();
-        if (conversation != null && ChatGptUrl.parseConversation(conversation.url) != null)
-            open(activity, project.id, conversation.id);
-        else
-            open(activity, null, null);
+    /** Reopen the last selected destination, or offer the picker if there is no valid selection. */
+    public static void openLastOrChoose(@NonNull FragmentActivity activity) {
+        if (isLaunching()) return;
+        ChatGptBookmarks bookmarks = new ChatGptBookmarks(activity);
+        String page = bookmarks.getLastPage();
+        if (page != null) {
+            String projectId = page.isEmpty() ? null : page;
+            if (getUrl(activity, projectId, null) != null) {
+                open(activity, projectId, null);
+                return;
+            }
+        } else {
+            ChatGptProject project = bookmarks.getLastProject();
+            ChatGptConversation conversation = project == null ? null : project.getRememberedConversation();
+            if (conversation != null && ChatGptUrl.parseConversation(conversation.url) != null) {
+                open(activity, project.id, conversation.id);
+                return;
+            }
+        }
+        ChatGptPickerDialogFragment.show(activity);
     }
 
     /**
      * Open a conversation, and remember it. If there is no suitable browser, offer to use an ordinary browser window.
      *
-     * @param projectId The project, or {@code null} for the start page of ChatGPT, which is not remembered.
-     * @param conversationId The conversation, or {@code null} for the page of the project, which is not remembered.
+     * @param projectId The project, or {@code null} for the start page of ChatGPT.
+     * @param conversationId The conversation, or {@code null} for the page of the project.
      */
     public static void open(@NonNull FragmentActivity activity, @Nullable String projectId, @Nullable String conversationId) {
         if (isLaunching()) return;
@@ -73,12 +88,41 @@ public final class ChatGptLauncher {
             showUnavailable(activity);
             return;
         }
+        ChatGptBookmarks bookmarks = new ChatGptBookmarks(activity);
         if (projectId != null && conversationId != null)
-            new ChatGptBookmarks(activity).rememberConversation(projectId, conversationId);
+            bookmarks.rememberConversation(projectId, conversationId);
+        else
+            bookmarks.rememberPage(projectId);
 
+        EmbeddedAssistant embedded = getEmbedded(activity);
+        if (embedded != null && embedded.open(url, projectId, conversationId)) return;
+        openTab(activity, projectId, conversationId);
+    }
+
+    @Nullable
+    static EmbeddedAssistant getEmbedded(@NonNull FragmentActivity activity) {
+        if (!(activity instanceof EmbeddedAssistant.Host) || !EmbeddedAssistant.isEnabled(activity)) return null;
+        return ((EmbeddedAssistant.Host) activity).getEmbeddedAssistant();
+    }
+
+    /** Like {@link #open}, but always in a Custom Tab. */
+    static void openTab(@NonNull FragmentActivity activity, @Nullable String projectId, @Nullable String conversationId) {
+        if (isLaunching()) return;
+
+        String url = getUrl(activity, projectId, conversationId);
+        if (url == null) {
+            showUnavailable(activity);
+            return;
+        }
         String browser = findCustomTabsBrowser(activity);
         if (browser == null || !start(activity, createCustomTabIntent(activity, url, browser)))
             ChatGptFallbackDialogFragment.show(activity, projectId, conversationId);
+    }
+
+    /** Like {@link #openTab}, but opens the start page if the bookmark was removed, so that there is always a way out. */
+    static void openTabOrHome(@NonNull FragmentActivity activity, @Nullable String projectId, @Nullable String conversationId) {
+        if (getUrl(activity, projectId, conversationId) == null) openTab(activity, null, null);
+        else openTab(activity, projectId, conversationId);
     }
 
     /** Like {@link #open}, but in an ordinary browser window, which the user has chosen explicitly. */
@@ -101,7 +145,7 @@ public final class ChatGptLauncher {
      * the current rules decide what can be opened.
      */
     @Nullable
-    private static String getUrl(@NonNull Context context, @Nullable String projectId, @Nullable String conversationId) {
+    static String getUrl(@NonNull Context context, @Nullable String projectId, @Nullable String conversationId) {
         if (projectId == null) return ChatGptUrl.HOME;
         ChatGptProject project = new ChatGptBookmarks(context).getProject(projectId);
         if (project == null) return null;
@@ -163,10 +207,22 @@ public final class ChatGptLauncher {
             .build();
 
         // The package keeps the ChatGPT app from opening the link instead of the browser.
-        return new CustomTabsIntent.Builder()
+        CustomTabsIntent.Builder builder = new CustomTabsIntent.Builder()
             .setDefaultColorSchemeParams(colors)
-            .setShowTitle(true)
-            .build()
+            .setShowTitle(true);
+        if (EmbeddedAssistant.isPartialTabEnabled(context)) {
+            int height = context.getResources().getDisplayMetrics().heightPixels;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && context instanceof FragmentActivity) {
+                WindowMetrics metrics = ((FragmentActivity) context).getWindowManager().getCurrentWindowMetrics();
+                Insets insets = metrics.getWindowInsets().getInsetsIgnoringVisibility(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                height = metrics.getBounds().height() - insets.top - insets.bottom;
+            }
+            if (height > 0)
+                builder.setInitialActivityHeightPx(Math.max(1, Math.round(height * 0.8f)),
+                    CustomTabsIntent.ACTIVITY_HEIGHT_ADJUSTABLE);
+        }
+        return builder.build()
             .intent
             .setPackage(browser)
             .setData(Uri.parse(url));

@@ -137,6 +137,7 @@ public class ChatGptLauncherTest {
         for (OmaTermTheme theme : OmaTermTheme.values()) {
             ThemeManager.selectTheme(mContext, theme);
             Intent intent = ChatGptLauncher.createCustomTabIntent(mContext, URL, BROWSER);
+            Assert.assertFalse(intent.hasExtra(CustomTabsIntent.EXTRA_INITIAL_ACTIVITY_HEIGHT_PX));
             Assert.assertEquals(Intent.ACTION_VIEW, intent.getAction());
             Assert.assertEquals(URL, intent.getDataString());
             Assert.assertEquals(BROWSER, intent.getPackage());
@@ -173,11 +174,14 @@ public class ChatGptLauncherTest {
     public void testPickerOpensAndRemembersConversation() throws Exception {
         installBrowser(BROWSER, true);
         ChatGptPickerDialogFragment.show(mActivity);
-        // Without a last conversation: the start page, header, project page and conversation.
+        // Without a selected project: the start page and header.
         ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        Assert.assertEquals(2, list.getChildCount());
+        list.getChildAt(1).performClick();
+        // Then also the project page and conversation.
         Assert.assertEquals(4, list.getChildCount());
-        Assert.assertEquals("Remote: host:demo",
-            ((TextView) list.findViewById(R.id.chatgpt_project_summary)).getText().toString());
+        Assert.assertEquals("The stored location is not shown", View.GONE,
+            list.findViewById(R.id.chatgpt_project_summary).getVisibility());
         View row = list.getChildAt(3);
         Assert.assertEquals("Plan", ((TextView) row.findViewById(R.id.chatgpt_link_title)).getText().toString());
 
@@ -192,7 +196,7 @@ public class ChatGptLauncherTest {
         mController.pause().resume();
         ChatGptPickerDialogFragment.show(mActivity);
         list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
-        Assert.assertEquals(5, list.getChildCount());
+        Assert.assertEquals(3, list.getChildCount());
         list.getChildAt(1).performClick();
         Assert.assertEquals(2, mActivity.mStarted.size());
         Assert.assertEquals(URL, mActivity.mStarted.get(1).getDataString());
@@ -207,33 +211,65 @@ public class ChatGptLauncherTest {
     }
 
     @Test
-    public void testOpenWithoutBookmarks() throws Exception {
+    public void testFirstUseWithoutBookmarksChoosesThenRemembersHome() throws Exception {
         installBrowser(BROWSER, true);
         mBookmarks.reset();
-        ChatGptLauncher.openLastOrHome(mActivity);
-        ShadowLooper.idleMainLooper();
-        Assert.assertEquals(1, mActivity.mStarted.size());
+        ChatGptLauncher.openLastOrChoose(mActivity);
+        ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        Assert.assertTrue(mActivity.mStarted.isEmpty());
+        list.getChildAt(0).performClick();
         Assert.assertEquals(HOME_URL, mActivity.mStarted.get(0).getDataString());
-        Assert.assertEquals(BROWSER, mActivity.mStarted.get(0).getPackage());
-        Assert.assertTrue("Opening it must not create a project", mBookmarks.getProjects().isEmpty());
+
+        mController.pause().resume();
+        ChatGptLauncher.openLastOrChoose(mActivity);
+        Assert.assertEquals(HOME_URL, mActivity.mStarted.get(1).getDataString());
+        Assert.assertTrue(mBookmarks.getProjects().isEmpty());
     }
 
     @Test
-    public void testOpenRememberedConversation() throws Exception {
+    public void testExistingRememberedConversationIsUsedUntilRemoved() throws Exception {
         installBrowser(BROWSER, true);
-        ChatGptLauncher.openLastOrHome(mActivity);
-        Assert.assertEquals("None is remembered yet", HOME_URL, mActivity.mStarted.get(0).getDataString());
-
-        mController.pause().resume();
         mBookmarks.rememberConversation(mProjectId, mConversationId);
-        ChatGptLauncher.openLastOrHome(mActivity);
-        Assert.assertEquals(URL, mActivity.mStarted.get(1).getDataString());
+        ChatGptLauncher.openLastOrChoose(mActivity);
+        Assert.assertEquals(URL, mActivity.mStarted.get(0).getDataString());
 
         mController.pause().resume();
         mBookmarks.removeConversation(mProjectId, mConversationId);
-        ChatGptLauncher.openLastOrHome(mActivity);
-        Assert.assertEquals(HOME_URL, mActivity.mStarted.get(2).getDataString());
-        Assert.assertEquals("The project is kept", 1, mBookmarks.getProjects().size());
+        ChatGptLauncher.openLastOrChoose(mActivity);
+        getDialog(ChatGptPickerDialogFragment.TAG);
+        Assert.assertEquals(1, mActivity.mStarted.size());
+        Assert.assertEquals(1, mBookmarks.getProjects().size());
+    }
+
+    @Test
+    public void testPartialTabIsOptInAndKeepsLegacyEmbeddedPreference() throws Exception {
+        installBrowser(BROWSER, true);
+        mContext.getSharedPreferences("omaterm_assistant_view", Context.MODE_PRIVATE)
+            .edit().putBoolean("embedded", true).apply();
+        Assert.assertTrue(EmbeddedAssistant.isEnabled(mContext));
+        Assert.assertFalse(EmbeddedAssistant.isPartialTabEnabled(mContext));
+
+        EmbeddedAssistant.setPartialTabEnabled(mContext, true);
+        ChatGptLauncher.openLastOrChoose(mActivity);
+        ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        list.getChildAt(1).performClick();
+        list.getChildAt(3).performClick();
+        Intent partial = mActivity.mStarted.get(0);
+        Assert.assertEquals(URL, partial.getDataString());
+        Assert.assertEquals(BROWSER, partial.getPackage());
+        Assert.assertEquals(Math.round(mContext.getResources().getDisplayMetrics().heightPixels * 0.8f),
+            CustomTabsIntent.getInitialActivityHeightPx(
+                ChatGptLauncher.createCustomTabIntent(mContext, URL, BROWSER)));
+        Assert.assertTrue(CustomTabsIntent.getInitialActivityHeightPx(partial) > 0);
+        Assert.assertEquals(CustomTabsIntent.ACTIVITY_HEIGHT_ADJUSTABLE,
+            partial.getIntExtra(CustomTabsIntent.EXTRA_ACTIVITY_HEIGHT_RESIZE_BEHAVIOR, -1));
+        Assert.assertTrue(EmbeddedAssistant.isEnabled(mContext));
+
+        EmbeddedAssistant.setPartialTabEnabled(mContext, false);
+        mController.pause().resume();
+        ChatGptLauncher.openLastOrChoose(mActivity);
+        Assert.assertEquals(URL, mActivity.mStarted.get(1).getDataString());
+        Assert.assertFalse(mActivity.mStarted.get(1).hasExtra(CustomTabsIntent.EXTRA_INITIAL_ACTIVITY_HEIGHT_PX));
     }
 
     @Test
@@ -246,10 +282,13 @@ public class ChatGptLauncherTest {
     }
 
     @Test
-    public void testProjectPageIsNotRemembered() throws Exception {
+    public void testProjectPageIsRemembered() throws Exception {
         installBrowser(BROWSER, true);
         ChatGptLauncher.open(mActivity, mProjectId, null);
         Assert.assertEquals(PROJECT_URL, mActivity.mStarted.get(0).getDataString());
+        mController.pause().resume();
+        ChatGptLauncher.openLastOrChoose(mActivity);
+        Assert.assertEquals(PROJECT_URL, mActivity.mStarted.get(1).getDataString());
         Assert.assertNull(mBookmarks.getLastProject());
     }
 
@@ -273,10 +312,79 @@ public class ChatGptLauncherTest {
     @Test
     public void testPickerSurvivesRecreation() {
         ChatGptPickerDialogFragment.show(mActivity);
+        ((ViewGroup) getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list))
+            .getChildAt(1).performClick();
         mController.recreate();
         mActivity = mController.get();
         ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
         Assert.assertEquals(4, list.getChildCount());
+    }
+
+    @Test
+    public void testPickerLoadsMoreConversationsByFive() {
+        for (int i = 2; i <= 12; i++)
+            Assert.assertTrue(mBookmarks.saveConversation(mProjectId, null, "Plan " + i, URL));
+        ChatGptPickerDialogFragment.show(mActivity);
+        ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        Assert.assertEquals("No project is selected", 2, list.getChildCount());
+
+        // Start page, header, project page, five conversations and Load more.
+        list.getChildAt(1).performClick();
+        Assert.assertEquals(9, list.getChildCount());
+        list.getChildAt(8).performClick();
+        Assert.assertEquals(14, list.getChildCount());
+        list.getChildAt(13).performClick();
+        Assert.assertEquals("All twelve, without Load more", 15, list.getChildCount());
+    }
+
+    private String getTitle(ViewGroup list, int index) {
+        View row = list.getChildAt(index);
+        TextView title = row.findViewById(R.id.chatgpt_link_title);
+        if (title == null) title = row.findViewById(R.id.chatgpt_project_name);
+        return title.getText().toString();
+    }
+
+    @Test
+    public void testConversationsWithoutProjectAreShownByDefault() {
+        for (int i = 1; i <= 7; i++)
+            Assert.assertTrue(mBookmarks.saveConversation(ChatGptBookmarks.UNASSIGNED_ID, null, "Loose " + i, URL));
+        Assert.assertEquals("Not a project", 1, mBookmarks.getProjects().size());
+
+        ChatGptPickerDialogFragment.show(mActivity);
+        ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        // Start page, No project, five conversations, Load more and the project.
+        Assert.assertEquals(9, list.getChildCount());
+        Assert.assertEquals("No project", getTitle(list, 1));
+        Assert.assertEquals("Loose 1", getTitle(list, 2));
+        list.getChildAt(7).performClick();
+        Assert.assertEquals(10, list.getChildCount());
+        Assert.assertEquals("Loose 7", getTitle(list, 8));
+
+        // Selecting the project only shows its own ones.
+        list.getChildAt(9).performClick();
+        Assert.assertEquals(5, list.getChildCount());
+        Assert.assertEquals("Plan", getTitle(list, 4));
+        list.getChildAt(1).performClick();
+        Assert.assertEquals(9, list.getChildCount());
+    }
+
+    @Test
+    public void testRememberedConversationWithoutProject() throws Exception {
+        installBrowser(BROWSER, true);
+        Assert.assertTrue(mBookmarks.saveConversation(ChatGptBookmarks.UNASSIGNED_ID, null, "Loose", URL));
+        String id = mBookmarks.getUnassigned().conversations.get(0).id;
+        ChatGptLauncher.open(mActivity, ChatGptBookmarks.UNASSIGNED_ID, id);
+        mController.pause().resume();
+        ChatGptLauncher.openLastOrChoose(mActivity);
+        Assert.assertEquals(URL, mActivity.mStarted.get(1).getDataString());
+    }
+
+    @Test
+    public void testFallbackForRemovedBookmarkOpensStartPage() throws Exception {
+        installBrowser(BROWSER, true);
+        mBookmarks.removeConversation(mProjectId, mConversationId);
+        ChatGptLauncher.openTabOrHome(mActivity, mProjectId, mConversationId);
+        Assert.assertEquals(HOME_URL, mActivity.mStarted.get(0).getDataString());
     }
 
     @Test

@@ -16,10 +16,52 @@
         android:layout_marginVertical="0dp"
         android:orientation="vertical">
 
+        <!-- Inside this layout, so that the Assistant covers it without resizing the terminal. -->
+        <LinearLayout
+            android:id="@+id/workspace_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:background="?attr/omatermColorBackground"
+            android:gravity="center_vertical"
+            android:minHeight="28dp"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@mipmap/ic_launcher" />
+
+            <TextView
+                android:id="@+id/workspace_version"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:singleLine="true"
+                android:textColor="?attr/omatermTextColorPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/workspace_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="end"
+                android:singleLine="true"
+                android:textColor="?attr/omatermTextColorPrimary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
         <androidx.drawerlayout.widget.DrawerLayout
             android:id="@+id/drawer_layout"
             android:layout_width="match_parent"
-            android:layout_alignParentTop="true"
+            android:layout_below="@+id/workspace_header"
             android:layout_above="@+id/terminal_toolbar_view_pager"
             android:layout_height="match_parent">
 
@@ -32,6 +74,31 @@
                 android:scrollbarThumbVertical="@drawable/terminal_scroll_shape"
                 android:scrollbars="vertical"
                 tools:ignore="UnusedAttribute" />
+
+            <!-- Shown instead of the terminal while there are no sessions. -->
+            <LinearLayout
+                android:id="@+id/empty_workspace"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/msg_empty_workspace"
+                    android:textColor="?attr/omatermTextColorPrimary"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/start_shell_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/action_start_shell" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/left_drawer"
@@ -48,14 +115,26 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="@string/shortcut_sessions"
+                        android:textColor="?attr/omatermTextColorPrimary"
+                        android:textSize="16sp" />
+
                     <ImageButton
-                        android:id="@+id/settings_button"
+                        android:id="@+id/new_session_button"
                         android:layout_width="48dp"
                         android:layout_height="48dp"
-                        android:src="@drawable/ic_settings"
+                        android:src="@drawable/ic_action_add"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/action_open_settings"
+                        android:contentDescription="@string/action_new_session"
                         app:tint="?attr/termuxActivityDrawerImageTint" />
                 </LinearLayout>
 
@@ -73,28 +152,12 @@
                     android:layout_height="1dp"
                     android:background="?android:attr/listDivider" />
 
-                <LinearLayout
-                    style="?android:attr/buttonBarStyle"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/terminal_settings_button"
+                    style="?android:attr/buttonBarButtonStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/toggle_keyboard_button"
-                        style="?android:attr/buttonBarButtonStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/action_toggle_soft_keyboard" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/new_session_button"
-                        style="?android:attr/buttonBarButtonStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/action_new_session" />
-                </LinearLayout>
+                    android:text="@string/action_terminal_settings" />
             </LinearLayout>
 
         </androidx.drawerlayout.widget.DrawerLayout>
@@ -106,6 +169,13 @@
             android:layout_height="37.5dp"
             android:background="?attr/omatermColorBackground"
             android:layout_alignParentBottom="true" />
+
+        <!-- The optional embedded Assistant. It covers the terminal, but not the shortcut bar. -->
+        <FrameLayout
+            android:id="@+id/assistant_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
 
     </RelativeLayout>
 

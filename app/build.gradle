@@ -14,12 +14,12 @@ ext {
     // The OmaTerm release version, shown to users. This is separate from the versionName below, which is
     // the upstream Termux version that packages and plugins depend on.
     // Check docs/versioning.md.
-    omatermReleaseVersion = "0.5.1"
+    omatermReleaseVersion = "0.6.0"
 
     // The Android versionCode. Increase it for every OmaTerm release, and never reuse or lower it.
     // It is a counter of OmaTerm releases starting at 100001, and not the upstream versionCode.
     // distribution/release.py reads both values from this file, so keep them as literals.
-    omatermVersionCode = 100003
+    omatermVersionCode = 100004
 }
 
 android {

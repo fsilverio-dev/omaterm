@@ -25,10 +25,10 @@ import java.util.Set;
 public class NavigationSettingsTest {
 
     private static final List<NavigationAction> DEFAULT_BAR = Arrays.asList(NavigationAction.WATTS,
-        NavigationAction.SHELL, NavigationAction.SSH, NavigationAction.SESSIONS);
+        NavigationAction.SHELL, NavigationAction.SSH, NavigationAction.CHATGPT, NavigationAction.SESSIONS);
     private static final List<NavigationAction> DEFAULT_MORE = Arrays.asList(NavigationAction.RENAME_SESSION,
         NavigationAction.RECOVERY_SESSION, NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD,
-        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.CLEAR, NavigationAction.CHATGPT,
+        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.CLEAR,
         NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.SETTINGS);
 
     private final Context mContext = RuntimeEnvironment.getApplication();
@@ -104,6 +104,14 @@ public class NavigationSettingsTest {
             NavigationAction.SSH, NavigationAction.SESSIONS), new NavigationSettings(mContext).getVisibleActions(Menu.SHORTCUT_BAR));
     }
 
+    /** A bar without Assistant, as it was the default before, stays like that once it was customized. */
+    @Test
+    public void testCustomizedBarWithoutAssistantIsKept() {
+        store(Menu.SHORTCUT_BAR, "shell:1,watts:1,ssh:1,sessions:1,chatgpt:0");
+        Assert.assertEquals(Arrays.asList(NavigationAction.SHELL, NavigationAction.WATTS, NavigationAction.SSH,
+            NavigationAction.SESSIONS), getBar());
+    }
+
     @Test
     public void testDefaults() {
         assertDefaults("fresh");
@@ -126,7 +134,7 @@ public class NavigationSettingsTest {
         // Another instance, like after a restart.
         NavigationSettings settings = new NavigationSettings(mContext);
         Assert.assertEquals(Arrays.asList(NavigationAction.WATTS, NavigationAction.SSH, NavigationAction.SHELL,
-            NavigationAction.SESSIONS), settings.getVisibleActions(Menu.SHORTCUT_BAR));
+            NavigationAction.CHATGPT, NavigationAction.SESSIONS), settings.getVisibleActions(Menu.SHORTCUT_BAR));
         Assert.assertEquals(Arrays.asList(NavigationAction.RECOVERY_SESSION, NavigationAction.RENAME_SESSION),
             settings.getVisibleActions(Menu.MORE).subList(0, 2));
     }
@@ -134,7 +142,7 @@ public class NavigationSettingsTest {
     @Test
     public void testMoveStopsAtTheEnds() {
         Assert.assertFalse(mSettings.move(Menu.SHORTCUT_BAR, NavigationAction.WATTS, true));
-        Assert.assertFalse(mSettings.move(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
+        Assert.assertFalse(mSettings.move(Menu.SHORTCUT_BAR, NavigationAction.SESSIONS, false));
         assertDefaults("not moved");
     }
 
@@ -163,18 +171,16 @@ public class NavigationSettingsTest {
 
         // Also if everything else is hidden.
         for (Item item : mSettings.getItems(Menu.MORE)) mSettings.setVisible(Menu.MORE, item.action, false);
-        Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.SETTINGS), getMore());
+        Assert.assertEquals(Arrays.asList(NavigationAction.SETTINGS), getMore());
     }
 
     @Test
     public void testBarHasOneToFiveShortcuts() {
-        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
-        Assert.assertEquals(Arrays.asList(NavigationAction.WATTS, NavigationAction.SHELL, NavigationAction.SSH,
-            NavigationAction.SESSIONS, NavigationAction.CHATGPT), getBar());
+        Assert.assertEquals(DEFAULT_BAR, getBar());
 
         Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SHELL, false));
-        Assert.assertEquals(Arrays.asList(NavigationAction.WATTS, NavigationAction.SSH, NavigationAction.SESSIONS,
-            NavigationAction.CHATGPT), getBar());
+        Assert.assertEquals(Arrays.asList(NavigationAction.WATTS, NavigationAction.SSH, NavigationAction.CHATGPT,
+            NavigationAction.SESSIONS), getBar());
 
         Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.WATTS, false));
         Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SSH, false));
@@ -184,10 +190,9 @@ public class NavigationSettingsTest {
 
     @Test
     public void testHiddenShortcutsStayInMore() {
-        // Also not in the bar by default, so it cannot be hidden from the More menu.
-        Assert.assertFalse(mSettings.setVisible(Menu.MORE, NavigationAction.CHATGPT, false));
-
         for (NavigationAction shortcut : DEFAULT_BAR) {
+            // Assistant is also an entry of the More menu of its own.
+            if (shortcut == NavigationAction.CHATGPT) continue;
             Assert.assertFalse(getMore().contains(shortcut));
             Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, shortcut, false));
             Assert.assertTrue(shortcut.getId(), getMore().contains(shortcut));
@@ -198,6 +203,24 @@ public class NavigationSettingsTest {
             Assert.assertFalse(shortcut.getId(), getMore().contains(shortcut));
         }
         assertDefaults("all shown again");
+    }
+
+    @Test
+    public void testAssistantPickerRespectsStoredVisibilityWhenShortcutIsPresent() {
+        // A stored More menu with the picker hidden.
+        store(Menu.MORE, "chatgpt:1,chatgpt_conversations:0,paste:1");
+        Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT));
+        Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT_CONVERSATIONS));
+        Assert.assertFalse(mSettings.canToggle(Menu.MORE, NavigationAction.CHATGPT));
+
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
+        Assert.assertTrue(getMore().contains(NavigationAction.CHATGPT));
+        Assert.assertTrue("Also if hidden before", getMore().contains(NavigationAction.CHATGPT_CONVERSATIONS));
+
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
+        Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT));
+        Assert.assertEquals("The choice is kept", "chatgpt:1,chatgpt_conversations:0,paste:1",
+            getPreferences().getString(Menu.MORE.getKey(), null));
     }
 
     @Test
@@ -239,6 +262,8 @@ public class NavigationSettingsTest {
             "select_url:0,share_transcript:1,autofill_username:0,autofill_password:0,reset_terminal:0," +
             "kill_process:0,keep_screen_on:0,report_issue:0,watts:0,shell:0,ssh:0,sessions:0");
 
+        // With Assistant hidden from the bar, so that it belongs into this menu.
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
         Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.CHATGPT_CONVERSATIONS,
             NavigationAction.CLEAR, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT, NavigationAction.HELP, NavigationAction.RENAME_SESSION,
             NavigationAction.EXTRA_KEYS, NavigationAction.SHARE_TRANSCRIPT, NavigationAction.SETTINGS), getMore());

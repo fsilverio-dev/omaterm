@@ -4,23 +4,30 @@ The shortcut bar is shown below the terminal and stays above the software keyboa
 
 | Shortcut | Action |
 | --- | --- |
-| CLI | Starts or resumes WATTS Cloud or WATTS Local. Long press to choose again if a choice was remembered |
-| Shell | Starts a normal terminal session |
+| CLI | Starts or resumes the CLI workspace. Long press to choose a CLI profile |
+| Shell | Returns to the most recently used local shell, and starts one only if there is none |
 | SSH | Connects to the remembered host, or asks for one. Long press to choose again if a host was remembered |
+| [Assistant](chatgpt.md) | Opens the Assistant. Long press to choose a conversation |
 | Sessions | Opens or closes the session drawer |
 | More | Opens the [More menu](#more-menu). Always shown on the right |
 
-This is the default. **[Assistant](chatgpt.md)** can be a fifth shortcut, see below. Long press it to choose a conversation.
+This is the default. A customized bar is kept as it is, also if it does not have Assistant.
 
-**CLI** and **Assistant** were named WATTS and ChatGPT up to v0.5.0. The labels no longer depend on the provider, but WATTS and
-ChatGPT are still the only ones. The stored ids are unchanged (`watts` and `chatgpt`), so existing configurations are kept.
+**CLI** and **Assistant** were named WATTS and ChatGPT up to v0.5.0. The stored ids are unchanged (`watts` and `chatgpt`), so existing configurations are kept.
 
 ### Sessions list
 
-Each session in the drawer has a close button (**X**). An exited session is closed immediately, and a running one after
-confirming to kill it. Closing another session does not switch the current one. Closing the last one also closes the app window,
-as before. A session that another app started in the background and that was never opened has no process yet, and must be opened
-before it can be closed.
+The **+** button of the drawer starts a new session. Long press it to name the session or to start a recovery session.
+**Terminal settings** at the bottom opens **Settings → Terminal**. New local shells are named `Shell [0]`, `Shell [1]` and so
+on, with the lowest free number. Icons show whether a session is a local shell, SSH, CLI, recovery or another command.
+
+Each session has a close button (**X**). An exited session is closed immediately, and a running one after
+confirming to kill it. Closing another session does not switch the current one. Closing the last one shows an empty workspace
+with **Start a shell**; the app stays open. A session that another app started in the background and that was never opened has
+no process yet, and must be opened before it can be closed.
+
+A line above the terminal shows the OmaTerm version and the name of the current session. The soft keyboard is hidden when the
+app is started; tap the terminal to show it.
 
 ## Navigation settings
 
@@ -32,14 +39,17 @@ to move it. The terminal uses the changes when you return to it. Running session
 - **More menu:** any of the actions below, in any order.
 - **More** is always the last shortcut, and **Settings** the last entry of the More menu. They cannot be hidden or moved.
 - A shortcut that is not in the bar is always in the More menu, so that it stays accessible.
+- Long press **Assistant** to choose a destination. **Assistant conversations** is also available in More by default.
+  Without the shortcut, both Assistant actions stay in More.
 - **Restore defaults** resets the order and visibility of both.
 
 ## More menu
 
-By default, in this order: Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear,
-Assistant, Assistant conversations and Settings. See [terminal actions](terminal.md) for **Copy transcript** and **Clear**. If you
-had already changed the menu, your order is kept: Copy transcript is added after Keyboard, Clear after Paste, and Assistant
-conversations after Assistant.
+The default order is Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear,
+Assistant conversations and Settings. Assistant is also included if it is absent from the bar. See
+[terminal actions](terminal.md) for **Copy transcript** and **Clear**. A customized menu keeps its order. New entries are
+inserted after their related actions, with Copy transcript after Keyboard, Clear after Paste, and Assistant conversations
+after Assistant.
 
 These are hidden by default: Select URL, Share transcript, Autofill username, Autofill password, Reset terminal, Kill process,
 Keep screen on, Help, Report issue, and the shortcuts of the bar. The autofill actions only appear if autofill is enabled in
@@ -55,77 +65,82 @@ A long press is only available in the bar. To change a remembered choice of CLI 
 
 ## CLI
 
-WATTS is the only provider. Tapping **CLI** offers:
+The lightning-bolt shortcut starts interactive terminal sessions. **WATTS** keeps its Remote and Local options.
+**Codex** (`codex`) and **Claude Code** (`claude`) default to Remote and can be configured for Local.
+Add, edit or delete custom profiles in **Settings → CLI**. Each profile has a display name, execution mode, executable,
+optional arguments and working directory, plus an optional SSH host for Remote. **Settings → SSH** manages the host list.
 
-- **WATTS Cloud:** runs the WATTS CLI of a remote host over SSH.
-- **WATTS Local:** runs a WATTS CLI installed on this device.
+- **Local** runs directly with an argument vector. Enter an absolute executable path, a path beginning with `~/` or
+  `$PREFIX/`, or a command name from the Termux prefix's `bin` directory. The selector marks missing or non-runnable
+  local executables as unavailable.
+- **Remote** requests a PTY through OpenSSH. The server's non-interactive command environment must find a bare
+  executable name. Use an absolute path or a path beginning with `~/` if it is outside that environment's `PATH`.
+  Generic profiles and WATTS configurations with arguments or a working directory use POSIX shell syntax on the
+  remote host. Existing simple WATTS commands retain their command form.
+- Enter **one literal argument per line**. For an argument containing spaces, type the spaces directly.
+  An optional working directory may be absolute or home-relative, with `$PREFIX/` also available locally. With a blank
+  directory, local launches use the usual terminal working directory and remote launches use the SSH default.
+  Spaces and shell metacharacters in profile fields are passed literally. The supported home and prefix paths are
+  expanded for their respective environments. The host's SSH config, keys and host-key verification apply as usual.
+  A host configured with SSH `RemoteCommand` needs a separate SSH entry for launching a profile.
 
-Select **Remember my selection** to skip the question next time. To change it, long press **CLI**, or use
-**Settings → CLI**, which can also reset it. After a long press, WATTS Cloud also asks for the host again.
+The first tap opens the selector if no selection is remembered. A normal tap returns to the selected running session,
+including after activity recreation. Long press opens the selector, with the host picker available for Remote.
+Matching profile, mode, host and launch command resume the existing session. A different profile or configuration can
+run alongside it. Ordinary Shell and SSH sessions are tracked separately.
 
-If a session with the same command is still running, it is resumed instead of starting another one. This does not depend on
-the session name, and does not include ordinary shell or SSH sessions. A session on another host, or with another remote
-executable, is a different one. If the connection is lost, the remote process is not kept by OmaTerm.
+**Remember across app restarts** saves the selection after a short startup grace period. A launch that exits during
+that period is skipped. If a newly saved session later reports a positive exit status, OmaTerm restores the previous
+default if the saved selection is still current. The terminal cannot distinguish a late startup failure from a
+nonzero exit after successful use. Remote errors leave the transcript available. Tap CLI to retry the remembered
+profile or long press to choose a profile or host.
 
-### Settings and precedence
+**Settings → CLI → Reset remembered selection** clears the workspace and saved selections. Profile changes can
+invalidate the workspace selection. Running terminals remain available from **Sessions** after a reset, edit or deletion.
 
-The settings are stored in the private preferences of the app. OmaTerm reads `termux.properties` and `~/.ssh/config`, but
-never changes them.
+### Existing WATTS installations
 
-| Setting | Order in which it is resolved |
-| --- | --- |
-| Launch mode | **Settings → CLI**, or else ask |
-| Local executable | **Settings → CLI**, or else `watts-cli-path` in `termux.properties`, or else `$PREFIX/bin/watts-cli` |
-| Remote host | **Settings → CLI**, or else ask |
-| Remote executable | **Settings → CLI**, or else `watts-cli` |
-| Host of the SSH shortcut | **Settings → SSH**, or else ask |
+**Settings → CLI → WATTS defaults** exposes the original settings. The original remembered mode, host and paths carry
+forward. The local executable resolves from the app setting, then from `watts-cli-path` in `termux.properties`, then
+from `$PREFIX/bin/watts-cli`. Clear the app setting in **WATTS defaults** to restore that precedence. The remote
+executable defaults to `watts-cli`. Use the **WATTS · Remote** and **WATTS · Local** rows to set arguments and a working
+directory.
 
-Executables that you have set are kept when a default changes. Earlier development builds used `watts` as the default, so
-if that is shown in **Settings → CLI** and is not what you want, clear it to use `watts-cli`.
+### Interactive access and acceptance
 
-Clear the local executable in the settings to use `watts-cli-path` again.
+OmaTerm launches interactive terminal programs. WATTS orchestrates external engineering agents through headless
+execution using `codex exec` and `claude -p`. Provider setup and authentication remain in the installed CLIs.
 
-### WATTS Cloud
+The owner verified interactive Codex by running `codex` in an ordinary OmaTerm SSH session to the ThinkPad.
+Automatic profile launch and Claude Code compatibility still need manual acceptance. On the emulator, check:
 
-This needs the `openssh` package and a host, see [SSH](#ssh). OmaTerm runs `ssh -t [-p port] -- [user@]host executable`, so
-your SSH config, keys, agent and host key verification apply as usual. Passwords and keys are not stored by OmaTerm.
+- Existing WATTS settings on upgrade and working Remote and Local paths where installed.
+- The selector and profile editor in portrait and landscape, with a keyboard, large font, and enough profiles to scroll.
+- Codex over SSH via the configured executable path, a separate WATTS session, and independent Shell and SSH entries.
+- Resume, long press, optional restart persistence, reset, editing and deletion with terminals running.
+- Missing local and remote executables, an unreachable host, and retry after correcting the configuration.
+- Claude Code in an environment where it is installed.
 
-The remote executable is a command name, or a path that starts with `/` or `~/`. Since SSH passes it to the remote shell,
-only letters, digits, `.`, `_`, `+` and `-` are accepted in names, and no spaces or arguments. For anything else, use a
-wrapper script on the host. A leading `~/` is expanded by the remote shell, so it is the home directory on that host.
-
-- **Working directory:** OmaTerm does not choose one, so the remote command starts where SSH does, normally the home directory
-  of the remote user. If WATTS must run somewhere else, set the remote executable to a wrapper script on the host that changes to
-  that directory first.
-- **Command not found:** SSH commands do not use a login shell, so directories such as `~/.local/bin` may not be in `PATH`.
-  Set the full path, like `~/.local/bin/watts-cli`.
-- **Windows hosts:** the default `cmd.exe` shell does not expand `~/`. Use a command name that is in `PATH`.
-- **`RemoteCommand`:** SSH refuses to run WATTS on a host that sets this in `~/.ssh/config`. Add another `Host` without it.
-
-### WATTS Local
-
-OmaTerm does not install or bundle the WATTS CLI, its packages or models. By default it runs `$PREFIX/bin/watts-cli`. To use
-another path, set it in **Settings → CLI**, or in `~/.termux/termux.properties` (or whichever properties file you already
-use):
-
-```properties
-watts-cli-path=~/bin/watts-cli
-```
-
-The path must be absolute, or start with `~/` or `$PREFIX/`, and the file must be executable. Arguments are not
-supported. The file is run directly rather than from a login shell, so `~/.profile` is not read. If the CLI needs that
-environment, arguments, or has a `#!/usr/bin/env` shebang, point the property to a wrapper script:
-
-```sh
-#!/data/data/com.termux/files/usr/bin/bash -l
-exec watts-cli "$@"
-```
-
-Do not name the wrapper `watts-cli` if its directory comes first in `PATH`, since it would then run itself.
+Repeat the release acceptance flow on the physical Galaxy M51 before v0.6.0.
 
 ## SSH
 
-This needs the `openssh` package (`pkg install openssh`). Hosts are read from literal `Host` names in `~/.ssh/config`.
+This needs a working `openssh` package. Before SSH or a remote CLI profile connects, OmaTerm runs `ssh -V` in the background, since an
+installed `ssh` can still fail to start. A successful result is reused until ssh, a library or the package database changes.
+
+| Result | What OmaTerm offers, in a visible terminal session and only after you confirm |
+| --- | --- |
+| Missing | `apt-get update && apt-get install openssh openssl` |
+| Fails to load OpenSSL (`libcrypto` or `libssl`) | `apt-get update && apt-get install --reinstall openssl openssh` |
+| Fails otherwise | `apt-get update && apt-get install --reinstall openssh` |
+| Check did not finish in 10 seconds | Nothing is changed. Check again, or connect anyway |
+
+`apt` still asks before it changes anything, and can upgrade or add other packages that these need. Read its list. Nothing
+else is upgraded, and keys, `known_hosts` and SSH configuration are not touched. The openssl package is named, since openssh
+does not require a recent enough version of it. When the session ends, `ssh -V` runs again, and only that shows whether it
+worked. While an installation runs, the shortcuts show it instead of starting another one. Local profiles can start without SSH.
+
+Hosts are read from literal `Host` names in `~/.ssh/config`.
 Patterns are skipped and `Include` is not followed, but included hosts can still be entered by name.
 
 Tap a host to connect to it. Each one is shown with its user, port and source, as far as OmaTerm knows them. Select
@@ -134,11 +149,11 @@ the next time. Up to v0.5.0, it was only saved if it was also remembered, and ot
 **SSH** to choose another host: the remembered one is kept unless you select the option again. To forget it, set **Settings →
 SSH → Default host** to **Ask every time**. **Manage hosts** opens the same settings.
 
-SSH and WATTS Cloud remember their hosts separately. For WATTS Cloud, the option is already selected for the first host.
+SSH and remote CLI profiles remember hosts separately. The host picker initially enables remembering when a profile has no configured host.
 
 **Settings → SSH** lists these hosts, and lets you add, edit and remove saved ones. Saved hosts only contain a destination,
 and belong to the app: they are not written to `~/.ssh/config`. For keys or other options, add a `Host` there instead.
-If SSH or WATTS Cloud remember a saved host, editing it also changes it there, and removing it makes them ask again, unless
+Editing a saved host updates the SSH shortcut and profile references. Removing it clears those references, unless
 `~/.ssh/config` has the same name. SSH also asks again if its host is no longer in `~/.ssh/config`.
 
 The accepted format is `[user@]host[:port]`, with IPv6 addresses in brackets, like `me@[fe80::1%wlan0]:22`. Names may only

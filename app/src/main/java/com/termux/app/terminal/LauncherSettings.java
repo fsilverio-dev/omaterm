@@ -12,6 +12,9 @@ import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.file.TermuxFileUtils;
 import com.termux.shared.termux.settings.properties.TermuxAppSharedProperties;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -24,10 +27,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Properties;
 
 /**
- * The settings of the WATTS and ssh launchers. This is the only place that stores or resolves them.
+ * The settings of the CLI and SSH launchers. This is the only place that stores or resolves them.
  *
  * The local executable is the one set here, or else the {@link #KEY_WATTS_CLI_PATH} property, or else
  * {@link #DEFAULT_LOCAL_EXECUTABLE}. The properties file and the ssh config belong to the user, and are only
@@ -68,6 +72,8 @@ public final class LauncherSettings {
 
     @VisibleForTesting
     static final String PREFERENCES_NAME = "omaterm_launcher";
+    private static final String KEY_CLI_PROFILES = "cli_profiles";
+    private static final String KEY_CLI_SELECTION = "cli_selection";
     private static final String KEY_LAUNCH_MODE = "watts_launch_mode";
     private static final String KEY_LOCAL_EXECUTABLE = "watts_local_executable";
     private static final String KEY_REMOTE_HOST = "watts_remote_host";
@@ -78,6 +84,11 @@ public final class LauncherSettings {
     private static final File SSH_CONFIG_FILE = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".ssh/config");
 
     private static final String LOG_TAG = "LauncherSettings";
+
+    // Settings and the terminal service share the main process. This token invalidates
+    // workspace selections and pending writes even when the stored mode was already ASK.
+    static Object launchModeRevision = new Object();
+    private static Object selectionWrite;
 
     private final SharedPreferences mPreferences;
     private final File mSshConfigFile;
@@ -99,13 +110,162 @@ public final class LauncherSettings {
 
 
 
+    private List<CliProfile> readProfiles() {
+        List<CliProfile> profiles = new ArrayList<>();
+        try {
+            JSONArray stored = new JSONArray(mPreferences.getString(KEY_CLI_PROFILES, "[]"));
+            for (int i = 0; i < stored.length(); i++) {
+                CliProfile profile = CliProfile.fromJson(stored.getJSONObject(i));
+                if (profile.isValid()) profiles.add(profile);
+            }
+        } catch (JSONException e) {
+            Logger.logStackTraceWithMessage(LOG_TAG, "Failed to read CLI profiles", e);
+        }
+        return profiles;
+    }
+
+    public List<CliProfile> getProfiles() {
+        List<CliProfile> stored = readProfiles();
+        List<CliProfile> profiles = new ArrayList<>();
+        for (LaunchMode mode : new LaunchMode[]{LaunchMode.CLOUD, LaunchMode.LOCAL}) {
+            CliProfile extras = findProfile(stored, CliProfile.WATTS, mode);
+            profiles.add(new CliProfile(CliProfile.WATTS, "WATTS", mode, mode == LaunchMode.LOCAL ?
+                resolveLocalExecutable(readLocalExecutableProperty()).getPath() : getRemoteExecutable(),
+                extras == null ? Collections.emptyList() : extras.arguments,
+                extras == null ? "" : extras.directory, getRemoteHost()));
+        }
+        addBuiltIn(profiles, stored, CliProfile.CODEX, "Codex");
+        addBuiltIn(profiles, stored, CliProfile.CLAUDE, "Claude Code");
+        for (CliProfile profile : stored)
+            if (!profile.isBuiltIn()) profiles.add(profile);
+        return profiles;
+    }
+
+    private static void addBuiltIn(List<CliProfile> profiles, List<CliProfile> stored, String id, String name) {
+        CliProfile profile = findProfile(stored, id, LaunchMode.ASK);
+        profiles.add(profile == null ? new CliProfile(id, name, LaunchMode.CLOUD, id,
+            Collections.emptyList(), "", null) : profile);
+    }
+
+    @Nullable
+    private static CliProfile findProfile(List<CliProfile> profiles, String id, LaunchMode mode) {
+        for (CliProfile profile : profiles)
+            if (profile.id.equals(id) && (mode == LaunchMode.ASK || profile.mode == mode)) return profile;
+        return null;
+    }
+
+    public boolean saveProfile(CliProfile profile) {
+        if (!profile.isValid()) return false;
+        List<CliProfile> profiles = readProfiles();
+        LaunchMode keyMode = CliProfile.WATTS.equals(profile.id) ? profile.mode : LaunchMode.ASK;
+        CliProfile previous = findProfile(profiles, profile.id, keyMode);
+        if (previous == null) profiles.add(profile);
+        else profiles.set(profiles.indexOf(previous), profile);
+        SharedPreferences.Editor editor = mPreferences.edit();
+        if (CliProfile.WATTS.equals(profile.id)) {
+            if (profile.mode == LaunchMode.LOCAL) {
+                // Preserve property/default precedence when the resolved path was left untouched.
+                if (!profile.executable.equals(resolveLocalExecutable(readLocalExecutableProperty()).getPath()))
+                    editor.putString(KEY_LOCAL_EXECUTABLE, profile.localExecutable().getPath());
+            } else {
+                editor.putString(KEY_REMOTE_EXECUTABLE, profile.executable);
+                editor.putString(KEY_REMOTE_HOST, hostValue(profile.host));
+            }
+        }
+        String[] fields = getSelectionFields();
+        if (profile.id.equals(fields[0]) &&
+            (!CliProfile.WATTS.equals(profile.id) || profile.mode.getValue().equals(fields[1])))
+            editor.putString(KEY_CLI_SELECTION, encodeSelection(profile, null));
+        if (!writeProfiles(editor, profiles)) return false;
+        launchModeRevision = new Object();
+        return true;
+    }
+
+    public void deleteProfile(CliProfile profile) {
+        if (profile.isBuiltIn()) return;
+        List<CliProfile> profiles = readProfiles();
+        CliProfile stored = findProfile(profiles, profile.id, LaunchMode.ASK);
+        if (stored == null) return;
+        profiles.remove(stored);
+        SharedPreferences.Editor editor = mPreferences.edit();
+        if (getSelectionFields()[0].equals(profile.id)) editor.remove(KEY_CLI_SELECTION);
+        if (writeProfiles(editor, profiles)) launchModeRevision = new Object();
+    }
+
+    private boolean writeProfiles(SharedPreferences.Editor editor, List<CliProfile> profiles) {
+        JSONArray value = new JSONArray();
+        try {
+            for (CliProfile profile : profiles) value.put(profile.toJson());
+        } catch (JSONException e) {
+            Logger.logStackTraceWithMessage(LOG_TAG, "Failed to save CLI profiles", e);
+            return false;
+        }
+        editor.putString(KEY_CLI_PROFILES, value.toString()).apply();
+        return true;
+    }
+
+    @Nullable
+    private static String hostValue(@Nullable SshDestination host) {
+        return host == null ? null : host.toString();
+    }
+
+    private String[] getSelectionFields() {
+        String[] fields = mPreferences.getString(KEY_CLI_SELECTION, "").split("\n", -1);
+        return fields.length == 3 ? fields : new String[]{"", "", ""};
+    }
+
+    @Nullable
+    CliProfile getRememberedProfile() {
+        String[] fields = getSelectionFields();
+        if (fields[0].isEmpty()) {
+            LaunchMode mode = getLaunchMode();
+            return mode == LaunchMode.ASK ? null : findProfile(getProfiles(), CliProfile.WATTS, mode);
+        }
+        CliProfile profile = findProfile(getProfiles(), fields[0],
+            CliProfile.WATTS.equals(fields[0]) ? LaunchMode.of(fields[1]) : LaunchMode.ASK);
+        if (profile == null || profile.mode != LaunchMode.of(fields[1])) return profile;
+        SshDestination host = SshDestination.parse(fields[2]);
+        return profile.mode == LaunchMode.CLOUD && host != null &&
+            getHosts().contains(host.toString()) ? profile.withHost(host) : profile;
+    }
+
+    @Nullable
+    Runnable rememberProfile(CliProfile profile, @Nullable SshDestination host) {
+        String previous = mPreferences.getString(KEY_CLI_SELECTION, null);
+        String previousMode = mPreferences.getString(KEY_LAUNCH_MODE, null);
+        String value = encodeSelection(profile, host);
+        String mode = CliProfile.WATTS.equals(profile.id) ? profile.mode.getValue() : null;
+        if (value.equals(previous) && Objects.equals(mode, previousMode)) return null;
+        Object write = new Object();
+        selectionWrite = write;
+        mPreferences.edit().putString(KEY_CLI_SELECTION, value).putString(KEY_LAUNCH_MODE, mode).apply();
+        return () -> {
+            if (selectionWrite != write || !value.equals(mPreferences.getString(KEY_CLI_SELECTION, null)) ||
+                !Objects.equals(mode, mPreferences.getString(KEY_LAUNCH_MODE, null))) return;
+            selectionWrite = null;
+            mPreferences.edit().putString(KEY_CLI_SELECTION, previous).putString(KEY_LAUNCH_MODE, previousMode).apply();
+        };
+    }
+
+    private static String encodeSelection(CliProfile profile, @Nullable SshDestination host) {
+        return profile.id + "\n" + profile.mode.getValue() + "\n" + (host == null ? "" : host);
+    }
+
     @NonNull
     public LaunchMode getLaunchMode() {
         return LaunchMode.of(mPreferences.getString(KEY_LAUNCH_MODE, null));
     }
 
     public void setLaunchMode(@NonNull LaunchMode mode) {
-        putString(KEY_LAUNCH_MODE, mode.getValue());
+        if (mode != getLaunchMode() || !getSelectionFields()[0].isEmpty()) launchModeRevision = new Object();
+        selectionWrite = null;
+        mPreferences.edit().putString(KEY_LAUNCH_MODE, mode.getValue()).remove(KEY_CLI_SELECTION).apply();
+    }
+
+    public void resetLaunchMode() {
+        selectionWrite = null;
+        launchModeRevision = new Object();
+        mPreferences.edit().remove(KEY_LAUNCH_MODE).remove(KEY_CLI_SELECTION).apply();
     }
 
 
@@ -159,7 +319,11 @@ public final class LauncherSettings {
     }
 
     public void setRemoteHost(@Nullable SshDestination host) {
-        putString(KEY_REMOTE_HOST, host == null ? null : host.toString());
+        SharedPreferences.Editor editor = mPreferences.edit().putString(KEY_REMOTE_HOST, hostValue(host));
+        String[] fields = getSelectionFields();
+        if (CliProfile.WATTS.equals(fields[0]) && LaunchMode.CLOUD.getValue().equals(fields[1]))
+            editor.putString(KEY_CLI_SELECTION, fields[0] + "\n" + fields[1] + "\n");
+        editor.apply();
     }
 
     @NonNull
@@ -275,6 +439,19 @@ public final class LauncherSettings {
         // Compare the stored values, since the getter of the default ssh host already ignores a removed one.
         if (oldHost.equals(mPreferences.getString(KEY_REMOTE_HOST, null))) setRemoteHost(newHost);
         if (oldHost.equals(mPreferences.getString(KEY_DEFAULT_SSH_HOST, null))) setDefaultSshHost(newHost);
+        List<CliProfile> profiles = readProfiles();
+        SharedPreferences.Editor editor = mPreferences.edit();
+        String[] fields = getSelectionFields();
+        if (oldHost.equals(fields[2])) {
+            fields[2] = newHost == null ? "" : newHost.toString();
+            editor.putString(KEY_CLI_SELECTION, fields[0] + "\n" + fields[1] + "\n" + fields[2]);
+        }
+        for (int i = 0; i < profiles.size(); i++) {
+            CliProfile profile = profiles.get(i);
+            if (oldHost.equals(hostValue(profile.host))) profiles.set(i, profile.withHost(newHost));
+        }
+        writeProfiles(editor, profiles);
+        launchModeRevision = new Object();
     }
 
 }

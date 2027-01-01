@@ -25,8 +25,8 @@
         app:key="watts"
         app:icon="@drawable/ic_shortcut_watts"
         app:title="@string/shortcut_cli"
-        app:summary="@string/watts_preferences_summary"
-        app:fragment="com.termux.app.fragments.settings.WattsPreferencesFragment"/>
+        app:summary="@string/cli_preferences_summary"
+        app:fragment="com.termux.app.fragments.settings.CliPreferencesFragment"/>
 
     <Preference
         app:key="ssh"
