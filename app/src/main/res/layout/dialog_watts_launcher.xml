@@ -10,6 +10,14 @@
         android:orientation="vertical"
         android:paddingTop="8dp">
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:text="@string/watts_launcher_provider"
+            android:textColor="?attr/omatermTextColorPrimary" />
+
         <LinearLayout
             android:id="@+id/watts_launcher_cloud"
             style="@style/TermuxActivity.WattsLauncher.Item">
@@ -22,7 +30,7 @@
 
                 <TextView
                     style="@style/TermuxActivity.WattsLauncher.Title"
-                    android:text="@string/watts_cloud" />
+                    android:text="@string/cli_mode_remote" />
 
                 <TextView
                     android:id="@+id/watts_launcher_cloud_summary"
@@ -42,7 +50,7 @@
 
                 <TextView
                     style="@style/TermuxActivity.WattsLauncher.Title"
-                    android:text="@string/watts_local" />
+                    android:text="@string/cli_mode_local" />
 
                 <TextView
                     android:id="@+id/watts_launcher_local_summary"

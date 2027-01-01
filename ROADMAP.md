@@ -76,7 +76,7 @@ source-only development pre-release, and an APK built from the tag was tested su
 **Status:** Implementation and owner acceptance are complete for [issue #5](https://github.com/fsilverio-dev/omaterm/issues/5),
 including OMA-003B and OMA-003C. [PR #6](https://github.com/fsilverio-dev/omaterm/pull/6) is merged, see the [validation record](#validation-record).
 v0.2.0 is a source-only development release, and the APK gates remain open. WATTS Cloud runs the CLI of a remote host over SSH, and
-WATTS Local runs one on the device. See [docs/shortcut-bar.md](docs/shortcut-bar.md#watts) for the behaviour and settings.
+WATTS Local runs one on the device. See [docs/shortcut-bar.md](docs/shortcut-bar.md#cli) for the behaviour and settings.
 
 **OMA-003B, settings interface:** the settings have the sections Terminal, WATTS, SSH and About, with icons that follow the
 theme. The upstream donation link is in About.
@@ -457,7 +457,7 @@ Native ChatGPT comparison remains pending.
 | Stale v0.4.0 banner | Cause: the file was created once and never updated. Unmodified files are now updated, and changed ones are never touched. See [welcome message](docs/welcome-message.md#updates) |
 | Saved SSH hosts | Cause found: an entered host was only saved if **Remember my selection** was also selected. It is now always saved. No loss of stored settings was found in the code. **To confirm on the device** that this is what was reported |
 | Stalled **Installing** | That screen belongs to the Android package installer, and why it stalled on the M51 is **unresolved**. OmaTerm now compares the installed version when returning, and allows a retry. The verification is unchanged. See [releasing](docs/releasing.md#native-updater) |
-| WATTS Cloud working directory | **Unresolved.** OmaTerm runs `ssh -t … watts-cli` without a directory, so it starts in the remote home. No location is guessed. Needs the exact error of the terminal, and what WATTS CLI expects. A [wrapper script](docs/shortcut-bar.md#watts-cloud) is the workaround |
+| WATTS Cloud launch | The owner verified that configuring the absolute executable path resolves the launch failure. The executable must be reachable in the non-interactive SSH environment. See [WATTS Cloud setup](docs/shortcut-bar.md#watts-cloud) |
 
 Deferred: installing and updating WATTS Local, and all other CLI and Assistant providers.
 
@@ -605,7 +605,8 @@ candidate installed over v0.5.1 on an emulator.
   dependency on openssl has no version. A **simulated** `apt-get -s install --reinstall openssl openssh` upgraded openssl,
   added openssl3 and removed nothing. The real repair and an SSH connection are **not verified**.
 
-**Status:** implemented. **Not compiled or tested yet**, and not checked on an emulator or device.
+**Status:** The owner reported 332 debug and 332 release unit tests passing, 15 release tooling tests passing,
+Android lint passing and signed emulator installation. WATTS Cloud launched using its configured absolute path.
 
 - Stock welcome messages no longer show the name and version. The stock header after `clear` is removed.
 - No Assistant entries in More while Assistant is in the bar.
@@ -618,9 +619,24 @@ candidate installed over v0.5.1 on an emulator.
 **Pending on an emulator and the Galaxy M51:** the upgrade from the first candidate, the header in all themes and with
 TalkBack, sign-in in the browser, and the real OpenSSH repair with a connection.
 
+### OMA-014C — CLI workspace navigation
+
+**Status:** Implemented. Emulator acceptance and Galaxy M51 validation are pending.
+
+- CLI returns to the selected running WATTS session across workspace navigation and activity recreation.
+  The selector shows WATTS as the provider and offers Remote and Local. Long press opens it directly.
+- The workspace selection expires with the session. Use **Remember across app restarts** to save a default.
+  Reset clears both choices and keeps running sessions available.
+- Local launch requires a runnable configured executable. Remote launch was verified by the owner with an
+  absolute executable path. A bare command must be available in the non-interactive SSH environment.
+  See [CLI setup](docs/shortcut-bar.md#cli).
+
+The owner develops and accepts changes on the emulator first, refines the UI throughout development, and deploys
+meaningful validated feature batches and release candidates to the physical Galaxy M51.
+
 ### v0.6.0 — Stable private-use release
 
-Complete OMA-011B, OMA-014 and OMA-014B.
+Complete OMA-011B and OMA-014 through OMA-014C.
 
 Validate on emulator and physical Galaxy M51:
 - Full Gradle regression suite.

@@ -4,7 +4,7 @@ The shortcut bar is shown below the terminal and stays above the software keyboa
 
 | Shortcut | Action |
 | --- | --- |
-| CLI | Starts or resumes WATTS Cloud or WATTS Local. Long press to choose again if a choice was remembered |
+| CLI | Starts or resumes the CLI workspace. Long press to choose Remote or Local |
 | Shell | Returns to the most recently used local shell, and starts one only if there is none |
 | SSH | Connects to the remembered host, or asks for one. Long press to choose again if a host was remembered |
 | [Assistant](chatgpt.md) | Opens the Assistant. Long press to choose a conversation |
@@ -65,17 +65,21 @@ A long press is only available in the bar. To change a remembered choice of CLI 
 
 ## CLI
 
-WATTS is the only provider. Tapping **CLI** offers:
+WATTS is the current provider. The **CLI** selector offers two execution modes:
 
-- **WATTS Cloud:** runs the WATTS CLI of a remote host over SSH.
-- **WATTS Local:** runs a WATTS CLI installed on this device.
+- **Remote** runs WATTS Cloud on an SSH host.
+- **Local** runs WATTS on this device. If its executable is missing or cannot be run, the selector disables Local.
+  Open **Settings** from the selector to configure the executable. Availability is checked each time the selector opens.
 
-Select **Remember my selection** to skip the question next time. To change it, long press **CLI**, or use
-**Settings → CLI**, which can also reset it. After a long press, WATTS Cloud also asks for the host again.
+The first tap opens the selector unless a preferred mode is saved. After launching or resuming a session, **CLI**
+returns to that session while it is running, including after the activity is recreated. Switching to Shell, Assistant,
+SSH, Settings or Sessions leaves the CLI process running. Select **Remember across app restarts** to save the mode as
+the default for future launches. **Settings → CLI → Reset remembered selection** clears both choices. The next tap
+opens the selector and existing sessions remain available.
 
-If a session with the same command is still running, it is resumed instead of starting another one. This does not depend on
-the session name, and does not include ordinary shell or SSH sessions. A session on another host, or with another remote
-executable, is a different one. If the connection is lost, the remote process is not kept by OmaTerm.
+Long press **CLI** to open the selector any time. Choosing Remote from a long press also opens the host picker.
+Choosing the same command again resumes the running launcher-managed session, even if it has been renamed.
+A different host or executable can have its own session. A lost SSH connection ends the local SSH session.
 
 ### Settings and precedence
 
@@ -84,7 +88,7 @@ never changes them.
 
 | Setting | Order in which it is resolved |
 | --- | --- |
-| Launch mode | **Settings → CLI**, or else ask |
+| Launch mode | Running CLI workspace selection, then **Settings → CLI** preference, then ask |
 | Local executable | **Settings → CLI**, or else `watts-cli-path` in `termux.properties`, or else `$PREFIX/bin/watts-cli` |
 | Remote host | **Settings → CLI**, or else ask |
 | Remote executable | **Settings → CLI**, or else `watts-cli` |
@@ -107,8 +111,9 @@ wrapper script on the host. A leading `~/` is expanded by the remote shell, so i
 - **Working directory:** OmaTerm does not choose one, so the remote command starts where SSH does, normally the home directory
   of the remote user. If WATTS must run somewhere else, set the remote executable to a wrapper script on the host that changes to
   that directory first.
-- **Command not found:** SSH commands do not use a login shell, so directories such as `~/.local/bin` may not be in `PATH`.
-  Set the full path, like `~/.local/bin/watts-cli`.
+- **Command not found:** The executable must be available in the non-interactive SSH environment. If its directory
+  is absent from that environment's `PATH`, set the remote executable to its absolute path in **Settings → CLI**.
+  This resolved the reported WATTS Cloud launch failure on the reference emulator.
 - **Windows hosts:** the default `cmd.exe` shell does not expand `~/`. Use a command name that is in `PATH`.
 - **`RemoteCommand`:** SSH refuses to run WATTS on a host that sets this in `~/.ssh/config`. Add another `Host` without it.
 

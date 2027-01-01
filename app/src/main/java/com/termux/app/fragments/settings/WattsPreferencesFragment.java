@@ -77,7 +77,7 @@ public class WattsPreferencesFragment extends PreferenceFragmentCompat {
         Preference reset = findPreference(KEY_RESET_LAUNCH_MODE);
         if (reset != null) {
             reset.setOnPreferenceClickListener(preference -> {
-                mSettings.setLaunchMode(LaunchMode.ASK);
+                mSettings.resetLaunchMode();
                 refresh();
                 Toast.makeText(requireContext(), R.string.msg_watts_launch_mode_reset, Toast.LENGTH_SHORT).show();
                 return true;

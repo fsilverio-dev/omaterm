@@ -63,7 +63,7 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 The bar below the terminal puts **CLI** first, followed by **Shell**, **SSH**, **Sessions** and **More**. **Settings → Navigation** chooses and orders up to five shortcuts, which can include the Assistant, and the actions of the More menu. This was added in v0.5.0. The fifth shortcut and the labels CLI and Assistant are [prepared for v0.5.1](ROADMAP.md#v051--usability-corrections-oma-013), with automated validation passed; physical-device acceptance remains pending.
 
-**CLI** offers WATTS Cloud, which runs the WATTS CLI of a remote host over SSH, and WATTS Local, which runs one installed on the device. The choice can be remembered, and so can the host of **SSH**, separately from that of WATTS Cloud. Long press either shortcut to choose again. Hosts and executables are configured in **Settings → CLI** and **Settings → SSH**. The WATTS CLI is not bundled or installed by OmaTerm, and passwords and keys are not stored. See [docs/shortcut-bar.md](docs/shortcut-bar.md) for the configuration, SSH hosts and extra keys.
+**CLI** opens WATTS in **Remote** mode over SSH or **Local** mode on this device. Subsequent taps return to the running CLI workspace. Long press **CLI** to choose a mode, or use **Remember across app restarts** to save a default. Configure hosts and executables in **Settings → CLI** and **Settings → SSH**. OmaTerm uses a separately installed WATTS executable. See the [shortcut bar guide](docs/shortcut-bar.md#cli).
 
 ## Assistant
 

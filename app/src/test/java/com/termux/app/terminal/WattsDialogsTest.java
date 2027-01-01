@@ -41,7 +41,11 @@ public class WattsDialogsTest {
     }
 
     private AlertDialog showChooser() {
-        WattsDialogs.showChooser(mActivity, "cloud summary", "local summary",
+        return showChooser(true);
+    }
+
+    private AlertDialog showChooser(boolean localAvailable) {
+        WattsDialogs.showChooser(mActivity, "cloud summary", "local summary", localAvailable,
             (mode, remember) -> mSelections.add(mode + " " + remember));
         return getDialog();
     }
@@ -109,6 +113,17 @@ public class WattsDialogsTest {
         click(showChooser(), DialogInterface.BUTTON_NEUTRAL);
         assertSettingsOpened();
         Assert.assertEquals(Collections.emptyList(), mSelections);
+    }
+
+    @Test
+    public void testUnavailableLocalCannotLaunchAndSettingsRemainAccessible() {
+        AlertDialog dialog = showChooser(false);
+        Assert.assertFalse(dialog.findViewById(R.id.watts_launcher_local).isEnabled());
+        dialog.findViewById(R.id.watts_launcher_local).performClick();
+        Assert.assertTrue(mSelections.isEmpty());
+        Assert.assertTrue(dialog.isShowing());
+        click(dialog, DialogInterface.BUTTON_NEUTRAL);
+        assertSettingsOpened();
     }
 
     @Test

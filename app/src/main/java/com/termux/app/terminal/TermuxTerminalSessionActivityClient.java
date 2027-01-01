@@ -398,12 +398,13 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     private TerminalSession findRecentLocalShell(@NonNull TermuxService service) {
         for (String handle : getRecentShells()) {
             TerminalSession session = service.getTerminalSessionForHandle(handle);
-            if (session != null && session.isRunning()) return session;
+            if (session != null && session.isRunning() && !service.getWattsWorkspace().manages(session)) return session;
         }
         // None has been shown yet, like one that another app started.
         for (int i = service.getTermuxSessionsSize() - 1; i >= 0; i--) {
             TermuxSession session = service.getTermuxSession(i);
             if (session != null && session.getTerminalSession().isRunning() &&
+                !service.getWattsWorkspace().manages(session.getTerminalSession()) &&
                 SessionKind.isLocalShell(session.getExecutionCommand())) return session.getTerminalSession();
         }
         return null;
@@ -451,9 +452,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
      * Add a new session that runs {@code executablePath} directly with {@code arguments}, without a shell.
      * The default shell is started if {@code executablePath} is {@code null}.
      */
-    public void addNewSession(@Nullable String executablePath, @Nullable String[] arguments, boolean isFailSafe, @Nullable String sessionName) {
+    @Nullable
+    public TerminalSession addNewSession(@Nullable String executablePath, @Nullable String[] arguments, boolean isFailSafe, @Nullable String sessionName) {
         TermuxService service = mActivity.getTermuxService();
-        if (service == null) return;
+        if (service == null) return null;
 
         if (service.getTermuxSessionsSize() >= MAX_SESSIONS) {
             new AlertDialog.Builder(mActivity).setTitle(R.string.title_max_terminals_reached).setMessage(R.string.msg_max_terminals_reached)
@@ -476,13 +478,15 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 mActivity.startService(new Intent(mActivity, TermuxService.class));
 
             TermuxSession newTermuxSession = service.createTermuxSession(executablePath, arguments, null, workingDirectory, isFailSafe, sessionName);
-            if (newTermuxSession == null) return;
+            if (newTermuxSession == null) return null;
 
             TerminalSession newTerminalSession = newTermuxSession.getTerminalSession();
             setCurrentSession(newTerminalSession);
 
             mActivity.getDrawer().closeDrawers();
+            return newTerminalSession;
         }
+        return null;
     }
 
     public void setCurrentStoredSession() {

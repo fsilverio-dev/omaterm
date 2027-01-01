@@ -79,6 +79,10 @@ public final class LauncherSettings {
 
     private static final String LOG_TAG = "LauncherSettings";
 
+    // Settings and the terminal service share the main process. This token invalidates
+    // workspace selections and pending writes even when the stored mode was already ASK.
+    static Object launchModeRevision = new Object();
+
     private final SharedPreferences mPreferences;
     private final File mSshConfigFile;
 
@@ -105,7 +109,13 @@ public final class LauncherSettings {
     }
 
     public void setLaunchMode(@NonNull LaunchMode mode) {
+        if (mode != getLaunchMode()) launchModeRevision = new Object();
         putString(KEY_LAUNCH_MODE, mode.getValue());
+    }
+
+    public void resetLaunchMode() {
+        launchModeRevision = new Object();
+        putString(KEY_LAUNCH_MODE, null);
     }
 
 

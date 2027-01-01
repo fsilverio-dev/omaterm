@@ -27,7 +27,7 @@ final class WattsDialogs {
     private WattsDialogs() {}
 
     static void showChooser(@NonNull Activity activity, @NonNull String cloudSummary, @NonNull String localSummary,
-                            @NonNull ChooserListener listener) {
+                            boolean localAvailable, @NonNull ChooserListener listener) {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         View view = LayoutInflater.from(builder.getContext()).inflate(R.layout.dialog_watts_launcher, null);
         AlertDialog dialog = builder
@@ -44,10 +44,18 @@ final class WattsDialogs {
             dialog.dismiss();
             listener.onSelected(LaunchMode.CLOUD, remember.isChecked());
         });
-        view.findViewById(R.id.watts_launcher_local).setOnClickListener(v -> {
-            dialog.dismiss();
-            listener.onSelected(LaunchMode.LOCAL, remember.isChecked());
-        });
+        View local = view.findViewById(R.id.watts_launcher_local);
+        if (localAvailable) {
+            local.setOnClickListener(v -> {
+                dialog.dismiss();
+                listener.onSelected(LaunchMode.LOCAL, remember.isChecked());
+            });
+        } else {
+            local.setEnabled(false);
+            local.setClickable(false);
+            local.setFocusable(false);
+            local.setAlpha(0.6f);
+        }
         dialog.show();
     }
 

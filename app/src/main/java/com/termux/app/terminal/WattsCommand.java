@@ -69,6 +69,10 @@ public final class WattsCommand {
         return new WattsCommand(SSH_EXECUTABLE.getPath(), arguments);
     }
 
+    boolean sameCommand(@NonNull WattsCommand other) {
+        return mExecutable.equals(other.mExecutable) && Arrays.equals(mArguments, other.mArguments);
+    }
+
     public static boolean isValidRemoteExecutable(@Nullable String executable) {
         return executable != null && executable.length() <= MAX_REMOTE_EXECUTABLE_LENGTH &&
             REMOTE_EXECUTABLE_PATTERN.matcher(executable).matches();

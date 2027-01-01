@@ -18,6 +18,7 @@ import androidx.annotation.NonNull;
 
 import com.termux.R;
 import com.termux.app.TermuxActivity;
+import com.termux.app.TermuxService;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.shared.theme.ThemeUtils;
 import com.termux.terminal.TerminalSession;
@@ -70,7 +71,9 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         if (mLocalWattsExecutable == null)
             mLocalWattsExecutable = new LauncherSettings(mActivity)
                 .resolveLocalExecutable(LauncherSettings.readLocalExecutableProperty());
-        SessionKind kind = SessionKind.of(getItem(position).getExecutionCommand(), mLocalWattsExecutable);
+        TermuxService service = mActivity.getTermuxService();
+        SessionKind kind = service != null && service.getWattsWorkspace().manages(sessionAtRow) ? SessionKind.CLI :
+            SessionKind.of(getItem(position).getExecutionCommand(), mLocalWattsExecutable);
         sessionTitleView.setCompoundDrawablesRelativeWithIntrinsicBounds(kind.getIcon(), 0, 0, 0);
 
         String numberPart = SessionKind.isDefaultShellName(name) ? "" : "[" + (position + 1) + "] ";

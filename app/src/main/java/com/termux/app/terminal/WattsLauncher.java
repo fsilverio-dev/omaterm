@@ -8,6 +8,7 @@ import com.termux.app.TermuxService;
 import com.termux.app.terminal.LauncherSettings.LaunchMode;
 import com.termux.shared.shell.command.ExecutionCommand;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
+import com.termux.terminal.TerminalSession;
 
 import java.io.File;
 
@@ -31,11 +32,19 @@ final class WattsLauncher {
 
     /** Launch with the preferred mode, or ask for one. */
     void open() {
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null) return;
+        TerminalSession selected = service.getWattsWorkspace().getSelected();
+        if (selected != null) {
+            showSession(selected);
+            return;
+        }
+
         LaunchMode mode = mSettings.getLaunchMode();
         if (mode == LaunchMode.ASK)
             choose(false);
         else
-            launch(mode, false);
+            launch(mode, false, false);
     }
 
     /** Ask for the mode, and for the host of WATTS Cloud, even if there are remembered ones. */
@@ -48,49 +57,48 @@ final class WattsLauncher {
         String cloudSummary = host == null ? mActivity.getString(R.string.msg_watts_cloud_no_host) :
             mActivity.getString(chooseHost ? R.string.msg_watts_cloud_change_host : R.string.msg_watts_cloud_host,
                 host.toString());
-        String localSummary = mActivity.getString(WattsCommand.isRunnable(getLocalExecutable()) ?
+        boolean localAvailable = WattsCommand.isRunnable(getLocalExecutable());
+        String localSummary = mActivity.getString(localAvailable ?
             R.string.msg_watts_local : R.string.msg_watts_local_not_found);
 
-        WattsDialogs.showChooser(mActivity, cloudSummary, localSummary, (mode, remember) -> {
-            if (remember) mSettings.setLaunchMode(mode);
-            launch(mode, chooseHost);
-        });
+        WattsDialogs.showChooser(mActivity, cloudSummary, localSummary, localAvailable,
+            (mode, remember) -> launch(mode, chooseHost, remember));
     }
 
-    private void launch(@NonNull LaunchMode mode, boolean chooseHost) {
+    private void launch(@NonNull LaunchMode mode, boolean chooseHost, boolean rememberMode) {
         if (mode == LaunchMode.LOCAL) {
-            launchLocal();
+            launchLocal(rememberMode);
             return;
         }
 
         SshDestination host = mSettings.getRemoteHost();
         if (host != null && !chooseHost) {
-            launchCloud(host);
+            launchCloud(host, rememberMode);
         } else {
             mRecovery.runIfHealthy(() ->
                 // The first host is remembered unless the user opts out. Later ones only replace it if asked to.
                 SshHostPicker.pick(mActivity, R.string.title_watts_select_host, mSettings, host, host == null,
                     (selectedHost, remember) -> {
                         if (remember) mSettings.setRemoteHost(selectedHost);
-                        launchCloud(selectedHost);
+                        launchCloud(selectedHost, rememberMode);
                     }));
         }
     }
 
-    private void launchLocal() {
+    private void launchLocal(boolean rememberMode) {
         File executable = getLocalExecutable();
         WattsCommand command = WattsCommand.local(executable);
-        if (resume(command)) return;
+        if (resume(command, LaunchMode.LOCAL, rememberMode)) return;
 
         if (!WattsCommand.isRunnable(executable)) {
             WattsDialogs.showLocalUnavailable(mActivity, executable, () ->
                 mActivity.getTermuxTerminalSessionClient().addNewSession(false, null));
             return;
         }
-        start(command, mActivity.getString(R.string.watts_local));
+        start(command, LaunchMode.LOCAL, rememberMode, mActivity.getString(R.string.watts_local));
     }
 
-    private void launchCloud(@NonNull SshDestination host) {
+    private void launchCloud(@NonNull SshDestination host, boolean rememberMode) {
         String remoteExecutable = mSettings.getRemoteExecutable();
         WattsCommand command = WattsCommand.cloud(host, remoteExecutable);
         if (command == null) {
@@ -99,9 +107,14 @@ final class WattsLauncher {
             return;
         }
 
-        if (resume(command)) return;
-        mRecovery.runIfHealthy(() ->
-            start(command, mActivity.getString(R.string.session_name_watts_cloud, host.toString())));
+        if (resume(command, LaunchMode.CLOUD, rememberMode)) return;
+        Object revision = LauncherSettings.launchModeRevision;
+        mRecovery.runIfHealthy(() -> {
+            if (revision != LauncherSettings.launchModeRevision ||
+                resume(command, LaunchMode.CLOUD, rememberMode)) return;
+            start(command, LaunchMode.CLOUD, rememberMode,
+                mActivity.getString(R.string.session_name_watts_cloud, host.toString()));
+        });
     }
 
     @NonNull
@@ -109,24 +122,36 @@ final class WattsLauncher {
         return mSettings.resolveLocalExecutable(LauncherSettings.readLocalExecutableProperty());
     }
 
-    private void start(@NonNull WattsCommand command, @NonNull String sessionName) {
-        mActivity.getTermuxTerminalSessionClient().addNewSession(command.getExecutable(), command.getArguments(),
-            false, sessionName);
+    private void start(@NonNull WattsCommand command, @NonNull LaunchMode mode, boolean rememberMode,
+                       @NonNull String sessionName) {
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null) return;
+        TerminalSession session = mActivity.getTermuxTerminalSessionClient().addNewSession(
+            command.getExecutable(), command.getArguments(), false, sessionName);
+        if (session == null) return;
+
+        WattsWorkspace workspace = service.getWattsWorkspace();
+        workspace.register(session, command);
+        workspace.select(session, mode, mSettings, rememberMode);
     }
 
-    /** Switch to the running session of {@code command}, if there is one. */
-    private boolean resume(@NonNull WattsCommand command) {
+    /** Switch to a running launcher-managed session for this exact command. */
+    private boolean resume(@NonNull WattsCommand command, @NonNull LaunchMode mode, boolean rememberMode) {
         TermuxService service = mActivity.getTermuxService();
         if (service == null) return false;
 
-        for (TermuxSession session : service.getTermuxSessions()) {
-            if (session.getTerminalSession().isRunning() && command.matches(session.getExecutionCommand())) {
-                mActivity.getTermuxTerminalSessionClient().setCurrentSession(session.getTerminalSession());
-                mActivity.getDrawer().closeDrawers();
-                return true;
-            }
-        }
-        return false;
+        WattsWorkspace workspace = service.getWattsWorkspace();
+        TerminalSession session = workspace.findRunning(command);
+        if (session == null) return false;
+
+        showSession(session);
+        workspace.select(session, mode, mSettings, rememberMode);
+        return true;
+    }
+
+    private void showSession(@NonNull TerminalSession session) {
+        mActivity.getTermuxTerminalSessionClient().setCurrentSession(session);
+        mActivity.getDrawer().closeDrawers();
     }
 
     /**
