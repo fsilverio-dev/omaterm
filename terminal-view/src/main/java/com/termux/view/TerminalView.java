@@ -50,6 +50,7 @@ public final class TerminalView extends View {
 
     /** The currently displayed terminal session, whose emulator is {@link #mEmulator}. */
     public TerminalSession mTermSession;
+    private int mSessionGeneration;
     /** Our terminal emulator whose session is {@link #mTermSession}. */
     public TerminalEmulator mEmulator;
 
@@ -138,6 +139,7 @@ public final class TerminalView extends View {
         mGestureRecognizer = new GestureAndScaleRecognizer(context, new GestureAndScaleRecognizer.Listener() {
 
             boolean scrolledWithFinger;
+            int tapSessionGeneration;
 
             @Override
             public boolean onUp(MotionEvent event) {
@@ -155,7 +157,8 @@ public final class TerminalView extends View {
 
             @Override
             public boolean onSingleTapUp(MotionEvent event) {
-                if (mEmulator == null) return true;
+                // A confirmed tap can arrive after the user has switched workspaces.
+                if (mEmulator == null || mSessionGeneration != tapSessionGeneration || !isShown()) return true;
 
                 if (isSelectingText()) {
                     stopTextSelectionMode();
@@ -231,6 +234,7 @@ public final class TerminalView extends View {
 
             @Override
             public boolean onDown(float x, float y) {
+                tapSessionGeneration = mSessionGeneration;
                 // Why is true not returned here?
                 // https://developer.android.com/training/gestures/detector.html#detect-a-subset-of-supported-gestures
                 // Although setting this to true still does not solve the following errors when long pressing in terminal view text area
@@ -291,6 +295,7 @@ public final class TerminalView extends View {
         if (session == mTermSession) return false;
 
         mTermSession = session;
+        mSessionGeneration++;
         mEmulator = null;
         mCombiningAccent = 0;
 

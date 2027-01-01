@@ -21,9 +21,8 @@ import com.termux.shared.view.ViewUtils;
 
 
 /**
- * The {@link TermuxActivity} relies on {@link android.view.WindowManager.LayoutParams#SOFT_INPUT_ADJUST_RESIZE)}
- * set by {@link TermuxTerminalViewClient#setSoftKeyboardState(boolean, boolean)} to automatically
- * resize the view and push the terminal up when soft keyboard is opened. However, this does not
+ * The {@link TermuxActivity} relies on {@link android.view.WindowManager.LayoutParams#SOFT_INPUT_ADJUST_RESIZE}
+ * to resize the view and push the terminal up when the soft keyboard opens. However, this does not
  * always work properly. When `enforce-char-based-input=true` is set in `termux.properties`
  * and {@link com.termux.view.TerminalView#onCreateInputConnection(EditorInfo)} sets the inputType
  * to `InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS`

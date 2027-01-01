@@ -707,20 +707,17 @@ Embedded authentication requires physical-device
 acceptance. The intermittent sidebar close-button
 issue remains under observation.
 
-### v0.6.2 — Keyboard and input focus
+### OMA-016D — Keyboard and input focus (v0.6.2)
 
-- Prevent CLI, Shell, Sessions and SSH navigation
-  from automatically opening the software keyboard.
-- Open the keyboard when the terminal input area
-  is tapped, including interactive Codex sessions.
-- Preserve manual keyboard activation.
-- Preserve terminal input when switching sessions.
-- Preserve More Paste and Enter functionality.
-- Investigate the intermittent sidebar close-button
-  issue if it recurs.
+**Status:** Implemented locally from baseline `40abde13`. Galaxy M51 acceptance is pending.
+The 36 focused tests passed, including simulated IME visibility checks. The full Gradle run passed 1,054 tests across debug and
+release unit-test variants, built unsigned debug APKs and passed app debug lint.
 
-These keyboard changes are deferred from v0.6.1.
-A shared root cause has not yet been established.
+- The terminal focus listener posted an IME show when focus returned, including after navigation. Activity resume also had a separate delayed show path. Terminal focus now supports physical typing without requesting the software keyboard. The activity leaves IME visibility unchanged on window focus changes and retains its explicit startup hide.
+- The terminal tap handler suppressed the IME when the emulator had mouse reporting enabled. Baseline tests reproduced this with terminal escape sequences and observed the program's mouse reports arriving while the IME stayed hidden. A confirmed touch tap can now request the IME and still deliver the existing mouse reports. The tap is discarded if it was queued before a session switch.
+- Shell and CLI drafts already delivered to their running processes stay in those processes across navigation. More → Keyboard still works for active terminals, and More → Paste and Enter remain separate actions with the IME hidden.
+
+Use the [Galaxy M51 acceptance checklist](docs/shortcut-bar.md#galaxy-m51-keyboard-acceptance) before accepting v0.6.2. Investigate the intermittent sidebar close-button issue if it recurs.
 
 ### OMA-016C — Embedded Assistant WebView repair
 

@@ -57,8 +57,9 @@ choose **More → Enter**. Enter sends the same key as a terminal keyboard and l
 It works with terminal sessions for local shells, SSH, WATTS, Codex and Claude Code. Enter is a More-only action and can
 be moved or hidden in **Settings → Navigation**. It is disabled when there is no active terminal ready for input.
 
-**Known issue:** Tapping the input area of the interactive Codex CLI does not automatically open the Android software
-keyboard. Manual activation through **More → Keyboard** still works.
+For v0.6.2, tap the active terminal to open the software keyboard, including when an interactive program has enabled
+mouse reporting. **More → Keyboard** also works once the terminal is ready for input. CLI, Shell, SSH and Sessions
+navigation leave a hidden keyboard hidden. These changes still need physical Galaxy M51 acceptance.
 
 These are hidden by default: Select URL, Share transcript, Autofill username, Autofill password, Reset terminal, Kill process,
 Keep screen on, Help, Report issue, and the shortcuts of the bar. The autofill actions only appear if autofill is enabled in
@@ -221,14 +222,16 @@ shortcuts, handlers, and the confirmation of Kill process.
 - The configuration after a restart of the app, and after an update.
 
 
-### Deferred keyboard-focus improvements (v0.6.2)
+### Galaxy M51 keyboard acceptance
 
-On the Galaxy M51, tapping CLI, Shell, Sessions or SSH
-can automatically open the software keyboard.
-Navigation should not summon the keyboard automatically.
+OMA-016D removes the automatic IME requests from terminal focus and activity resume. The terminal tap handler now
+requests the IME for touch even when the running program uses mouse reporting. It still forwards the mouse events.
+Simulated Android tests can observe these requests. Check the actual keyboard and text entry on the Galaxy M51.
 
-Tapping the interactive Codex terminal input area
-should activate the keyboard. Manual activation
-through More → Keyboard remains available.
-
-These issues will be investigated together in v0.6.2.
+- With the keyboard hidden, cold-start OmaTerm, return from Settings, and use CLI, Shell, Sessions and SSH. Check first-time choosers, resumed sessions, drawer row selection and return from the Assistant. The keyboard should stay hidden throughout.
+- Tap the input area and type into a local shell, an ordinary SSH shell, and interactive Codex, Claude Code and WATTS sessions. Use the available local and remote profiles. Confirm the keyboard opens, typing reaches the active session, and a mouse-aware program still receives touch clicks.
+- Leave a draft without pressing Enter in two workspaces. Switch away and back. Confirm both drafts remain in their original session, the processes continue running, and the keyboard stays hidden when dismissed before switching.
+- With the keyboard hidden, use **More → Paste** and verify it inserts text. Use **More → Enter** to submit separately. Use **More → Keyboard** to show and hide the keyboard.
+- Check a physical keyboard immediately after changing sessions. Test long-press selection, dragging selection handles, scrolling, pinch zoom, and links in portrait and landscape.
+- Open the embedded Assistant, tap a WebView input, and check text entry. Dismiss the keyboard before returning to the terminal, then confirm that returning leaves it hidden.
+- Close the final session. Check that taps in the empty workspace leave the keyboard hidden, **More → Keyboard** is unavailable, and **Start a shell** opens a shell with the keyboard hidden until tapped.

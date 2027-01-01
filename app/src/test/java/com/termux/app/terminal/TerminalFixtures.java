@@ -27,6 +27,15 @@ public final class TerminalFixtures {
             new TermuxTerminalSessionClientBase());
     }
 
+    /** Mark a synthetic CLI session as already launched and selected. */
+    public static void selectCliSession(CliWorkspace workspace, TerminalSession session, LauncherSettings settings,
+                                        SshDestination host) {
+        settings.setRemoteHost(host);
+        CliProfile profile = settings.getProfiles().get(0);
+        workspace.register(session, WattsCommand.forProfile(profile, host));
+        workspace.select(session, profile, settings, false);
+    }
+
     /** Process {@code output} like that of a program. */
     public static void append(TerminalSession session, String output) {
         byte[] bytes = output.getBytes(StandardCharsets.UTF_8);

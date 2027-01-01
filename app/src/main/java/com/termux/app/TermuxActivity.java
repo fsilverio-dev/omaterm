@@ -731,7 +731,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         boolean wasEmpty = mTerminalView.getVisibility() != View.VISIBLE;
         mTerminalView.setVisibility(isEmpty ? View.INVISIBLE : View.VISIBLE);
         // For hardware keyboards. The soft keyboard stays hidden until the terminal is tapped.
-        if (wasEmpty && !isEmpty) mTermuxTerminalViewClient.focusTerminalWithoutKeyboard();
+        if (wasEmpty && !isEmpty) mTerminalView.requestFocus();
 
         TextView name = findViewById(R.id.workspace_name);
         if (name != null) name.setText(getWorkspaceName());
@@ -1008,10 +1008,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     public boolean isOnResumeAfterOnCreate() {
         return mIsOnResumeAfterOnCreate;
-    }
-
-    public boolean isActivityRecreated() {
-        return mIsActivityRecreated;
     }
 
 

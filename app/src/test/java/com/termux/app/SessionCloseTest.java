@@ -1,10 +1,15 @@
 package com.termux.app;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.os.SystemClock;
+import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ListView;
 
@@ -21,6 +26,9 @@ import com.termux.shared.shell.command.ExecutionCommand;
 import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.shell.TermuxShellManager;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
+import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
+import com.termux.shared.termux.settings.properties.TermuxAppSharedProperties;
+import com.termux.shared.view.KeyboardUtils;
 import com.termux.terminal.TerminalSession;
 import com.termux.view.TerminalView;
 
@@ -34,18 +42,24 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowInputMethodManager;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.List;
 
 /**
- * Checks the close buttons of the sessions list. The sessions have no process, so killing one is not tested, and only
+ * Checks session navigation and input with a simulated terminal process. The sessions have no process, so killing one is not tested, and only
  * the state of the process is simulated.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -324,7 +338,11 @@ public class SessionCloseTest {
     }
 
     private TerminalSession addSsh(int pid, String host) throws Exception {
-        TerminalSession session = addSession(pid);
+        return addSsh(TerminalFixtures.createSessionWithoutEmulator(), pid, host);
+    }
+
+    private TerminalSession addSsh(TerminalSession terminal, int pid, String host) throws Exception {
+        TerminalSession session = addSession(terminal, pid);
         setSshCommand(host);
         return session;
     }
@@ -340,7 +358,11 @@ public class SessionCloseTest {
     }
 
     private TerminalSession addShell(int pid) throws Exception {
-        TerminalSession session = addSession(pid);
+        return addShell(TerminalFixtures.createSessionWithoutEmulator(), pid);
+    }
+
+    private TerminalSession addShell(TerminalSession terminal, int pid) throws Exception {
+        TerminalSession session = addSession(terminal, pid);
         mShellManager.mTermuxSessions.get(mShellManager.mTermuxSessions.size() - 1)
             .getExecutionCommand().arguments = new String[]{"-bash"};
         return session;
@@ -365,6 +387,167 @@ public class SessionCloseTest {
         mClient.setCurrentSession(command);
         mClient.openLocalShell();
         Assert.assertSame(second, mActivity.getCurrentSession());
+    }
+
+    @Implements(className = "com.termux.terminal.JNI", isInAndroidSdk = false)
+    public static class ShadowTerminalPty {
+        @Implementation
+        protected static void __staticInitializer__() {}
+
+        @Implementation
+        protected static void setPtyWindowSize(int fd, int rows, int columns, int cellWidth, int cellHeight) {}
+    }
+
+    private ShadowInputMethodManager setUpKeyboardWorkspace() {
+        mActivity.setContentView(R.layout.activity_termux);
+        ReflectionHelpers.setField(mActivity, "mPreferences", TermuxAppSharedPreferences.build(mActivity));
+        ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
+        mActivity.getPreferences().setSoftKeyboardEnabled(true);
+        TerminalView terminal = mActivity.findViewById(R.id.terminal_view);
+        mActivity.mTerminalView = terminal;
+        terminal.setTerminalViewClient(mActivity.mTermuxTerminalViewClient);
+        terminal.setTextSize(16);
+        Object renderer = ReflectionHelpers.getField(terminal, "mRenderer");
+        ReflectionHelpers.setField(renderer, "mFontWidth", 10f);
+        ReflectionHelpers.setField(renderer, "mFontLineSpacing", 20);
+        mActivityController.visible();
+        mActivityController.windowFocusChanged(true);
+        return Shadows.shadowOf((InputMethodManager) mActivity.getSystemService(Context.INPUT_METHOD_SERVICE));
+    }
+
+    private void dispatchTerminalTap(int source) {
+        long time = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(time, time, action, 10, 20, 0);
+            event.setSource(source);
+            mActivity.mTerminalView.dispatchTouchEvent(event);
+            event.recycle();
+        }
+    }
+
+    private void tapTerminal(int source) {
+        dispatchTerminalTap(source);
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+    }
+
+    private static String drainInput(TerminalSession session) {
+        Object queue = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+        byte[] bytes = new byte[4096];
+        int length = ReflectionHelpers.callInstanceMethod(queue, "read",
+            ClassParameter.from(byte[].class, bytes), ClassParameter.from(boolean.class, false));
+        return new String(bytes, 0, length, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @Config(shadows = ShadowTerminalPty.class)
+    public void testTerminalTouchOpensImeWithOrWithoutMouseReporting() throws Exception {
+        ShadowInputMethodManager ime = setUpKeyboardWorkspace();
+        TerminalSession session = addSession(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID);
+        mClient.setCurrentSession(session);
+        tapTerminal(InputDevice.SOURCE_MOUSE);
+        Assert.assertFalse(ime.isSoftInputVisible());
+        tapTerminal(InputDevice.SOURCE_TOUCHSCREEN);
+        Assert.assertTrue(ime.isSoftInputVisible());
+
+        ((InputMethodManager) mActivity.getSystemService(Context.INPUT_METHOD_SERVICE))
+            .hideSoftInputFromWindow(mActivity.mTerminalView.getWindowToken(), 0);
+        TerminalFixtures.append(session, "\033[?1000h\033[?1006h");
+        Assert.assertTrue(session.getEmulator().isMouseTrackingActive());
+        tapTerminal(InputDevice.SOURCE_TOUCHSCREEN);
+        Assert.assertEquals("Touch must still report a press and release",
+            2, drainInput(session).split("\\x1b", -1).length - 1);
+        Assert.assertTrue("Mouse reporting must not block the IME", ime.isSoftInputVisible());
+        KeyboardUtils.disableSoftKeyboard(mActivity, mActivity.mTerminalView);
+        tapTerminal(InputDevice.SOURCE_TOUCHSCREEN);
+        Assert.assertFalse("A tap must respect the disabled keyboard setting", ime.isSoftInputVisible());
+    }
+
+    @Test
+    @Config(shadows = ShadowTerminalPty.class)
+    public void testNavigationAndSessionFocusDoNotOpenIme() throws Exception {
+        ShadowInputMethodManager ime = setUpKeyboardWorkspace();
+        TerminalSession shell = addShell(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID);
+        TerminalSession ssh = addSsh(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID, "me@thinkpad:2222");
+        TerminalSession cli = addSession(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID);
+        TerminalFixtures.append(shell, "local draft");
+        TerminalFixtures.append(ssh, "remote draft");
+        LauncherSettings settings = new LauncherSettings(mActivity);
+        SshDestination destination = SshDestination.parse("me@thinkpad:2222");
+        settings.addSavedHost(destination);
+        settings.setDefaultSshHost(destination);
+        TerminalFixtures.selectCliSession(mActivity.mTermuxService.getCliWorkspace(), cli, settings, destination);
+        new ShortcutBarController(mActivity).onCreate();
+
+        mClient.setCurrentSession(shell);
+        mActivity.mTermuxTerminalViewClient.onResume();
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse("Resume must leave the keyboard hidden", ime.isSoftInputVisible());
+
+        View shortcut = mActivity.findViewById(R.id.shortcut_ssh);
+        shortcut.setFocusableInTouchMode(true);
+        Assert.assertTrue(shortcut.requestFocus());
+        Assert.assertTrue(mActivity.mTerminalView.requestFocus());
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+        mActivity.findViewById(R.id.shortcut_sessions).performClick();
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+        mActivity.getDrawer().closeDrawer(mActivity.findViewById(R.id.left_drawer), false);
+        mActivity.findViewById(R.id.shortcut_ssh).performClick();
+        Assert.assertSame(ssh, mActivity.getCurrentSession());
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+        // Single-tap confirmation is deferred. Switching workspaces must discard that pending tap.
+        dispatchTerminalTap(InputDevice.SOURCE_TOUCHSCREEN);
+        mActivity.findViewById(R.id.shortcut_watts).performClick();
+        Assert.assertSame(cli, mActivity.getCurrentSession());
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+        tapTerminal(InputDevice.SOURCE_TOUCHSCREEN);
+        Assert.assertTrue("The new session still accepts its own tap", ime.isSoftInputVisible());
+        KeyboardUtils.hideSoftKeyboard(mActivity, mActivity.mTerminalView);
+        mActivity.findViewById(R.id.shortcut_shell).performClick();
+        Assert.assertSame(shell, mActivity.getCurrentSession());
+        assertSessions(shell, ssh, cli);
+        Assert.assertEquals("local draft", shell.getEmulator().getScreen().getTranscriptText().trim());
+        Assert.assertEquals("remote draft", ssh.getEmulator().getScreen().getTranscriptText().trim());
+        Assert.assertEquals("", drainInput(shell));
+        Assert.assertEquals("", drainInput(ssh));
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+    }
+
+    @Test
+    @Config(shadows = ShadowTerminalPty.class)
+    public void testManualKeyboardPasteAndEnterAndEmptyWorkspace() throws Exception {
+        ShadowInputMethodManager ime = setUpKeyboardWorkspace();
+        ShortcutBarController shortcuts = new ShortcutBarController(mActivity);
+        mActivity.updateWorkspace();
+        tapTerminal(InputDevice.SOURCE_TOUCHSCREEN);
+        shortcuts.run(NavigationAction.KEYBOARD);
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+
+        TerminalSession session = addSession(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID);
+        mClient.setCurrentSession(session);
+        ClipboardManager clipboard = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("test", "draft"));
+        shortcuts.run(NavigationAction.PASTE);
+        Assert.assertEquals("draft", drainInput(session));
+        shortcuts.run(NavigationAction.ENTER);
+        Assert.assertEquals("\r", drainInput(session));
+        Assert.assertFalse(ime.isSoftInputVisible());
+
+        mActivityController.windowFocusChanged(false);
+        shortcuts.run(NavigationAction.KEYBOARD);
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+        mActivityController.windowFocusChanged(true);
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertTrue(ime.isSoftInputVisible());
+        shortcuts.run(NavigationAction.KEYBOARD);
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
     }
 
     /** Pid 0 must never be killed, since that is the process group of the app. */

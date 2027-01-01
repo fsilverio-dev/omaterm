@@ -251,7 +251,8 @@ public final class ShortcutBarController {
                     item.setEnabled(session != null);
                     break;
                 case ENTER:
-                    item.setEnabled(canSendEnter(session));
+                case KEYBOARD:
+                    item.setEnabled(hasTerminalInput(session));
                     break;
                 case RENAME_SESSION:
                 case COPY_TRANSCRIPT:
@@ -269,12 +270,12 @@ public final class ShortcutBarController {
         }
     }
 
-    private static boolean canSendEnter(TerminalSession session) {
+    private static boolean hasTerminalInput(TerminalSession session) {
         return session != null && session.isRunning() && session.getEmulator() != null;
     }
 
     private void sendEnter() {
-        if (!canSendEnter(mActivity.getCurrentSession())) return;
+        if (!hasTerminalInput(mActivity.getCurrentSession())) return;
         mActivity.getTerminalView().onKeyDown(KeyEvent.KEYCODE_ENTER,
             new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
     }
