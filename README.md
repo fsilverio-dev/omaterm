@@ -2,7 +2,7 @@
 
 **The planned W.A.T.T.S. Mobile terminal environment — an Omarchy-inspired Android fork of [Termux](https://github.com/termux/termux-app).**
 
-> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0 and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0), also source only, are merged and tagged. v0.4.0 adds signed APKs, a native updater and private release distribution. Its signed APK was built and installed on a physical Samsung Galaxy M51 (Android 12, ARM64). v0.5.0, with the ChatGPT companion, configurable navigation and terminal actions, is prepared for private release: its automated validation passed, and its signed build is pending. A real in-app upgrade is untested, and will be validated from v0.4.0 to v0.5.0. OmaTerm is for personal use: distribution is private, and there is no public APK release. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+> **Status: pre-alpha — [v0.6.0](https://github.com/fsilverio-dev/omaterm/tree/v0.6.0) is the latest private-use release.** [PR #16](https://github.com/fsilverio-dev/omaterm/pull/16) is merged; all four GitHub CI workflows passed. The maintainer recorded 709 passing automated test executions, core emulator acceptance, and successful publication to the private updater (version code `100004`). The native update and functional acceptance on the Galaxy M51 remain pending for v0.6.0. Regular browser-owned Custom Tabs are supported; embedded authentication and Partial Custom Tab resizing remain experimental. OmaTerm is for personal use: there is no public APK distribution. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
 
 OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal is to make WATTS CLI the primary experience once configured, with a regular local shell and SSH sessions always available. The canonical [WATTS repository](https://github.com/fsilverio-dev/watts) owns the shared CLI, runtime agent, inference-provider interface, knowledge, orchestration and authority; WATTS Desktop will also use that runtime. OmaTerm owns Android presentation, session launching and platform integration, not a duplicate agent or execution engine.
 
@@ -27,8 +27,10 @@ The detailed [implementation order](ROADMAP.md#implementation-order), verificati
 | OMA-002 | Everforest visual foundation | Completed: [#4](https://github.com/fsilverio-dev/omaterm/pull/4) merged, four CI checks passed, [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) published as source only |
 | OMA-003 | WATTS Cloud/Local session launcher, WATTS and SSH settings | Completed for v0.2.0: [#5](https://github.com/fsilverio-dev/omaterm/issues/5), [#6](https://github.com/fsilverio-dev/omaterm/pull/6) merged |
 | OMA-008 | Native theme engine with four themes (OMA-008A) | Completed: [#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged, GitHub CI passed, v0.3.0 tagged |
-| OMA-011 | Project-scoped ChatGPT Custom Tab experiment | **Implemented for v0.5.0, automated tests passed:** [#8](https://github.com/fsilverio-dev/omaterm/issues/8), to be released with [navigation and terminal usability](ROADMAP.md#v050-supporting-requirements); physical-device memory comparison required |
-| OMA-010A | Signed APK (OMA-010A1), native updater (OMA-010A2) and private distribution (OMA-010A3) | Implemented for v0.4.0, and installed on a physical device. The in-app upgrade from v0.4.0 to v0.5.0 is pending |
+| OMA-011A | Project-scoped ChatGPT Custom Tab and navigation/terminal usability | Merged for v0.5.0 ([#13](https://github.com/fsilverio-dev/omaterm/pull/13)); signed build, CI and native upgrade validated; no established memory benefit |
+| OMA-010A | Signed APK (OMA-010A1), native updater (OMA-010A2) and private distribution (OMA-010A3) | Merged for v0.4.0 ([#12](https://github.com/fsilverio-dev/omaterm/pull/12)); first in-app upgrade validated in v0.5.0 on emulator and M51; v0.6.0 physical upgrade pending |
+| OMA-013 | v0.5.1 usability corrections | Merged ([#14](https://github.com/fsilverio-dev/omaterm/pull/14)); automated validation and CI passed |
+| OMA-011B / OMA-014 | Assistant experiments, generic CLI profiles, SSH recovery and workspace UX | Merged for v0.6.0 ([#16](https://github.com/fsilverio-dev/omaterm/pull/16)); core emulator acceptance passed; embedded auth/resizing and M51 acceptance pending |
 | OMA-004 | Android-compatible shared WATTS CLI | Planned |
 | OMA-005 | On-demand local llama.cpp integration | Planned |
 | OMA-006 | Shared instructions, knowledge and routing integration | Planned |
@@ -47,9 +49,9 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 **Completed:** OMA-008A, the native theme engine, for source-only v0.3.0 ([#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged; GitHub CI passed).
 
-**Implemented, upgrade validation pending:** OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, for v0.4.0. See [docs/releasing.md](docs/releasing.md).
+**Completed for private testing:** OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, for v0.4.0; the first signed in-app upgrade was validated in v0.5.0. See [docs/releasing.md](docs/releasing.md).
 
-**Implemented for v0.5.0, device validation pending:** OMA-011A, project-scoped ChatGPT Custom Tab (Stage A), [configurable navigation](docs/shortcut-bar.md#navigation-settings) (Stage B) and [terminal usability improvements](docs/terminal.md) (Stage C): Copy transcript, Clear and tappable links. The owner reported that the automated validation of all three stages passed, see the [build status](#v050-oma-011a-navigation-and-terminal-usability). The release also validates the first in-app upgrade. The WATTS CLI milestones and the optional mobile IDE profile follow; voice and hands-free interaction is last.
+**Merged for v0.5.0–v0.6.0:** OMA-011A (Custom Tabs, configurable navigation and terminal usability), OMA-013 (usability corrections), and OMA-011B / OMA-014A–E (Assistant and terminal workspace improvements). Regular Custom Tabs remain the fallback; embedded browser authentication and resizing need further investigation. The proposed [post-v0.6.0 native Assistant and local AI plan](https://github.com/fsilverio-dev/omaterm/pull/15) is not implemented and remains subject to review and physical-device acceptance. The shared WATTS CLI, local inference, knowledge integration and optional IDE milestones remain planned; voice and hands-free interaction is last.
 
 ## Updates
 
@@ -61,7 +63,7 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 ## Shortcut bar
 
-The bar below the terminal puts **CLI** first, followed by **Shell**, **SSH**, **Sessions** and **More**. **Settings → Navigation** chooses and orders up to five shortcuts, which can include the Assistant, and the actions of the More menu. This was added in v0.5.0. The fifth shortcut and the labels CLI and Assistant are [prepared for v0.5.1](ROADMAP.md#v051--usability-corrections-oma-013), with automated validation passed; physical-device acceptance remains pending.
+The bar below the terminal puts **CLI** first, followed by **Shell**, **SSH**, **Sessions** and **More** by default. **Settings → Navigation** chooses and orders up to five configurable shortcuts (including Assistant), plus the pinned More menu. The fifth configurable shortcut and CLI/Assistant labels were merged in v0.5.1 ([#14](https://github.com/fsilverio-dev/omaterm/pull/14)).
 
 **CLI** starts interactive WATTS, Codex, Claude Code and custom profiles using the local terminal or SSH. Subsequent taps return to the selected running CLI. Long press to open the selector, and configure profiles in **Settings → CLI**. Existing WATTS settings carry forward. The owner verified interactive Codex by running it in an ordinary OmaTerm SSH session to the ThinkPad. Profile launch and Claude Code still need manual acceptance. See the [CLI guide](docs/shortcut-bar.md#cli).
 
@@ -78,7 +80,7 @@ Assistant and navigation remain available while the workspace is empty.
 
 ## Terminal actions and links
 
-**More → Copy transcript** copies the session with its scrollback to the clipboard. **More → Clear** clears the display without sending anything to the running process: the prompt moves to the top, and earlier output stays in the scrollback. Full-screen programs are not cleared. Tap an HTTP or HTTPS link to open it in the default browser, or set `terminal-onclick-url-open=false` in `termux.properties` to disable this. This is implemented for v0.5.0. Its automated tests and debug build passed, and device validation is pending. See [docs/terminal.md](docs/terminal.md) for the behaviour and limitations.
+**More → Copy transcript** copies the session with its scrollback to the clipboard. **More → Clear** clears the display without sending anything to the running process: the prompt moves to the top, and earlier output stays in the scrollback. Full-screen programs are not cleared. Tap an HTTP or HTTPS link to open it in the default browser, or set `terminal-onclick-url-open=false` in `termux.properties` to disable this. These actions were merged in v0.5.0; separate end-to-end acceptance of every action is not recorded. See [docs/terminal.md](docs/terminal.md) for the behaviour and limitations.
 
 ## Architecture and upstream compatibility
 
@@ -96,17 +98,25 @@ OmaTerm creates `~/.termux/motd.sh` once, if nothing exists there, and the upstr
 
 ## Build status
 
+### v0.6.0: Assistant and CLI workspaces (OMA-011B / OMA-014)
+
+[PR #16](https://github.com/fsilverio-dev/omaterm/pull/16) merged at [`9b7c38ac`](https://github.com/fsilverio-dev/omaterm/commit/9b7c38ace00864613bda744cd0ba55c2ccacbe78), with [v0.6.0](https://github.com/fsilverio-dev/omaterm/tree/v0.6.0) tagged and version code `100004`. It adds provider-independent interactive CLI profiles, workspace selection and empty-workspace lifecycle, an Assistant conversation selector, experimental browser presentation, and SSH health checks and recovery. All four GitHub CI workflows passed. The maintainer reported 709 passing automated test executions (347 debug, 347 release and 15 release tooling), core emulator acceptance (14/16 checks), signed artifact verification and successful private updater publication. The outstanding emulator checks involved experimental authentication and resizing; regular browser-owned Custom Tabs remain the supported fallback. M51 in-app installation and regression checks for v0.6.0 are pending. Native Assistant inference and account authentication are not delivered by this release.
+
+### v0.5.1: usability corrections (OMA-013)
+
+[PR #14](https://github.com/fsilverio-dev/omaterm/pull/14) merged with four successful CI workflows. It adds direct Assistant launch, five configurable shortcuts plus More, session close controls, SSH host persistence corrections, welcome-banner migration and installer retry. Automated validation passed; the original installer stall cause and separate WATTS Cloud working-directory issue were not established by that milestone.
+
 ### v0.5.0: OMA-011A, navigation and terminal usability
 
 All three stages are implemented, and the version is set to `0.5.0` with the Android `versionCode` `100002`. The owner reported, on 2026-12-31 and before the version was changed, that AndroidX Browser 1.9.0 was resolved, that the full Gradle regression suite, the terminal emulator regression tests and the 15 release tooling tests passed, and that the debug APK was built.
 
-**Pending:** the signed build, GitHub CI, the native upgrade from v0.4.0, acceptance on the Samsung Galaxy M51, and the RAM comparison of the Custom Tab with the native ChatGPT app. No memory benefit is claimed. Distribution stays private. See the [validation record](ROADMAP.md#validation-record).
+**Validation:** [PR #13](https://github.com/fsilverio-dev/omaterm/pull/13) merged with all four GitHub CI workflows passing. Its acceptance record reports a signed build and native updates on both the emulator and Galaxy M51. Preliminary physical-device findings prompted the v0.5.1 follow-up; no comprehensive data-retention or memory-saving claim is made. Distribution stays private. See the [validation record](ROADMAP.md#validation-record).
 
 ### OMA-010A1, OMA-010A2 and OMA-010A3 (v0.4.0)
 
 The signing configuration, release checks and a manually started release workflow are implemented, and the release certificate is pinned. OMA-010A3 adds a private update source and the tooling for it. The owner reported that the full Gradle regression suite and the 15 release tooling tests passed, that the signed v0.4.0 APK was built, and that the Updates page was validated visually. The private Tailscale HTTPS release server is operational.
 
-The signed APK was installed on a physical Samsung Galaxy M51 with Android 12 (ARM64). The existing Termux home and packages were restored there, and SSH connectivity to a ThinkPad was validated. **A real in-app version upgrade is untested. It will be validated from v0.4.0 to v0.5.0. Distribution stays private, with no public APK releases.** The Android `versionCode` now counts OmaTerm releases, which [changes `TERMUX_APP__VERSION_CODE`](docs/versioning.md#impact-on-termux_app__version_code). Read the [installation and migration risks](docs/releasing.md#installation-and-migration-risks) before installing any OmaTerm APK.
+The signed APK was installed on a physical Samsung Galaxy M51 with Android 12 (ARM64). The existing Termux home and packages were restored there, and SSH connectivity to a ThinkPad was validated. **The first real signed in-app upgrade was subsequently validated for v0.5.0 on the emulator and M51. Distribution stays private, with no public APK releases.** The Android `versionCode` now counts OmaTerm releases, which [changes `TERMUX_APP__VERSION_CODE`](docs/versioning.md#impact-on-termux_app__version_code). Read the [installation and migration risks](docs/releasing.md#installation-and-migration-risks) before installing any OmaTerm APK.
 
 ### OMA-008A (v0.3.0)
 
@@ -126,7 +136,7 @@ v0.2.0 is source only, like v0.1.0. The requirements below for distributing an A
 
 The full Gradle test suite passes locally, including 66 app unit tests for each of the debug and release variants, and the debug APK builds and installs. [PR #4](https://github.com/fsilverio-dev/omaterm/pull/4) is merged, and its four CI checks passed. An APK built from the v0.1.0 tag was tested successfully on an emulator.
 
-OmaTerm v0.1.0 is source only. Before any APK is distributed, the software keyboard must be validated on a physical device and the welcome message on a fresh installation, and independent APK signing and distribution must be set up. See the [validation record](ROADMAP.md#validation-record) for all open items. Debug builds, including CI artifacts, are signed with a public test key and are only for testing; see [docs/versioning.md](docs/versioning.md#public-test-key). The [benchmark results](docs/benchmark-v0.1.0.md) are preliminary, and do not support a performance claim. The app also keeps an upstream compatibility version, `0.118.0`, which is explained in [docs/versioning.md](docs/versioning.md).
+OmaTerm v0.1.0 is source only. At this historical milestone, physical keyboard and fresh-install welcome-message checks, independent signing and distribution were outstanding. See the [validation record](ROADMAP.md#validation-record) for all open items. Debug builds, including CI artifacts, are signed with a public test key and are only for testing; see [docs/versioning.md](docs/versioning.md#public-test-key). The [benchmark results](docs/benchmark-v0.1.0.md) are preliminary, and do not support a performance claim. The app also keeps an upstream compatibility version, `0.118.0`, which is explained in [docs/versioning.md](docs/versioning.md).
 
 ### OMA-001 baseline (v0.0.1)
 
@@ -155,7 +165,7 @@ The initial virtual-device setup blocker was resolved. On 2026-12-29 the maintai
 | Cold activity launch (`am start -W` TotalTime, three trials) | 1,541 / 1,241 / 1,319 ms; mean 1,367 ms, median 1,319 ms |
 | App memory (`dumpsys meminfo`, one sample) | 69,334 KiB PSS (67.71 MiB); 213,360 KiB RSS; swap 0 |
 
-These are preliminary emulator reference measurements, not physical ARM64-device benchmarks or whole-workflow memory/SSH latency measurements. The build reported SDK XML and Gradle deprecation warnings but completed successfully. Windows SSH and physical-device compatibility, distribution signing and migration remain unverified. Protect the working Termux installation; do not assume a locally signed `com.termux` APK can safely coexist with or replace it. No public APK distribution is claimed. Proposed performance budgets for OMA-002 still require owner approval.
+These are preliminary emulator reference measurements, not physical ARM64-device benchmarks or whole-workflow memory/SSH latency measurements. The build reported SDK XML and Gradle deprecation warnings but completed successfully. At this historical baseline, Windows SSH, physical-device compatibility, distribution signing and migration were not yet verified. Protect the working Termux installation; do not assume a locally signed `com.termux` APK can safely coexist with or replace it. No public APK distribution is claimed. Proposed performance budgets for OMA-002 still require owner approval.
 
 ## Development approach
 
