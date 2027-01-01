@@ -124,12 +124,4 @@ public class WattsDialogsTest {
         Assert.assertEquals(1, shells.get());
     }
 
-    @Test
-    public void testSshNotInstalled() {
-        Assert.assertFalse(SshHostPicker.checkInstalled(mActivity, new File("/missing/ssh")));
-        String message = ((TextView) getDialog().findViewById(android.R.id.message)).getText().toString();
-        // There is no pkg next to it, so there is nothing to offer.
-        Assert.assertTrue(message, message.contains("pkg"));
-    }
-
 }

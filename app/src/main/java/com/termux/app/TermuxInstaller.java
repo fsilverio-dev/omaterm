@@ -108,7 +108,7 @@ final class TermuxInstaller {
                 Logger.logInfo(LOG_TAG, "The termux prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" exists but is empty or only contains specific unimportant files.");
             } else {
                 OmaTermMotd.initialize(activity);
-                OmaTermShellIntegration.initialize(activity, false);
+                OmaTermShellIntegration.initialize(activity);
                 whenDone.run();
                 return;
             }
@@ -224,7 +224,7 @@ final class TermuxInstaller {
                     TermuxShellEnvironment.writeEnvironmentToFile(activity);
 
                     OmaTermMotd.initialize(activity);
-                    OmaTermShellIntegration.initialize(activity, true);
+                    OmaTermShellIntegration.initialize(activity);
 
                     activity.runOnUiThread(whenDone);
 

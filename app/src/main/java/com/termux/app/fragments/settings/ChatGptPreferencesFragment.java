@@ -19,7 +19,6 @@ import com.termux.R;
 import com.termux.app.chatgpt.ChatGptBookmarks;
 import com.termux.app.chatgpt.ChatGptConversation;
 import com.termux.app.chatgpt.ChatGptProject;
-import com.termux.app.chatgpt.ChatGptProject.LocationType;
 import com.termux.app.chatgpt.EmbeddedAssistant;
 
 import java.util.List;
@@ -67,7 +66,10 @@ public class ChatGptPreferencesFragment extends PreferenceFragmentCompat {
         });
         screen.addPreference(embedded);
 
-        List<ChatGptProject> projects = new ChatGptBookmarks(requireContext()).getProjects();
+        ChatGptBookmarks bookmarks = new ChatGptBookmarks(requireContext());
+        ChatGptProject unassigned = bookmarks.getUnassigned();
+        addConversations(addCategory(screen, getString(R.string.chatgpt_no_project)), unassigned);
+        List<ChatGptProject> projects = bookmarks.getProjects();
         for (ChatGptProject project : projects) addProject(screen, project);
 
         add(screen, KEY_ADD_PROJECT, R.drawable.ic_pref_add, getString(R.string.chatgpt_add_project),
@@ -76,21 +78,29 @@ public class ChatGptPreferencesFragment extends PreferenceFragmentCompat {
         add(screen, KEY_RESET, R.drawable.ic_pref_reset, getString(R.string.chatgpt_reset),
             getString(R.string.chatgpt_reset_summary),
             () -> ChatGptRemoveDialogFragment.show(getParentFragmentManager(), null, null))
-            .setEnabled(!projects.isEmpty());
+            .setEnabled(!projects.isEmpty() || !unassigned.conversations.isEmpty());
     }
 
-    private void addProject(@NonNull PreferenceScreen screen, @NonNull ChatGptProject project) {
+    @NonNull
+    private static PreferenceCategory addCategory(@NonNull PreferenceScreen screen, @NonNull String title) {
         PreferenceCategory category = new PreferenceCategory(screen.getContext());
         category.setPersistent(false);
         category.setIconSpaceReserved(true);
-        category.setTitle(project.name);
-        // Must be added first, since a group needs the preference manager.
+        category.setTitle(title);
+        // Must be added before its preferences, since a group needs the preference manager.
         screen.addPreference(category);
+        return category;
+    }
 
+    private void addProject(@NonNull PreferenceScreen screen, @NonNull ChatGptProject project) {
+        PreferenceCategory category = addCategory(screen, project.name);
         add(category, KEY_PROJECT_PREFIX + project.id, R.drawable.ic_pref_project,
-            getString(R.string.chatgpt_edit_project), getLocation(project),
+            getString(R.string.chatgpt_edit_project), null,
             () -> ChatGptEditDialogFragment.showProject(getParentFragmentManager(), project.id));
+        addConversations(category, project);
+    }
 
+    private void addConversations(@NonNull PreferenceCategory category, @NonNull ChatGptProject project) {
         ChatGptConversation remembered = project.getRememberedConversation();
         for (ChatGptConversation conversation : project.conversations) {
             add(category, KEY_CONVERSATION_PREFIX + conversation.id, R.drawable.ic_shortcut_chatgpt, conversation.name,
@@ -101,13 +111,6 @@ public class ChatGptPreferencesFragment extends PreferenceFragmentCompat {
         add(category, KEY_ADD_CONVERSATION_PREFIX + project.id, R.drawable.ic_pref_add,
             getString(R.string.chatgpt_add_conversation), null,
             () -> ChatGptEditDialogFragment.showConversation(getParentFragmentManager(), project.id, null));
-    }
-
-    @NonNull
-    private String getLocation(@NonNull ChatGptProject project) {
-        if (project.locationType == LocationType.NONE) return getString(R.string.chatgpt_location_none);
-        return getString(project.locationType == LocationType.LOCAL ? R.string.chatgpt_location_local_summary :
-            R.string.chatgpt_location_remote_summary, project.location);
     }
 
     @NonNull

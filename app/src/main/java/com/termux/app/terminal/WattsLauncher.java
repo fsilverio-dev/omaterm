@@ -20,9 +20,13 @@ final class WattsLauncher {
     private final TermuxActivity mActivity;
     private final LauncherSettings mSettings;
 
-    WattsLauncher(@NonNull TermuxActivity activity, @NonNull LauncherSettings settings) {
+    /** Only WATTS Cloud needs ssh, which {@code recovery} checks. */
+    private final SshRecovery mRecovery;
+
+    WattsLauncher(@NonNull TermuxActivity activity, @NonNull LauncherSettings settings, @NonNull SshRecovery recovery) {
         mActivity = activity;
         mSettings = settings;
+        mRecovery = recovery;
     }
 
     /** Launch with the preferred mode, or ask for one. */
@@ -62,13 +66,14 @@ final class WattsLauncher {
         SshDestination host = mSettings.getRemoteHost();
         if (host != null && !chooseHost) {
             launchCloud(host);
-        } else if (SshHostPicker.checkInstalled(mActivity, WattsCommand.SSH_EXECUTABLE)) {
-            // The first host is remembered unless the user opts out. Later ones only replace it if asked to.
-            SshHostPicker.pick(mActivity, R.string.title_watts_select_host, mSettings, host, host == null,
-                (selectedHost, remember) -> {
-                    if (remember) mSettings.setRemoteHost(selectedHost);
-                    launchCloud(selectedHost);
-                });
+        } else {
+            mRecovery.runIfHealthy(() ->
+                // The first host is remembered unless the user opts out. Later ones only replace it if asked to.
+                SshHostPicker.pick(mActivity, R.string.title_watts_select_host, mSettings, host, host == null,
+                    (selectedHost, remember) -> {
+                        if (remember) mSettings.setRemoteHost(selectedHost);
+                        launchCloud(selectedHost);
+                    }));
         }
     }
 
@@ -94,8 +99,9 @@ final class WattsLauncher {
             return;
         }
 
-        if (resume(command) || !SshHostPicker.checkInstalled(mActivity, WattsCommand.SSH_EXECUTABLE)) return;
-        start(command, mActivity.getString(R.string.session_name_watts_cloud, host.toString()));
+        if (resume(command)) return;
+        mRecovery.runIfHealthy(() ->
+            start(command, mActivity.getString(R.string.session_name_watts_cloud, host.toString())));
     }
 
     @NonNull

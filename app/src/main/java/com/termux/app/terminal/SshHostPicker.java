@@ -20,7 +20,6 @@ import com.termux.app.activities.SettingsActivity;
 import com.termux.shared.activity.ActivityUtils;
 import com.termux.shared.termux.interact.TextInputDialogUtils;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,14 +35,6 @@ public final class SshHostPicker {
     }
 
     private SshHostPicker() {}
-
-    /** Returns whether {@code sshExecutable} can be run, and otherwise offers to install it. */
-    static boolean checkInstalled(@NonNull Activity activity, @NonNull File sshExecutable) {
-        if (WattsCommand.isRunnable(sshExecutable)) return true;
-
-        OpenSshInstall.offer(activity, sshExecutable, command -> OpenSshInstall.runInSession(activity, command));
-        return false;
-    }
 
     /**
      * Choose one of the known hosts by tapping it, or enter another one, which is saved.

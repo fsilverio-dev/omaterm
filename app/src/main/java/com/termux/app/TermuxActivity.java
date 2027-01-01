@@ -156,6 +156,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      */
     private ShortcutBarController mShortcutBarController;
 
+    @Nullable
+    public ShortcutBarController getShortcutBarController() {
+        return mShortcutBarController;
+    }
+
     /**
      * The {@link TermuxActivity} broadcast receiver for various things like terminal style configuration changes.
      */

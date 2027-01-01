@@ -85,7 +85,7 @@ OmaTerm builds and releases must disclose their relationship to upstream, preser
 
 OmaTerm creates `~/.termux/motd.sh` once, if nothing exists there, and the upstream login script shows it. The file is yours to edit or delete: an app update only replaces it if you have not changed it. Package-owned files are not changed. Run `touch ~/.hushlogin` to show no message, or move the file away to show the upstream one.
 
-In local Bash sessions, `clear` also shows a compact header. Use `command clear` for the standard behaviour. Other shells are not supported. See [docs/welcome-message.md](docs/welcome-message.md).
+`clear` prints no OmaTerm header, since the workspace header already shows the name and version. See [docs/welcome-message.md](docs/welcome-message.md#clear).
 
 ## Build status
 

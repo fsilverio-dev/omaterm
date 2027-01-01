@@ -2,9 +2,7 @@ package com.termux.app.fragments.settings;
 
 import android.content.Context;
 import android.content.DialogInterface;
-import android.view.View;
 import android.widget.EditText;
-import android.widget.RadioGroup;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
@@ -31,6 +29,8 @@ import org.robolectric.shadows.ShadowLooper;
 public class ChatGptPreferencesTest {
 
     private static final String URL = "https://chatgpt.com/c/00000000-0000-4000-8000-000000000001";
+
+    private static final String PROJECT_URL = "https://chatgpt.com/g/g-p-0123abcd/project";
 
     private final Context mContext = RuntimeEnvironment.getApplication();
     private final ChatGptBookmarks mBookmarks = new ChatGptBookmarks(mContext);
@@ -91,18 +91,16 @@ public class ChatGptPreferencesTest {
         Assert.assertTrue(dialog.isShowing());
 
         field(dialog, R.id.chatgpt_edit_name).setText("Demo");
-        Assert.assertEquals(View.GONE, field(dialog, R.id.chatgpt_edit_location).getVisibility());
-        ((RadioGroup) dialog.findViewById(R.id.chatgpt_edit_location_type)).check(R.id.chatgpt_location_local);
-        field(dialog, R.id.chatgpt_edit_location).setText("demo");
         click(dialog, DialogInterface.BUTTON_POSITIVE);
-        Assert.assertNotNull("Needs an absolute path", field(dialog, R.id.chatgpt_edit_location).getError());
-        field(dialog, R.id.chatgpt_edit_location).setText("~/demo");
+        Assert.assertNotNull("Needs a link", field(dialog, R.id.chatgpt_edit_url).getError());
+        field(dialog, R.id.chatgpt_edit_url).setText(PROJECT_URL);
         click(dialog, DialogInterface.BUTTON_POSITIVE);
         assertClosed(ChatGptEditDialogFragment.TAG);
 
         ChatGptProject project = mBookmarks.getProjects().get(0);
         Assert.assertEquals("Demo", project.name);
-        Assert.assertEquals(LocationType.LOCAL, project.locationType);
+        Assert.assertEquals(PROJECT_URL, project.url);
+        Assert.assertEquals(LocationType.NONE, project.locationType);
 
         clickPreference(ChatGptPreferencesFragment.KEY_ADD_CONVERSATION_PREFIX + project.id);
         dialog = getDialog(ChatGptEditDialogFragment.TAG);
@@ -120,19 +118,20 @@ public class ChatGptPreferencesTest {
     }
 
     @Test
-    public void testInputSurvivesRecreation() {
-        ChatGptProject project = addProject();
+    public void testInputSurvivesRecreationAndStoredDataIsKept() {
+        // Stored by an earlier version, with a location that can no longer be entered.
+        Assert.assertTrue(mBookmarks.saveProject(null, "Demo", LocationType.REMOTE, "host:demo", ""));
+        ChatGptPreferencesFragment.notifyChanged(mController.get().getSupportFragmentManager());
+        ShadowLooper.idleMainLooper();
+        ChatGptProject project = mBookmarks.getProjects().get(0);
         clickPreference(ChatGptPreferencesFragment.KEY_PROJECT_PREFIX + project.id);
         AlertDialog dialog = getDialog(ChatGptEditDialogFragment.TAG);
         field(dialog, R.id.chatgpt_edit_name).setText("Renamed");
-        ((RadioGroup) dialog.findViewById(R.id.chatgpt_edit_location_type)).check(R.id.chatgpt_location_remote);
-        field(dialog, R.id.chatgpt_edit_location).setText("host:demo");
 
         mController.recreate();
         ShadowLooper.idleMainLooper();
         dialog = getDialog(ChatGptEditDialogFragment.TAG);
         Assert.assertEquals("Renamed", field(dialog, R.id.chatgpt_edit_name).getText().toString());
-        Assert.assertEquals(View.VISIBLE, field(dialog, R.id.chatgpt_edit_location).getVisibility());
 
         click(dialog, DialogInterface.BUTTON_POSITIVE);
         ChatGptProject edited = mBookmarks.getProjects().get(0);

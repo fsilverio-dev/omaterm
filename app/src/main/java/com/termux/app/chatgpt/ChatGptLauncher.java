@@ -85,7 +85,7 @@ public final class ChatGptLauncher {
     }
 
     @Nullable
-    private static EmbeddedAssistant getEmbedded(@NonNull FragmentActivity activity) {
+    static EmbeddedAssistant getEmbedded(@NonNull FragmentActivity activity) {
         if (!(activity instanceof EmbeddedAssistant.Host) || !EmbeddedAssistant.isEnabled(activity)) return null;
         return ((EmbeddedAssistant.Host) activity).getEmbeddedAssistant();
     }
@@ -102,6 +102,12 @@ public final class ChatGptLauncher {
         String browser = findCustomTabsBrowser(activity);
         if (browser == null || !start(activity, createCustomTabIntent(activity, url, browser)))
             ChatGptFallbackDialogFragment.show(activity, projectId, conversationId);
+    }
+
+    /** Like {@link #openTab}, but opens the start page if the bookmark was removed, so that there is always a way out. */
+    static void openTabOrHome(@NonNull FragmentActivity activity, @Nullable String projectId, @Nullable String conversationId) {
+        if (getUrl(activity, projectId, conversationId) == null) openTab(activity, null, null);
+        else openTab(activity, projectId, conversationId);
     }
 
     /** Like {@link #open}, but in an ordinary browser window, which the user has chosen explicitly. */
@@ -124,7 +130,7 @@ public final class ChatGptLauncher {
      * the current rules decide what can be opened.
      */
     @Nullable
-    private static String getUrl(@NonNull Context context, @Nullable String projectId, @Nullable String conversationId) {
+    static String getUrl(@NonNull Context context, @Nullable String projectId, @Nullable String conversationId) {
         if (projectId == null) return ChatGptUrl.HOME;
         ChatGptProject project = new ChatGptBookmarks(context).getProject(projectId);
         if (project == null) return null;

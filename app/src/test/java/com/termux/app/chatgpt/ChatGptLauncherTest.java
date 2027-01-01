@@ -179,8 +179,8 @@ public class ChatGptLauncherTest {
         list.getChildAt(1).performClick();
         // Then also the project page and conversation.
         Assert.assertEquals(4, list.getChildCount());
-        Assert.assertEquals("Remote: host:demo",
-            ((TextView) list.findViewById(R.id.chatgpt_project_summary)).getText().toString());
+        Assert.assertEquals("The stored location is not shown", View.GONE,
+            list.findViewById(R.id.chatgpt_project_summary).getVisibility());
         View row = list.getChildAt(3);
         Assert.assertEquals("Plan", ((TextView) row.findViewById(R.id.chatgpt_link_title)).getText().toString());
 
@@ -299,6 +299,56 @@ public class ChatGptLauncherTest {
         Assert.assertEquals(14, list.getChildCount());
         list.getChildAt(13).performClick();
         Assert.assertEquals("All twelve, without Load more", 15, list.getChildCount());
+    }
+
+    private String getTitle(ViewGroup list, int index) {
+        View row = list.getChildAt(index);
+        TextView title = row.findViewById(R.id.chatgpt_link_title);
+        if (title == null) title = row.findViewById(R.id.chatgpt_project_name);
+        return title.getText().toString();
+    }
+
+    @Test
+    public void testConversationsWithoutProjectAreShownByDefault() {
+        for (int i = 1; i <= 7; i++)
+            Assert.assertTrue(mBookmarks.saveConversation(ChatGptBookmarks.UNASSIGNED_ID, null, "Loose " + i, URL));
+        Assert.assertEquals("Not a project", 1, mBookmarks.getProjects().size());
+
+        ChatGptPickerDialogFragment.show(mActivity);
+        ViewGroup list = getDialog(ChatGptPickerDialogFragment.TAG).findViewById(R.id.chatgpt_list);
+        // Start page, No project, five conversations, Load more and the project.
+        Assert.assertEquals(9, list.getChildCount());
+        Assert.assertEquals("No project", getTitle(list, 1));
+        Assert.assertEquals("Loose 1", getTitle(list, 2));
+        list.getChildAt(7).performClick();
+        Assert.assertEquals(10, list.getChildCount());
+        Assert.assertEquals("Loose 7", getTitle(list, 8));
+
+        // Selecting the project only shows its own ones.
+        list.getChildAt(9).performClick();
+        Assert.assertEquals(5, list.getChildCount());
+        Assert.assertEquals("Plan", getTitle(list, 4));
+        list.getChildAt(1).performClick();
+        Assert.assertEquals(9, list.getChildCount());
+    }
+
+    @Test
+    public void testRememberedConversationWithoutProject() throws Exception {
+        installBrowser(BROWSER, true);
+        Assert.assertTrue(mBookmarks.saveConversation(ChatGptBookmarks.UNASSIGNED_ID, null, "Loose", URL));
+        String id = mBookmarks.getUnassigned().conversations.get(0).id;
+        ChatGptLauncher.open(mActivity, ChatGptBookmarks.UNASSIGNED_ID, id);
+        mController.pause().resume();
+        ChatGptLauncher.openLastOrHome(mActivity);
+        Assert.assertEquals(URL, mActivity.mStarted.get(1).getDataString());
+    }
+
+    @Test
+    public void testFallbackForRemovedBookmarkOpensStartPage() throws Exception {
+        installBrowser(BROWSER, true);
+        mBookmarks.removeConversation(mProjectId, mConversationId);
+        ChatGptLauncher.openTabOrHome(mActivity, mProjectId, mConversationId);
+        Assert.assertEquals(HOME_URL, mActivity.mStarted.get(0).getDataString());
     }
 
     @Test

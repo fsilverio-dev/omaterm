@@ -5,6 +5,7 @@ import android.annotation.TargetApi;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,9 +19,11 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.FragmentActivity;
 
@@ -95,10 +98,16 @@ public final class EmbeddedAssistant {
         mUrl = url;
         mProjectId = projectId;
         mConversationId = conversationId;
-        setError(false);
+        hideError();
+        updateTitle(url);
         mWebView.loadUrl(url);
         show();
         return true;
+    }
+
+    /** Open what is shown here in the browser. The address of the page is not used, since it may be one of a sign-in. */
+    void openInBrowser() {
+        ChatGptLauncher.openTabOrHome(mActivity, mProjectId, mConversationId);
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -124,11 +133,9 @@ public final class EmbeddedAssistant {
         mContainer.addView(mPanel);
         ((ViewGroup) mPanel.findViewById(R.id.assistant_web)).addView(webView,
             new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        mPanel.findViewById(R.id.assistant_terminal).setOnClickListener(v -> hide());
         mPanel.findViewById(R.id.assistant_switch).setOnClickListener(v -> ChatGptPickerDialogFragment.show(mActivity));
         mPanel.findViewById(R.id.assistant_refresh).setOnClickListener(v -> refresh());
-        mPanel.findViewById(R.id.assistant_browser).setOnClickListener(v ->
-            ChatGptLauncher.openTab(mActivity, mProjectId, mConversationId));
+        mPanel.findViewById(R.id.assistant_browser).setOnClickListener(v -> openInBrowser());
         mWebView = webView;
         return true;
     }
@@ -139,13 +146,35 @@ public final class EmbeddedAssistant {
             if (mUrl != null) open(mUrl, mProjectId, mConversationId);
             return;
         }
-        setError(false);
+        hideError();
         if (mWebView.getUrl() == null) mWebView.loadUrl(mUrl);
         else mWebView.reload();
     }
 
-    private void setError(boolean isError) {
-        if (mPanel != null) mPanel.findViewById(R.id.assistant_error).setVisibility(isError ? View.VISIBLE : View.GONE);
+    private void showError(@StringRes int message) {
+        if (mPanel == null) return;
+        ((TextView) mPanel.findViewById(R.id.assistant_error_message)).setText(message);
+        mPanel.findViewById(R.id.assistant_error).setVisibility(View.VISIBLE);
+    }
+
+    private void hideError() {
+        if (mPanel != null) mPanel.findViewById(R.id.assistant_error).setVisibility(View.GONE);
+    }
+
+    /** Show the name of the bookmark, but only while its page is shown. */
+    private void updateTitle(@Nullable String url) {
+        if (mPanel == null) return;
+        String title = null;
+        boolean isOpened = url != null && mUrl != null && (url.equals(mUrl) ||
+            mUrl.equals(ChatGptUrl.parseConversation(url)) || mUrl.equals(ChatGptUrl.parseProject(url)));
+        ChatGptProject project = isOpened && mProjectId != null ?
+            new ChatGptBookmarks(mActivity).getProject(mProjectId) : null;
+        if (project != null) {
+            ChatGptConversation conversation = project.getConversation(mConversationId);
+            title = conversation != null ? conversation.name : project.name;
+        }
+        ((TextView) mPanel.findViewById(R.id.assistant_title))
+            .setText(title != null ? title : mActivity.getString(R.string.shortcut_assistant));
     }
 
     private void show() {
@@ -207,8 +236,10 @@ public final class EmbeddedAssistant {
         if (web == null || !isEnabled(mActivity) || !create()) return;
         mProjectId = state.getString(STATE_PROJECT);
         mConversationId = state.getString(STATE_CONVERSATION);
-        mUrl = ChatGptUrl.HOME;
+        String url = ChatGptLauncher.getUrl(mActivity, mProjectId, mConversationId);
+        mUrl = url != null ? url : ChatGptUrl.HOME;
         if (mWebView.restoreState(web) == null) mWebView.loadUrl(mUrl);
+        updateTitle(mWebView.getUrl() != null ? mWebView.getUrl() : mUrl);
         if (state.getBoolean(STATE_VISIBLE)) show();
     }
 
@@ -231,11 +262,30 @@ public final class EmbeddedAssistant {
         return host.equals("chatgpt.com") || host.equals("openai.com") || host.endsWith(".openai.com");
     }
 
+    /**
+     * Whether leaving to {@code uri} is part of a sign-in, which another browser cannot continue since it does not have
+     * the cookies of this view.
+     */
+    @VisibleForTesting
+    static boolean isSignInStep(@NonNull Uri uri, @Nullable String currentUrl) {
+        String currentHost = currentUrl == null ? null : Uri.parse(currentUrl).getHost();
+        if ("auth.openai.com".equals(currentHost) || "auth0.openai.com".equals(currentHost)) return true;
+        String host = uri.getHost();
+        if (host == null || !uri.isHierarchical()) return false;
+        return host.equals("accounts.google.com") || host.equals("appleid.apple.com") ||
+            host.equals("login.microsoftonline.com") || host.equals("login.live.com") ||
+            uri.getQueryParameter("client_id") != null || uri.getQueryParameter("redirect_uri") != null;
+    }
+
     /** Returns whether the navigation was handled here, so that the view must not load it. */
     private boolean handleNavigation(@NonNull Uri uri) {
         if (isInAppUrl(uri)) return false;
         String scheme = uri.getScheme();
         if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
+            if (isSignInStep(uri, mWebView == null ? null : mWebView.getUrl())) {
+                showError(R.string.assistant_sign_in_blocked);
+                return true;
+            }
             try {
                 mActivity.startActivity(ChatGptLauncher.createBrowserIntent(uri.toString()));
             } catch (ActivityNotFoundException | SecurityException e) {
@@ -262,10 +312,20 @@ public final class EmbeddedAssistant {
             return request.isForMainFrame() && handleNavigation(request.getUrl());
         }
 
+        @Override
+        public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            hideError();
+        }
+
+        @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            updateTitle(url);
+        }
+
         @TargetApi(Build.VERSION_CODES.M)
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (request.isForMainFrame()) setError(true);
+            if (request.isForMainFrame()) showError(R.string.assistant_error);
         }
 
         @TargetApi(Build.VERSION_CODES.O)
@@ -275,7 +335,7 @@ public final class EmbeddedAssistant {
             ((ViewGroup) view.getParent()).removeView(view);
             view.destroy();
             mWebView = null;
-            setError(true);
+            showError(R.string.assistant_error);
             // Handled, so that the app and its terminal sessions are not killed.
             return true;
         }

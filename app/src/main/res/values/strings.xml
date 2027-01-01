@@ -113,16 +113,25 @@
         start with ~/ or $PREFIX/.</string>
 
     <string name="title_ssh_not_installed">SSH client not installed</string>
-    <string name="msg_ssh_not_installed">SSH and WATTS Cloud need OpenSSH. Install downloads it in a new terminal session with:\n\n%1$s openssh\n\nThis needs a network connection. Answer any question there, and then try again.</string>
-    <string name="msg_ssh_no_package_manager">The package manager (pkg) is missing or cannot be run, so OpenSSH cannot be installed from here. Nothing was changed. Open a failsafe session (long press New session) to inspect or back up your files before repairing the installation.</string>
+    <string name="msg_ssh_not_installed">SSH and WATTS Cloud need OpenSSH.</string>
+    <string name="title_ssh_broken">SSH client does not work</string>
+    <string name="msg_ssh_broken">OpenSSH is installed, but cannot run:\n\n%1$s</string>
+    <string name="msg_ssh_install_command">This runs in a new terminal session:\n\n%1$s\n\nIt needs a network connection, and can upgrade other packages that OpenSSH needs. Check the list and answer there. SSH is checked again afterwards.</string>
+    <string name="msg_ssh_no_package_manager">The package manager (apt) is missing or cannot be run, so OpenSSH cannot be installed from here. Nothing was changed. Open a failsafe session (long press New session) to inspect or back up your files before repairing the installation.</string>
     <string name="action_ssh_install">Install</string>
+    <string name="action_ssh_repair">Repair</string>
+    <string name="title_ssh_not_verified">Could not check SSH</string>
+    <string name="msg_ssh_not_verified">The check of the SSH client did not finish. Nothing was changed.</string>
+    <string name="action_ssh_check_again">Check again</string>
+    <string name="action_ssh_continue">Connect anyway</string>
+    <string name="msg_ssh_works">SSH works now. Try the connection again.</string>
     <string name="assistant_embedded_title">Embedded view (experimental)</string>
     <string name="assistant_embedded_summary">Show ChatGPT above the shortcut bar. Sign-in may not work, and Google sign-in does not. Its sign-in is separate from your browser</string>
-    <string name="assistant_action_terminal">Terminal</string>
-    <string name="assistant_action_switch">Switch</string>
-    <string name="assistant_action_refresh">Refresh</string>
-    <string name="assistant_action_browser">Browser</string>
-    <string name="assistant_error">ChatGPT could not be loaded. Refresh, or use Browser.</string>
+    <string name="assistant_action_switch">Switch conversation</string>
+    <string name="assistant_action_refresh">Refresh page</string>
+    <string name="assistant_action_browser">Open in browser</string>
+    <string name="assistant_error">ChatGPT could not be loaded. Refresh, or open it in the browser.</string>
+    <string name="assistant_sign_in_blocked">This sign-in step cannot be completed here. Open ChatGPT in the browser, and sign in there.</string>
     <string name="chatgpt_load_more">Load more</string>
     <string name="title_ssh_select_host">Connect to SSH host</string>
     <string name="title_ssh_enter_host">SSH host: [user@]host[:port]</string>
@@ -142,13 +151,14 @@
 
     <string name="chatgpt" translatable="false">ChatGPT</string>
     <string name="action_chatgpt_open">Open ChatGPT</string>
-    <string name="chatgpt_open_summary">Without a saved conversation</string>
+    <string name="chatgpt_open_summary">Your projects and history are in ChatGPT</string>
+    <string name="chatgpt_no_project">No project</string>
     <string name="chatgpt_continue">Continue: %1$s</string>
     <string name="chatgpt_project_page">Project page</string>
     <string name="chatgpt_last_opened">Last opened</string>
     <string name="chatgpt_no_conversations">No links yet. Add one in Manage</string>
-    <string name="msg_chatgpt_no_projects">No projects yet. Add one in Manage, with the links of your private
-        conversations.</string>
+    <string name="msg_chatgpt_no_projects">No saved links yet. Add them in Manage. They are stored on this device, and
+        are not a list from your account.</string>
     <string name="action_chatgpt_manage">Manage</string>
     <string name="title_chatgpt_custom_tab_unavailable">ChatGPT cannot be opened here</string>
     <string name="msg_chatgpt_custom_tab_unavailable">No installed browser could open it over the terminal. This needs a
@@ -359,6 +369,7 @@
         <string name="navigation_bar_full_summary">Hide another shortcut to show it</string>
         <string name="navigation_last_shortcut_summary">At least one shortcut is shown</string>
         <string name="navigation_required_summary">Shown, since it is not in the shortcut bar</string>
+        <string name="navigation_in_bar_summary">In the shortcut bar, long press for conversations</string>
         <string name="navigation_autofill_summary">Only shown if autofill is enabled in Android</string>
         <string name="navigation_kill_process">Kill process</string>
         <string name="navigation_reset_title">Restore defaults</string>
@@ -425,7 +436,7 @@
             the sign-in</string>
         <string name="chatgpt_edit_project">Edit project</string>
         <string name="chatgpt_add_conversation">Add conversation…</string>
-        <string name="chatgpt_reset">Remove all projects</string>
+        <string name="chatgpt_reset">Remove all saved links</string>
         <string name="chatgpt_reset_summary">Also forgets the last opened conversations</string>
 
         <string name="title_chatgpt_add_project">Add project</string>
@@ -436,27 +447,17 @@
         <string name="action_chatgpt_remove">Remove</string>
         <string name="title_chatgpt_remove_project">Remove project and its conversations?</string>
         <string name="title_chatgpt_remove_conversation">Remove conversation?</string>
-        <string name="title_chatgpt_reset">Remove all projects?</string>
+        <string name="title_chatgpt_reset">Remove all saved links?</string>
         <string name="msg_chatgpt_remove">Only removes the links saved in &OMATERM_APP_NAME;. Nothing is deleted in
             ChatGPT.</string>
 
         <string name="chatgpt_name_label">Name</string>
-        <string name="chatgpt_location_label">Location</string>
-        <string name="chatgpt_location_none">No location</string>
-        <string name="chatgpt_location_local">Folder on this device</string>
-        <string name="chatgpt_location_remote">Remote label</string>
-        <string name="chatgpt_location_local_hint">~/project</string>
-        <string name="chatgpt_location_remote_hint">host:path, only shown as text</string>
-        <string name="chatgpt_location_local_summary">On this device: %1$s</string>
-        <string name="chatgpt_location_remote_summary">Remote: %1$s</string>
-        <string name="chatgpt_project_url_label">Private project link (optional)</string>
+        <string name="chatgpt_project_url_label">ChatGPT project link</string>
         <string name="chatgpt_project_url_hint" translatable="false">https://chatgpt.com/g/g-p-…/project</string>
         <string name="chatgpt_conversation_url_label">Private conversation link</string>
         <string name="chatgpt_conversation_url_hint" translatable="false">https://chatgpt.com/c/…</string>
 
         <string name="error_chatgpt_invalid_name">Enter a name of up to 200 characters</string>
-        <string name="error_chatgpt_invalid_folder">Enter an absolute path, or one that starts with ~/ or $PREFIX/</string>
-        <string name="error_chatgpt_invalid_label">Enter a label of up to 200 characters</string>
         <string name="error_chatgpt_invalid_project_url">Enter a link like https://chatgpt.com/g/g-p-…/project. Shared links
             are not supported</string>
         <string name="error_chatgpt_invalid_conversation_url">Enter a link like https://chatgpt.com/c/…, copied from the

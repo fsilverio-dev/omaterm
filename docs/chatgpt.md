@@ -7,7 +7,7 @@ terminal session that you left. It can also be a shortcut in the bar, see
 | Action | Opens |
 | --- | --- |
 | Tap **Assistant** | The conversation that you last opened from OmaTerm, or else the start page of ChatGPT. No project is needed |
-| **More → Assistant conversations**, or long press **Assistant** in the bar | The picker, with **Open ChatGPT**, your saved conversations, and **Manage** |
+| Long press **Assistant** in the bar, or **More → Assistant conversations** if it is not in the bar | The picker, with **Open ChatGPT**, your saved conversations, and **Manage** |
 | **Settings → Assistant** | The saved projects and links |
 
 OmaTerm only knows the links that you saved. It cannot see which conversation is open in the tab, or go to another one in it, so
@@ -15,19 +15,24 @@ a conversation that you start or select in ChatGPT is not remembered.
 
 ## Projects and conversations
 
-These are optional. Add them in **Settings → Assistant**, or with **Manage** in the picker. Nothing is found or added automatically.
+These are optional bookmarks, stored on this device. They are **not** the projects or history of your account, which
+ChatGPT shows in its own page. Add them in **Settings → Assistant**, or with **Manage** in the picker. Nothing is found or
+added automatically.
 
 | Field | Meaning |
 | --- | --- |
 | Project name | Any text. It can be changed, and does not need to be unique |
-| Location | Optional: a folder on this device, or a remote label such as `host:path`. **Only shown as text**: OmaTerm does not open, check or connect to it |
-| Project link | Optional: the private page of a ChatGPT project |
-| Conversations | A name and a private link for each |
+| ChatGPT project link | The private page of a ChatGPT project. Needed for a new bookmark |
+| Conversations | A name and a private link for each, either in a project or under **No project** |
 
-The picker lists **Open ChatGPT** first, and then the last opened conversation as **Continue**. Each project also marks the one that
-was last opened. Opening the start page or a project page does not change this. If a remembered conversation is removed, nothing takes its place.
+A folder or remote label that an earlier version stored with a project is kept, but no longer shown or edited. A project of
+an earlier version without a link is kept too.
 
-**Edit project** and each conversation have a **Remove** button, and **Remove all projects** resets everything. This only
+The picker lists **Open ChatGPT** first, then **Open in browser** if the embedded view is on, and the last opened
+conversation as **Continue**. Each list marks the one that was last opened. Opening the start page or a project page does not
+change this. If a remembered conversation is removed, nothing takes its place.
+
+**Edit project** and each conversation have a **Remove** button, and **Remove all saved links** resets everything. This only
 removes the links in OmaTerm, and nothing in ChatGPT or the browser.
 
 ### Accepted links
@@ -45,20 +50,26 @@ and again when they are opened. This does not limit where the browser goes after
 ## Embedded view (experimental)
 
 Off by default: **Settings → Assistant → Embedded view**. **Assistant** then shows ChatGPT in a WebView above the shortcut
-bar, with **Terminal**, **Switch** (the picker), **Refresh** and **Browser** (the Custom Tab). Terminal actions of the bar
-and More menu also return to the terminal. The page stays loaded until the activity is destroyed.
+bar, with a header of **Switch conversation** (the picker), the name of the bookmark that is shown, and **Refresh**.
+**Shell** and other terminal actions of the bar and More menu, or **Back** on the first page, return to the terminal. The page
+stays loaded until the activity is destroyed.
 
-**Feasibility is not verified.** It is unknown whether ChatGPT sign-in works in it on any device. Google refuses OAuth in
-embedded views, and OmaTerm does not work around that. The view has its own cookies, so it does not share the sign-in of
-the browser. File upload, downloads and voice are not supported.
+**Use without signing in worked on an emulator. Signing in did not.** Signed-in use is not supported: use the browser
+instead, with **Open in browser** in the picker. It opens the selected bookmark or the start page in a Custom Tab, never the
+address of a sign-in page, and uses the sign-in of the browser. The view has its own cookies, which are not shared with the
+browser. Google refuses OAuth in embedded views, and OmaTerm does not work around that. File upload, downloads and voice are
+not supported.
 
-Only `chatgpt.com` and `openai.com` pages stay in the view. Other links open in the browser. OmaTerm does not read or change
+Only `chatgpt.com` and `openai.com` pages stay in the view. Other links open in the browser, except steps of a sign-in: the
+browser could not continue them, so the view says so instead. A step is recognized by leaving a page of `auth.openai.com`, a
+known identity provider, or a `client_id` or `redirect_uri` parameter. OmaTerm does not read or change
 the page, inject scripts, add a bridge or change the user agent. To remove the sign-in, clear the app's data only if you
 have backed up the terminal files, since that removes them too; signing out in ChatGPT is the safe way.
 
 ## The picker
 
-No project is selected at first. Tapping a project lists its saved conversations, five at a time, with **Load more**.
+No project is selected at first, and the conversations under **No project** are listed. Tapping a project lists its saved
+conversations instead. Either list shows five at a time, with **Load more**.
 
 ## Browser
 

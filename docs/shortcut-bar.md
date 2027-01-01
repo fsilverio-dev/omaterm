@@ -40,12 +40,14 @@ to move it. The terminal uses the changes when you return to it. Running session
 - **More menu:** any of the actions below, in any order.
 - **More** is always the last shortcut, and **Settings** the last entry of the More menu. They cannot be hidden or moved.
 - A shortcut that is not in the bar is always in the More menu, so that it stays accessible.
+- While **Assistant** is in the bar, the More menu shows neither it nor **Assistant conversations**: long press the shortcut,
+  or use the switch button of the embedded view. Without the shortcut, both are in the More menu.
 - **Restore defaults** resets the order and visibility of both.
 
 ## More menu
 
-By default, in this order: Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear,
-Assistant, Assistant conversations and Settings. See [terminal actions](terminal.md) for **Copy transcript** and **Clear**. If you
+By default, in this order: Set session name, Recovery session, Show extra keys, Keyboard, Copy transcript, Paste, Clear
+and Settings, plus Assistant and Assistant conversations if Assistant is not in the bar. See [terminal actions](terminal.md) for **Copy transcript** and **Clear**. If you
 had already changed the menu, your order is kept: Copy transcript is added after Keyboard, Clear after Paste, and Assistant
 conversations after Assistant.
 
@@ -133,7 +135,22 @@ Do not name the wrapper `watts-cli` if its directory comes first in `PATH`, sinc
 
 ## SSH
 
-This needs the `openssh` package (`pkg install openssh`). Hosts are read from literal `Host` names in `~/.ssh/config`.
+This needs a working `openssh` package. Before SSH or WATTS Cloud connect, OmaTerm runs `ssh -V` in the background, since an
+installed `ssh` can still fail to start. A successful result is reused until ssh, a library or the package database changes.
+
+| Result | What OmaTerm offers, in a visible terminal session and only after you confirm |
+| --- | --- |
+| Missing | `apt-get update && apt-get install openssh openssl` |
+| Fails to load OpenSSL (`libcrypto` or `libssl`) | `apt-get update && apt-get install --reinstall openssl openssh` |
+| Fails otherwise | `apt-get update && apt-get install --reinstall openssh` |
+| Check did not finish in 10 seconds | Nothing is changed. Check again, or connect anyway |
+
+`apt` still asks before it changes anything, and can upgrade or add other packages that these need. Read its list. Nothing
+else is upgraded, and keys, `known_hosts` and SSH configuration are not touched. The openssl package is named, since openssh
+does not require a recent enough version of it. When the session ends, `ssh -V` runs again, and only that shows whether it
+worked. While an installation runs, the shortcuts show it instead of starting another one. WATTS Local does not need ssh.
+
+Hosts are read from literal `Host` names in `~/.ssh/config`.
 Patterns are skipped and `Include` is not followed, but included hosts can still be entered by name.
 
 Tap a host to connect to it. Each one is shown with its user, port and source, as far as OmaTerm knows them. Select

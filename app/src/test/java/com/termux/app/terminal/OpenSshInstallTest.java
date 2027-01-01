@@ -1,10 +1,6 @@
 package com.termux.app.terminal;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
-
-import com.termux.R;
+import com.termux.shared.shell.command.ExecutionCommand;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -12,61 +8,71 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.shadows.ShadowAlertDialog;
-import org.robolectric.shadows.ShadowLooper;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
 public class OpenSshInstallTest {
 
+    private static final String LINKER_ERROR = "CANNOT LINK EXECUTABLE \"ssh\": library \"libcrypto.so.4\" not found: "
+        + "needed by main executable";
+
     @Rule
     public final TemporaryFolder mBin = new TemporaryFolder();
 
-    private Activity mActivity;
     private File mSsh;
 
     @Before
     public void setUp() {
-        mActivity = Robolectric.buildActivity(Activity.class).setup().get();
-        mActivity.setTheme(R.style.Theme_TermuxActivity_DayNight_NoActionBar);
         mSsh = new File(mBin.getRoot(), "ssh");
     }
 
-    private void createPkg() throws Exception {
-        Assert.assertTrue(mBin.newFile("pkg").setExecutable(true));
+    private void createTools() throws Exception {
+        Assert.assertTrue(mBin.newFile("sh").setExecutable(true));
+        Assert.assertTrue(mBin.newFile("apt-get").setExecutable(true));
+    }
+
+    private String getScript(SshHealth.Status status, String diagnostics) {
+        WattsCommand command = OpenSshInstall.getCommand(mSsh, new SshHealth.Result(status, diagnostics));
+        Assert.assertNotNull(command);
+        Assert.assertEquals("-c", command.getArguments()[0]);
+        return command.getArguments()[1];
     }
 
     @Test
-    public void testNoCommandWithoutPkg() {
-        Assert.assertNull(OpenSshInstall.getCommand(mSsh));
+    public void testNoCommandWithoutPackageManager() {
+        Assert.assertNull(OpenSshInstall.getCommand(mSsh, new SshHealth.Result(SshHealth.Status.MISSING, "")));
     }
 
     @Test
-    public void testInstallOrReinstall() throws Exception {
-        createPkg();
-        Assert.assertArrayEquals(new String[]{"install", "openssh"}, OpenSshInstall.getCommand(mSsh).getArguments());
+    public void testCommandDependsOnTheProblem() throws Exception {
+        createTools();
+        Assert.assertEquals(OpenSshInstall.INSTALL, getScript(SshHealth.Status.MISSING, ""));
+        Assert.assertEquals(OpenSshInstall.REPAIR_OPENSSL, getScript(SshHealth.Status.BROKEN, LINKER_ERROR));
+        Assert.assertEquals(OpenSshInstall.REINSTALL, getScript(SshHealth.Status.BROKEN, "Exit status 1"));
+        Assert.assertEquals(OpenSshInstall.REINSTALL, getScript(SshHealth.Status.BROKEN,
+            "CANNOT LINK EXECUTABLE \"ssh\": library \"libedit.so\" not found"));
+    }
 
-        // Present, but cannot be run.
-        Assert.assertTrue(mSsh.createNewFile());
-        Assert.assertArrayEquals(new String[]{"reinstall", "openssh"}, OpenSshInstall.getCommand(mSsh).getArguments());
+    /** apt must ask before it changes something, and must not upgrade everything. */
+    @Test
+    public void testCommandsAreNotAutomatic() {
+        for (String script : new String[]{OpenSshInstall.INSTALL, OpenSshInstall.REPAIR_OPENSSL,
+            OpenSshInstall.REINSTALL}) {
+            Assert.assertFalse(script, script.contains(" -y") || script.contains("--yes") || script.contains("upgrade"));
+        }
     }
 
     @Test
-    public void testRunsOnlyAfterConfirmation() throws Exception {
-        createPkg();
-        List<WattsCommand> commands = new ArrayList<>();
-        OpenSshInstall.offer(mActivity, mSsh, commands::add);
-        ShadowLooper.idleMainLooper();
-        Assert.assertTrue(commands.isEmpty());
+    public void testInstallSessionIsRecognized() {
+        ExecutionCommand command = new ExecutionCommand();
+        command.executable = new File(mBin.getRoot(), "sh").getPath();
+        command.arguments = new String[]{"sh", "-c", OpenSshInstall.REPAIR_OPENSSL};
+        Assert.assertTrue(OpenSshInstall.isInstallSession(mSsh, command));
 
-        ((AlertDialog) ShadowAlertDialog.getLatestAlertDialog()).getButton(DialogInterface.BUTTON_POSITIVE).performClick();
-        ShadowLooper.idleMainLooper();
-        Assert.assertEquals(1, commands.size());
+        command.arguments = new String[]{"sh", "-c", "ls"};
+        Assert.assertFalse(OpenSshInstall.isInstallSession(mSsh, command));
     }
 
 }

@@ -23,6 +23,7 @@ import com.termux.app.chatgpt.ChatGptLauncher;
 import com.termux.app.chatgpt.ChatGptPickerDialogFragment;
 import com.termux.app.chatgpt.EmbeddedAssistant;
 import com.termux.shared.activity.ActivityUtils;
+import com.termux.shared.shell.command.ExecutionCommand;
 import com.termux.terminal.TerminalSession;
 
 import java.util.Collections;
@@ -46,14 +47,16 @@ public final class ShortcutBarController {
     private final NavigationSettings mNavigationSettings;
     private final WattsLauncher mWattsLauncher;
     private final SshLauncher mSshLauncher;
+    private final SshRecovery mSshRecovery;
     private final Map<NavigationAction, Runnable> mHandlers = new EnumMap<>(NavigationAction.class);
 
     public ShortcutBarController(@NonNull TermuxActivity activity) {
         mActivity = activity;
         mNavigationSettings = new NavigationSettings(activity);
         LauncherSettings settings = new LauncherSettings(activity);
-        mWattsLauncher = new WattsLauncher(activity, settings);
-        mSshLauncher = new SshLauncher(activity, settings, WattsCommand.SSH_EXECUTABLE, host ->
+        mSshRecovery = SshRecovery.create(activity, WattsCommand.SSH_EXECUTABLE);
+        mWattsLauncher = new WattsLauncher(activity, settings, mSshRecovery);
+        mSshLauncher = new SshLauncher(activity, settings, mSshRecovery, host ->
             activity.getTermuxTerminalSessionClient().addNewSession(WattsCommand.SSH_EXECUTABLE.getPath(),
                 host.toArguments(), false, host.toString()));
         addHandlers();
@@ -143,6 +146,11 @@ public final class ShortcutBarController {
             return true;
         });
         mActivity.findViewById(R.id.shortcut_more).setOnClickListener(this::showMoreMenu);
+    }
+
+    /** Should be called when a session has ended, to check ssh again after it was installed or repaired. */
+    void onSessionFinished(@NonNull ExecutionCommand command) {
+        if (OpenSshInstall.isInstallSession(WattsCommand.SSH_EXECUTABLE, command)) mSshRecovery.onInstallFinished();
     }
 
     /** Should be called when mActivity.onStart() is called, since the settings may have been changed. */

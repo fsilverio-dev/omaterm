@@ -161,6 +161,11 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 Logger.logVerbose(LOG_TAG, "The \"" + finishedSession.mSessionName + "\" session will be force finished automatically since result in pending.");
         }
 
+        // If not visible, then ssh is checked when it is used the next time.
+        ShortcutBarController shortcutBar = mActivity.getShortcutBarController();
+        if (shortcutBar != null && termuxSession != null && mActivity.isVisible() && !isClosedByUser)
+            shortcutBar.onSessionFinished(termuxSession.getExecutionCommand());
+
         if (mActivity.isVisible() && finishedSession != mActivity.getCurrentSession()) {
             // Show toast for non-current sessions that exit.
             // Verify that session was not removed before we got told about it finishing:

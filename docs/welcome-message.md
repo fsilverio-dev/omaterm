@@ -46,40 +46,14 @@ mv ~/.termux/motd.sh ~/.termux/motd.sh.omaterm
 The login script then shows `$PREFIX/etc/motd`, which has the package manager help. Move the file back to use the OmaTerm
 message again.
 
-## Header after `clear`
+## `clear`
 
-In interactive local Bash sessions, `clear` also shows a compact header. The prompt below it is the normal one of the shell:
+`clear` and **More → Clear** print nothing of OmaTerm: the line above the terminal already shows the name and version.
 
-```text
->_ OmaTerm v0.5.1
-
-~ $
-```
-
-OmaTerm creates `$PREFIX/etc/profile.d/omaterm.sh`, which defines a `clear` function. The upstream `$PREFIX/etc/profile`
-reads that directory when a login shell starts, and before `~/.bashrc`. No package owns the file, and the package-owned
-files, bootstrap archives and your shell configuration are not changed.
-
-- The arguments and exit status of `clear` are kept. The header is only shown if `clear` succeeds, has no arguments or only
-  `-x`, and writes to a terminal.
-- `command clear` has the standard behaviour. Scripts are not affected.
-- An alias or function named `clear` in `~/.bashrc` takes precedence. An alias like `clear='clear -x'` still shows the header.
-- `~/.hushlogin` also hides this header, and so does `TERMUX_HUSHLOGIN` if it is set in the shell. The login script may
-  unset a value it was started with, so export it in `~/.bashrc` to hide the header that way.
-- To disable only this header, add `unset -f clear` to `~/.bashrc`, or delete the file. A deleted file is not created again
-  unless `$PREFIX` is reinstalled or the app data is cleared.
-- An app update also updates the file and its version, unless you changed it.
-
-It takes effect in sessions started after the file is created. These keep the standard `clear`:
-
-- **Other shells**, like Zsh, Fish and `sh`. Only Bash is supported.
-- **Bash shells that are not login shells**, like one started by running `bash` in a session.
-- **SSH**, both sessions on another host, and connections to `sshd` on this device.
-- **WATTS and recovery sessions**, which do not start a Bash login shell. A WATTS wrapper script with `bash -l` is not
-  interactive, so it is not affected either.
-- **Ctrl+L**, which Bash handles itself.
-
-The source is `app/src/main/res/raw/omaterm_clear.sh`, and `OmaTermShellIntegration` creates the file.
+Earlier versions created `$PREFIX/etc/profile.d/omaterm.sh`, which showed a header after `clear` in Bash. It is now removed
+on the first start without open sessions, but only if it is a script that OmaTerm created, with any version number. A file
+that you changed, or a symlink, is kept. To get rid of its header, delete it. `app/src/main/res/raw/omaterm_clear.sh` is kept
+to recognize it, and must not be changed.
 
 ## Limitations
 
@@ -89,6 +63,8 @@ The source is `app/src/main/res/raw/omaterm_clear.sh`, and `OmaTermShellIntegrat
 - If another app starts a session through Termux before OmaTerm is first opened, the file is only created on a later start
   without open sessions.
 
-The source is `app/src/main/res/raw/omaterm_motd.sh`, and `OmaTermMotd` creates and updates the file. **Before changing the source,
-copy it** to a new file like `omaterm_motd_v1.sh`, which is the one of v0.4.0 and v0.5.0, or `omaterm_motd_v2.sh`, which is
-the one of v0.5.1, and add that to `OmaTermMotd.STOCK_SCRIPTS`. Otherwise existing files are not recognized any more.
+The source is `app/src/main/res/raw/omaterm_motd.sh`, and `OmaTermMotd` creates and updates the file. It does not show the
+name and version, since the workspace header does. **Before changing the source, copy it** to a new file and add that to
+`OmaTermMotd.STOCK_SCRIPTS`. Otherwise existing files are not recognized any more. The older ones are `omaterm_motd_v1.sh`
+(v0.4.0 and v0.5.0), `omaterm_motd_v2.sh` (v0.5.1) and `omaterm_motd_v3.sh` (first v0.6.0 candidate, with Assistant). A copy
+of a script without a version needs an exact comparison in `isStock`, which only handles versioned ones.

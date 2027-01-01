@@ -108,7 +108,8 @@ public class NavigationPreferencesTest {
         Assert.assertFalse(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isChecked());
         click(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT);
         Assert.assertTrue(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isChecked());
-        Assert.assertTrue(find(Menu.MORE, NavigationAction.CHATGPT).isSelectable());
+        Assert.assertFalse("Already in the bar", find(Menu.MORE, NavigationAction.CHATGPT).isSelectable());
+        Assert.assertFalse(find(Menu.MORE, NavigationAction.CHATGPT).isChecked());
         Assert.assertEquals(5, mSettings.getVisibleActions(Menu.SHORTCUT_BAR).size());
         assertLockedLast(find(NavigationPreferencesFragment.KEY_LOCKED_MORE));
 

@@ -28,8 +28,7 @@ public class NavigationSettingsTest {
         NavigationAction.SHELL, NavigationAction.SSH, NavigationAction.CHATGPT, NavigationAction.SESSIONS);
     private static final List<NavigationAction> DEFAULT_MORE = Arrays.asList(NavigationAction.RENAME_SESSION,
         NavigationAction.RECOVERY_SESSION, NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD,
-        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.CLEAR, NavigationAction.CHATGPT,
-        NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.SETTINGS);
+        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.CLEAR, NavigationAction.SETTINGS);
 
     private final Context mContext = RuntimeEnvironment.getApplication();
     private final NavigationSettings mSettings = new NavigationSettings(mContext);
@@ -206,6 +205,24 @@ public class NavigationSettingsTest {
     }
 
     @Test
+    public void testAssistantIsNotDuplicatedInMore() {
+        // A stored More menu that shows both entries.
+        store(Menu.MORE, "chatgpt:1,chatgpt_conversations:0,paste:1");
+        Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT));
+        Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT_CONVERSATIONS));
+        Assert.assertFalse(mSettings.canToggle(Menu.MORE, NavigationAction.CHATGPT));
+
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
+        Assert.assertTrue(getMore().contains(NavigationAction.CHATGPT));
+        Assert.assertTrue("Also if hidden before", getMore().contains(NavigationAction.CHATGPT_CONVERSATIONS));
+
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
+        Assert.assertFalse(getMore().contains(NavigationAction.CHATGPT));
+        Assert.assertEquals("The choice is kept", "chatgpt:1,chatgpt_conversations:0,paste:1",
+            getPreferences().getString(Menu.MORE.getKey(), null));
+    }
+
+    @Test
     public void testInvalidConfigurationsAreRecovered() {
         for (String value : new String[]{"", ",", ":", "garbage", "watts", "removed_action:1", "watts:2,paste:yes",
             ":1,:0", "\n"}) {
@@ -244,6 +261,8 @@ public class NavigationSettingsTest {
             "select_url:0,share_transcript:1,autofill_username:0,autofill_password:0,reset_terminal:0," +
             "kill_process:0,keep_screen_on:0,report_issue:0,watts:0,shell:0,ssh:0,sessions:0");
 
+        // With Assistant hidden from the bar, so that it belongs into this menu.
+        Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
         Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.CHATGPT_CONVERSATIONS,
             NavigationAction.CLEAR, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT, NavigationAction.HELP, NavigationAction.RENAME_SESSION,
             NavigationAction.EXTRA_KEYS, NavigationAction.SHARE_TRANSCRIPT, NavigationAction.SETTINGS), getMore());

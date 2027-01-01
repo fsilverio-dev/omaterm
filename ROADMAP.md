@@ -384,9 +384,9 @@ customizing, disabling and restoring the upstream message.
 
 ### Header after `clear` (OMA-002F)
 
-For interactive local Bash sessions, OmaTerm adds its own file to `$PREFIX/etc/profile.d`, which the upstream profile reads.
-Package-owned files and user configuration are not changed. Other shells are not supported. See
-[docs/welcome-message.md](docs/welcome-message.md#header-after-clear).
+For interactive local Bash sessions, OmaTerm added its own file to `$PREFIX/etc/profile.d`, which the upstream profile reads.
+OMA-014B removes that file, unless it was changed, since the workspace header replaces it. See
+[docs/welcome-message.md](docs/welcome-message.md#clear).
 
 ### Release strategy for v0.1.0 to v0.3.0
 
@@ -586,9 +586,41 @@ acceptance is **pending**.
   for SSH and remote CLI.
 - No silent or repeated package installation.
 
+### OMA-014B — Emulator acceptance corrections
+
+Target: v0.6.0.
+
+**Validation before the corrections**, of OMA-011B and OMA-014, reported by the owner: 323 debug and 323 release unit
+tests, 15 release tooling tests, Android debug lint, and the signed release build with staging verification passed. The signed
+candidate installed over v0.5.1 on an emulator.
+
+**Emulator findings:**
+
+- The welcome message repeated the workspace header, and `clear` showed a v0.4.0 header.
+- More duplicated the Assistant entries of the bar.
+- The header of the embedded Assistant showed only a truncated title.
+- Anonymous ChatGPT messages worked in the embedded view. Signing in did not: after a Cloudflare check it moved to Chrome,
+  which showed `client_id_not_found_in_session`, and an embedded retry stalled waiting for `auth.openai.com`.
+- SSH failed with `library "libcrypto.so.4" not found`: openssh 10.7p2 was installed with openssl 3.6.1, since its
+  dependency on openssl has no version. A **simulated** `apt-get -s install --reinstall openssl openssh` upgraded openssl,
+  added openssl3 and removed nothing. The real repair and an SSH connection are **not verified**.
+
+**Status:** implemented. **Not compiled or tested yet**, and not checked on an emulator or device.
+
+- Stock welcome messages no longer show the name and version. The stock header after `clear` is removed.
+- No Assistant entries in More while Assistant is in the bar.
+- Embedded header with switch, title and refresh. Saved links without a project, and a name and link project editor.
+- Sign-in steps stay out of the external browser. **Signed-in use is only supported in the browser.** The embedded view
+  stays experimental. Why an embedded sign-in stalls is unknown.
+- SSH and WATTS Cloud run `ssh -V` first, and offer a confirmed installation or repair. See
+  [SSH](docs/shortcut-bar.md#ssh).
+
+**Pending on an emulator and the Galaxy M51:** the upgrade from the first candidate, the header in all themes and with
+TalkBack, sign-in in the browser, and the real OpenSSH repair with a connection.
+
 ### v0.6.0 — Stable private-use release
 
-Complete OMA-011B and OMA-014.
+Complete OMA-011B, OMA-014 and OMA-014B.
 
 Validate on emulator and physical Galaxy M51:
 - Full Gradle regression suite.

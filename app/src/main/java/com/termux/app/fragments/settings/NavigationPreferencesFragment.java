@@ -118,6 +118,8 @@ public class NavigationPreferencesFragment extends PreferenceFragmentCompat {
     @Nullable
     private String getSummary(@NonNull Menu menu, @NonNull Item item) {
         if (!mSettings.canToggle(menu, item.action)) {
+            if (menu == Menu.MORE && mSettings.isRedundantInMore(item.action))
+                return getString(R.string.navigation_in_bar_summary);
             if (menu == Menu.MORE) return getString(R.string.navigation_required_summary);
             return getString(item.isVisible ? R.string.navigation_last_shortcut_summary :
                 R.string.navigation_bar_full_summary);

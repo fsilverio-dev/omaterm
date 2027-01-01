@@ -32,6 +32,10 @@ public final class ChatGptBookmarks {
     @VisibleForTesting
     static final String KEY_PROJECTS = "projects";
     private static final String KEY_LAST_PROJECT = "last_project";
+    private static final String KEY_UNASSIGNED = "unassigned";
+
+    /** Holds the conversations without a project. It is used like a project, but is not one of {@link #getProjects}. */
+    public static final String UNASSIGNED_ID = "unassigned";
 
     public static final int MAX_TEXT_LENGTH = 200;
 
@@ -84,9 +88,24 @@ public final class ChatGptBookmarks {
 
     @Nullable
     public ChatGptProject getProject(@Nullable String projectId) {
+        if (UNASSIGNED_ID.equals(projectId)) return getUnassigned();
         for (ChatGptProject project : getProjects())
             if (project.id.equals(projectId)) return project;
         return null;
+    }
+
+    /** Get the conversations without a project, which may be none. */
+    @NonNull
+    public ChatGptProject getUnassigned() {
+        String json = mPreferences.getString(KEY_UNASSIGNED, null);
+        if (json != null) {
+            try {
+                return readProject(new JSONObject(json));
+            } catch (JSONException e) {
+                Logger.logError(LOG_TAG, "The stored bookmarks are invalid");
+            }
+        }
+        return new ChatGptProject(UNASSIGNED_ID, "", LocationType.NONE, "", null, new ArrayList<>(), null);
     }
 
     /** Get the project of the conversation that was last opened, or {@code null} if one of them has been removed. */
@@ -106,6 +125,17 @@ public final class ChatGptBookmarks {
     }
 
     /**
+     * Add a project, or change the name and link of an existing one. Any other stored data of it is kept.
+     *
+     * @return Like {@link #saveProject(String, String, LocationType, String, String)}.
+     */
+    public boolean saveProject(@Nullable String projectId, @NonNull String name, @Nullable String url) {
+        ChatGptProject project = projectId == null ? null : getProject(projectId);
+        if (project == null) return saveProject(projectId, name, LocationType.NONE, "", url);
+        return saveProject(projectId, name, project.locationType, project.location, url);
+    }
+
+    /**
      * Add a project, or change an existing one, which keeps its conversations.
      *
      * @param projectId The project to change, or {@code null} to add one.
@@ -116,7 +146,13 @@ public final class ChatGptBookmarks {
                                @NonNull String location, @Nullable String url) {
         boolean hasUrl = url != null && !url.trim().isEmpty();
         String parsedUrl = ChatGptUrl.parseProject(url);
-        if (!isValidText(name) || !isValidLocation(locationType, location) || (hasUrl && parsedUrl == null)) return false;
+        if (UNASSIGNED_ID.equals(projectId)) return false;
+        // Stored locations are not checked again, so that a project with an old one can still be edited.
+        ChatGptProject existing = projectId == null ? null : getProject(projectId);
+        boolean isKeptLocation = existing != null && existing.locationType == locationType &&
+            existing.location.equals(location);
+        if (!isValidText(name) || !(isKeptLocation || isValidLocation(locationType, location)) ||
+            (hasUrl && parsedUrl == null)) return false;
 
         name = name.trim();
         location = locationType == LocationType.NONE ? "" : location.trim();
@@ -198,6 +234,14 @@ public final class ChatGptBookmarks {
     }
 
     private void replaceProject(@NonNull ChatGptProject newProject) {
+        if (UNASSIGNED_ID.equals(newProject.id)) {
+            try {
+                mPreferences.edit().putString(KEY_UNASSIGNED, writeProject(newProject).toString()).apply();
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
+            }
+            return;
+        }
         List<ChatGptProject> projects = getProjects();
         for (int i = 0; i < projects.size(); i++)
             if (projects.get(i).id.equals(newProject.id)) projects.set(i, newProject);
