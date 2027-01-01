@@ -194,6 +194,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     /** If there were no sessions when the activity that this one replaces saved its state. */
     private boolean mIsEmptyWorkspaceRestored = false;
 
+    /** An empty workspace is ready after the initial service connection and any bootstrap setup. */
+    private boolean mIsWorkspaceReady;
+
     /**
      * The {@link TermuxActivity} is in an invalid state and must not be run.
      */
@@ -438,7 +441,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (mEmbeddedAssistant != null) mEmbeddedAssistant.saveState(savedInstanceState);
         savedInstanceState.putBoolean(ARG_ACTIVITY_RECREATED, true);
         savedInstanceState.putBoolean(ARG_EMPTY_WORKSPACE,
-            mTermuxService == null ? mIsEmptyWorkspaceRestored : mTermuxService.isTermuxSessionsEmpty());
+            mTermuxService == null ? mIsEmptyWorkspaceRestored :
+                mIsWorkspaceReady && mTermuxService.isTermuxSessionsEmpty());
     }
 
 
@@ -469,10 +473,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (mTermuxService.isTermuxSessionsEmpty() && mIsEmptyWorkspaceRestored) {
             // The user closed all sessions before the activity was recreated.
             updateWorkspace();
+            markWorkspaceReady();
         } else if (mTermuxService.isTermuxSessionsEmpty()) {
             if (mIsVisible) {
-                TermuxInstaller.setupBootstrapIfNeeded(TermuxActivity.this, () -> {
-                    if (mTermuxService == null) return; // Activity might have been destroyed.
+                withBootstrapReady(() -> {
                     try {
                         boolean launchFailsafe = false;
                         if (intent != null && intent.getExtras() != null) {
@@ -498,6 +502,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             } else {
                 mTermuxTerminalSessionActivityClient.setCurrentSession(mTermuxTerminalSessionActivityClient.getCurrentStoredSessionOrLast());
             }
+            markWorkspaceReady();
         }
 
         // Update the {@link TerminalSession} and {@link TerminalEmulator} clients.
@@ -711,9 +716,21 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         version.setText(getString(R.string.workspace_version, BuildConfig.OMATERM_VERSION_NAME));
 
         findViewById(R.id.start_shell_button).setOnClickListener(v ->
-            TermuxInstaller.setupBootstrapIfNeeded(this, () -> {
-                if (mTermuxService != null) mTermuxTerminalSessionActivityClient.openLocalShell();
-            }));
+            withBootstrapReady(() -> mTermuxTerminalSessionActivityClient.openLocalShell()));
+    }
+
+    private void withBootstrapReady(Runnable action) {
+        mIsWorkspaceReady = false;
+        TermuxInstaller.setupBootstrapIfNeeded(this, () -> {
+            if (mTermuxService == null || isFinishing()) return;
+            action.run();
+            markWorkspaceReady();
+        });
+    }
+
+    private void markWorkspaceReady() {
+        mIsWorkspaceReady = true;
+        ThemeManager.onWorkspaceReady(this);
     }
 
     /**
@@ -1033,9 +1050,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         return mTermuxService;
     }
 
-    /** Whether there are sessions that the activity would attach to again if it was recreated. */
-    public boolean isBoundWithSessions() {
-        return mTermuxService != null && !mTermuxService.isTermuxSessionsEmpty();
+    /** Whether the activity can be recreated without restarting workspace initialization. */
+    public boolean isWorkspaceReady() {
+        return mIsWorkspaceReady;
     }
 
     public TerminalView getTerminalView() {

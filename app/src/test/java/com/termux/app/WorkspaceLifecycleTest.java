@@ -1,19 +1,67 @@
 package com.termux.app;
 
+import android.app.Notification;
 import android.content.Intent;
+import android.os.Bundle;
 
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
+import com.termux.app.theme.OmaTermTheme;
+import com.termux.app.theme.ThemeManager;
 import com.termux.shared.termux.TermuxConstants;
+import com.termux.shared.termux.TermuxConstants.TERMUX_APP.TERMUX_ACTIVITY;
 
 import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowApplication;
+import org.robolectric.shadows.ShadowLooper;
 
 @RunWith(RobolectricTestRunner.class)
 public class WorkspaceLifecycleTest {
+
+    @Test
+    public void testThemeChangeRecreatesRestoredEmptyWorkspace() {
+        ShadowApplication application = Shadows.shadowOf(RuntimeEnvironment.getApplication());
+        TermuxService service = Robolectric.buildService(TermuxService.class).create().get();
+        Intent request = new Intent(RuntimeEnvironment.getApplication(), TermuxService.class);
+        application.setComponentNameAndServiceForBindService(request.getComponent(), service.onBind(request));
+        Bundle state = new Bundle();
+        state.putBoolean("empty_workspace", true);
+        ActivityController<TermuxActivity> controller = Robolectric.buildActivity(TermuxActivity.class)
+            .create(state).start().resume();
+        TermuxActivity activity = controller.get();
+        ShadowLooper.idleMainLooper();
+
+        Assert.assertTrue(application.getRegisteredReceivers().stream().anyMatch(receiver ->
+            receiver.broadcastPermission == null &&
+                receiver.intentFilter.hasAction(TERMUX_ACTIVITY.ACTION_RELOAD_STYLE) &&
+                receiver.intentFilter.hasAction(TERMUX_ACTIVITY.ACTION_REQUEST_PERMISSIONS) &&
+                receiver.intentFilter.hasAction(TERMUX_ACTIVITY.ACTION_NOTIFY_APP_CRASH)));
+        Assert.assertTrue(activity.isWorkspaceReady());
+        Assert.assertTrue(service.isTermuxSessionsEmpty());
+        ThemeManager.selectTheme(activity, OmaTermTheme.TOKYO_NIGHT);
+        ShadowLooper.idleMainLooper();
+        Assert.assertNotSame(activity, controller.get());
+        Assert.assertTrue(controller.get().isWorkspaceReady());
+        Assert.assertTrue(service.isTermuxSessionsEmpty());
+
+        controller.pause().stop().destroy();
+    }
+
+    @Test
+    public void testNotificationActionsUseImmutablePendingIntents() {
+        TermuxService service = Robolectric.buildService(TermuxService.class).create().get();
+        Notification notification = Shadows.shadowOf(service).getLastForegroundNotification();
+        Assert.assertTrue(Shadows.shadowOf(notification.contentIntent).isImmutable());
+        Assert.assertEquals(2, notification.actions.length);
+        Assert.assertTrue(Shadows.shadowOf(notification.actions[0].actionIntent).isImmutable());
+        Assert.assertTrue(Shadows.shadowOf(notification.actions[1].actionIntent).isImmutable());
+    }
 
     @Test
     public void testIdleCleanupKeepsWorkspaceOpenUntilExplicitExit() {

@@ -5,12 +5,17 @@ on:
     branches:
       - main
       - master
+      - 'release/**'
       - android-10
   pull_request:
     branches:
       - main
       - master
+      - 'release/**'
       - android-10
+
+permissions:
+  contents: read
 
 jobs:
   testing:
@@ -18,11 +23,12 @@ jobs:
     steps:
     - name: Clone repository
       uses: actions/checkout@v6
+      with:
+        persist-credentials: false
     - name: Setup java 17
       uses: actions/setup-java@v5
       with:
         distribution: 'temurin'
         java-version: '17'
-    - name: Execute tests
-      run: |
-        ./gradlew test
+    - name: Run unit tests and app lint
+      run: ./gradlew test :app:lintDebug :app:lintRelease

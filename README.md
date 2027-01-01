@@ -1,55 +1,36 @@
 # OmaTerm
 
-**The planned W.A.T.T.S. Mobile terminal environment — an Omarchy-inspired Android fork of [Termux](https://github.com/termux/termux-app).**
+**An Omarchy-inspired Android terminal and mobile engineering environment, forked from [Termux](https://github.com/termux/termux-app).**
 
-> **Status: pre-alpha — [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) is published as a source-only development pre-release.** An APK built from the tag was tested successfully on an emulator. v0.2.0 and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0), also source only, are merged and tagged. v0.4.0 adds signed APKs, a native updater and private release distribution. Its signed APK was built and installed on a physical Samsung Galaxy M51 (Android 12, ARM64). v0.5.0, with the ChatGPT companion, configurable navigation and terminal actions, is prepared for private release: its automated validation passed, and its signed build is pending. A real in-app upgrade is untested, and will be validated from v0.4.0 to v0.5.0. OmaTerm is for personal use: distribution is private, and there is no public APK release. The v0.0.1 upstream baseline was accepted on an Android 16 x86_64 emulator. Do not install experimental APKs over a working Termux setup without a tested backup and signing/migration plan.
+**Current baseline: OmaTerm v0.7.1.** This privately distributed release was validated on the Samsung Galaxy M51
+(Android 12, ARM64). It includes a local shell, SSH, CLI profiles, and an embedded Assistant for ChatGPT, Claude,
+and Gemini. The v0.7.1 fix covers rendering and recycling rows in the persistent More menu.
 
-OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal is to make WATTS CLI the primary experience once configured, with a regular local shell and SSH sessions always available. The canonical [WATTS repository](https://github.com/fsilverio-dev/watts) owns the shared CLI, runtime agent, inference-provider interface, knowledge, orchestration and authority; WATTS Desktop will also use that runtime. OmaTerm owns Android presentation, session launching and platform integration, not a duplicate agent or execution engine.
-
-OmaTerm is an **independent community project**. It is not an official Termux or Omarchy release.
+OmaTerm is an independent community project. Installation over an existing Termux installation requires a
+compatible signing identity and a tested backup and migration plan. See [release and installation guidance](docs/releasing.md).
 
 ## Scope
 
-- **Visual-first:** Native Android UI styling, icons, spacing, extra-key appearance, terminal palettes, and session presentation.
-- **Four themes:** **Everforest** (default), **Solitude**, **Ethereal** and **Tokyo Night**, with the colour values of Omarchy 4.6.3-1.
-- **Preserve the engine:** Avoid changes to terminal emulation, PTY handling, bootstrap installation, packages, Android lifecycle, security or SSH protocol behaviour.
-- **WATTS integration:** Native Android-compatible Python CLI first; local inference is optional, replaceable and started on demand. Keep model weights outside the APK. Do not assume desktop PyInstaller binaries run on Android. A missing model/runtime or unavailable remote host must not prevent normal terminal use.
-- **Connectivity:** Local Android shell and standards-based SSH connections to Omarchy/Arch Linux and Windows (OpenSSH), including over Tailscale. This is not a claim of platform-specific adapters.
-- **Performance:** Only consider functional cleanup after an upstream baseline and reproducible measurements. Never remove code merely because it is not Omarchy-specific; retain anything that protects compatibility or stability.
+- Local Android shell and OpenSSH sessions, including over Tailscale.
+- Local and SSH CLI profiles for WATTS, Codex, Claude Code, and custom programs.
+- Four themes based on Omarchy palettes, with Everforest as the default.
+- A standalone offline IDE and, later, an on-device Assistant.
 
 ## Roadmap
 
-The detailed [implementation order](ROADMAP.md#implementation-order), verification gates and non-goals live in **[ROADMAP.md](ROADMAP.md)**. Completed milestones appear first, then planned work in priority order; milestone identifiers are unchanged.
+| Version | Planned capability |
+| --- | --- |
+| v0.8.0 | Offline Neovim and LazyVim with Everforest and local projects |
+| v0.9.0 | Independent local Assistant using llama.cpp and GGUF models |
+| v0.9.5 | Performance and customisation |
+| v0.9.6 | Project context and supervised tool execution |
+| v1.0 | Stable standalone mobile engineering environment |
+| v1.1 | Assistant voice-to-text |
+| v1.2 | Hands-free control |
+| Post-v1 | WATTS Local and additional agent harnesses |
 
-| Milestone | Purpose | Status |
-| --- | --- | --- |
-| OMA-001 | Reproducible unmodified upstream APK and test baseline | Owner-accepted emulator baseline; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged |
-| OMA-002 | Everforest visual foundation | Completed: [#4](https://github.com/fsilverio-dev/omaterm/pull/4) merged, four CI checks passed, [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0) published as source only |
-| OMA-003 | WATTS Cloud/Local session launcher, WATTS and SSH settings | Completed for v0.2.0: [#5](https://github.com/fsilverio-dev/omaterm/issues/5), [#6](https://github.com/fsilverio-dev/omaterm/pull/6) merged |
-| OMA-008 | Native theme engine with four themes (OMA-008A) | Completed: [#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged, GitHub CI passed, v0.3.0 tagged |
-| OMA-011 | Project-scoped ChatGPT Custom Tab experiment | **Implemented for v0.5.0, automated tests passed:** [#8](https://github.com/fsilverio-dev/omaterm/issues/8), to be released with [navigation and terminal usability](ROADMAP.md#v050-supporting-requirements); physical-device memory comparison required |
-| OMA-010A | Signed APK (OMA-010A1), native updater (OMA-010A2) and private distribution (OMA-010A3) | Implemented for v0.4.0, and installed on a physical device. The in-app upgrade from v0.4.0 to v0.5.0 is pending |
-| OMA-004 | Android-compatible shared WATTS CLI | Planned |
-| OMA-005 | On-demand local llama.cpp integration | Planned |
-| OMA-006 | Shared instructions, knowledge and routing integration | Planned |
-| OMA-007 | Mobile–desktop runtime connectivity | Planned |
-| OMA-012 | Optional Neovim/LazyVim mobile IDE profile | Planned: [#10](https://github.com/fsilverio-dev/omaterm/issues/10); isolated profile and M51 validation before native launcher |
-| OMA-010 (remaining) | Evidence-based optimization and distribution review | Planned after OMA-012. Public distribution is deferred |
-| OMA-009 | Voice and hands-free interaction | **Last** |
-
-WATTS CLI remains responsible for AI inference, model management and agent orchestration. For external engineering agents, WATTS uses headless commands such as `codex exec` and `claude -p`. OmaTerm's profiles start interactive terminal programs.
-
-**Completed baseline:** [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) closed on 2026-12-29 after owner-confirmed emulator acceptance.
-
-**Completed:** OMA-002, the Everforest visual foundation, published as the source-only pre-release v0.1.0.
-
-**Completed:** [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5), the WATTS Cloud/Local launcher and its settings, for the source-only v0.2.0.
-
-**Completed:** OMA-008A, the native theme engine, for source-only v0.3.0 ([#7](https://github.com/fsilverio-dev/omaterm/pull/7) merged; GitHub CI passed).
-
-**Implemented, upgrade validation pending:** OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, for v0.4.0. See [docs/releasing.md](docs/releasing.md).
-
-**Implemented for v0.5.0, device validation pending:** OMA-011A, project-scoped ChatGPT Custom Tab (Stage A), [configurable navigation](docs/shortcut-bar.md#navigation-settings) (Stage B) and [terminal usability improvements](docs/terminal.md) (Stage C): Copy transcript, Clear and tappable links. The owner reported that the automated validation of all three stages passed, see the [build status](#v050-oma-011a-navigation-and-terminal-usability). The release also validates the first in-app upgrade. The WATTS CLI milestones and the optional mobile IDE profile follow; voice and hands-free interaction is last.
+The [milestone history and validation record](ROADMAP.md) document earlier work, including the Custom Tabs
+experiment. The current cloud Assistant uses an embedded WebView.
 
 ## Updates
 
@@ -61,9 +42,12 @@ WATTS CLI remains responsible for AI inference, model management and agent orche
 
 ## Shortcut bar
 
-The bar below the terminal puts **CLI** first, followed by **Shell**, **SSH**, **Sessions** and **More**. **Settings → Navigation** chooses and orders up to five shortcuts, which can include the Assistant, and the actions of the More menu. This was added in v0.5.0. The fifth shortcut and the labels CLI and Assistant are [prepared for v0.5.1](ROADMAP.md#v051--usability-corrections-oma-013), with automated validation passed; physical-device acceptance remains pending.
+**Settings → Navigation** chooses and orders up to five shortcuts and configures the actions in More. The
+default shortcuts are **CLI**, **Shell**, **SSH**, **Assistant**, and **Sessions**.
 
-**CLI** starts interactive WATTS, Codex, Claude Code and custom profiles using the local terminal or SSH. Subsequent taps return to the selected running CLI. Long press to open the selector, and configure profiles in **Settings → CLI**. Existing WATTS settings carry forward. The owner verified interactive Codex by running it in an ordinary OmaTerm SSH session to the ThinkPad. Profile launch and Claude Code still need manual acceptance. See the [CLI guide](docs/shortcut-bar.md#cli).
+**CLI** starts interactive WATTS, Codex, Claude Code, and custom profiles locally or over SSH. Tap again to
+return to the selected running CLI. Long press to open the selector, or edit profiles in **Settings → CLI**.
+Existing WATTS settings carry forward. See the [CLI guide](docs/shortcut-bar.md#cli).
 
 ## Assistant
 
@@ -79,7 +63,7 @@ Assistant and navigation remain available while the workspace is empty.
 
 With the Android keyboard hidden, tap **More → Paste**, review the command or prompt, then tap **More → Enter** to submit it to the active terminal. Paste and Enter are separate actions. Enter is available in More for local shells, SSH sessions, WATTS, Codex and Claude Code, and can be hidden or moved in **Settings → Navigation**.
 
-**Known issue:** Tapping the input area of the interactive Codex CLI does not automatically open the Android software keyboard. Manual keyboard activation with **More → Keyboard** still works.
+**More → Tab** sends a terminal Tab without opening the keyboard. **More → Keyboard** toggles the keyboard for the active workspace.
 
 **More → Copy transcript** copies the available scrollback and screen. **More → Clear** submits `clear` at a
 local or SSH shell prompt. The shell redraws the prompt, and its `clear` implementation determines what stays
@@ -101,6 +85,8 @@ OmaTerm creates `~/.termux/motd.sh` once, if nothing exists there, and the upstr
 `clear` prints no OmaTerm header, since the workspace header already shows the name and version. See [docs/welcome-message.md](docs/welcome-message.md#clear).
 
 ## Build status
+
+The following entries are historical validation records for earlier releases.
 
 ### v0.5.0: OMA-011A, navigation and terminal usability
 

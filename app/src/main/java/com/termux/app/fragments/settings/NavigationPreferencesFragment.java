@@ -94,6 +94,8 @@ public class NavigationPreferencesFragment extends PreferenceFragmentCompat {
         category.removeAll();
 
         List<Item> items = mSettings.getItems(menu);
+        int visibleCount = 0;
+        for (Item item : items) if (item.isVisible) visibleCount++;
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
             NavigationPreference preference = new NavigationPreference(category.getContext(), item.action,
@@ -103,8 +105,9 @@ public class NavigationPreferencesFragment extends PreferenceFragmentCompat {
                 });
             preference.setKey(getKey(menu, item.action));
             preference.setChecked(item.isVisible);
-            preference.setSelectable(mSettings.canToggle(menu, item.action));
-            preference.setSummary(getSummary(menu, item));
+            boolean canToggle = NavigationSettings.canToggle(menu, item, visibleCount);
+            preference.setSelectable(canToggle);
+            preference.setSummary(getSummary(menu, item, canToggle));
             preference.setOnPreferenceChangeListener((p, isVisible) -> {
                 mSettings.setVisible(menu, item.action, (Boolean) isVisible);
                 refresh();
@@ -116,11 +119,10 @@ public class NavigationPreferencesFragment extends PreferenceFragmentCompat {
     }
 
     @Nullable
-    private String getSummary(@NonNull Menu menu, @NonNull Item item) {
-        if (!mSettings.canToggle(menu, item.action)) {
-            if (menu == Menu.MORE && mSettings.isRedundantInMore(item.action))
-                return getString(R.string.navigation_in_bar_summary);
-            if (menu == Menu.MORE) return getString(R.string.navigation_required_summary);
+    private String getSummary(@NonNull Menu menu, @NonNull Item item, boolean canToggle) {
+        if (!canToggle) {
+            if (menu == Menu.MORE) return getString(item.isVisible ?
+                R.string.navigation_required_summary : R.string.navigation_in_bar_summary);
             return getString(item.isVisible ? R.string.navigation_last_shortcut_summary :
                 R.string.navigation_bar_full_summary);
         }

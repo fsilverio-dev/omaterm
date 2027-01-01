@@ -196,8 +196,13 @@ once, in the repository settings:
    artifact, and no release.
 5. Create the tag, like `v0.5.0`, on the merged commit. Never move or reuse a tag.
 6. Run the workflow **from that tag**, with `publish`. It waits for an approval after building.
-7. Download `release-candidate` from this run. Inspect the manifest, and test these exact APKs on a physical device: a
-   fresh installation, and for later releases also an update from the previous one.
+7. Download `release-candidate` from this run. Verify the manifest identifies the commit that passed the release-branch
+   checks and record the APK SHA-256, device model, Android API, and test outcomes. Test that exact APK on a physical
+   device with a fresh installation and, for later releases, an update from the previous one.
+   On the M51, exercise More in the terminal and Assistant, including Paste then Enter, Back, and the persistent toggle.
+   Verify that a shell and SSH session survive Settings and Assistant navigation, and that the keyboard reaches the focused
+   workspace. Check style reload, storage setup, plugin crash notices where a compatible plugin is installed, and the
+   notification's wake-lock and Exit actions.
 8. Approve `release-publish` only if the tests passed. The same files are then published as a pre-release. Otherwise reject it.
 
 **The signed APKs are workflow artifacts before the approval.** In a public repository, any signed-in GitHub user can download
@@ -220,8 +225,10 @@ Check it, delete only the draft and not the tag, and run the workflow again.
 | `versionCode` higher than, and the same certificate as, all published releases | `distribution/release.py`, with their manifests |
 | The tag matches the version, still has the built commit, and has no release | **Signed release** workflow |
 
-Pull requests run the **Release tooling**, **Build** and **Unit tests** workflows, without signing secrets. **Signed release**
-can only be started manually.
+Pushes to `release/**` and pull requests targeting those branches run the **Release tooling**, **Build**, **Unit tests**
+and **Validate Gradle Wrapper** workflows without signing secrets. Use the release-branch push results for the exact
+candidate SHA. **Unit tests** includes app lint for debug and release. **Signed release** starts manually and uses separate
+signing and publishing environments.
 
 The build is repeatable from a tag with pinned bootstrap checksums, but **bit-for-bit reproducibility has not been tested**,
 and is not claimed.

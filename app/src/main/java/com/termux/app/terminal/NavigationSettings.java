@@ -96,10 +96,13 @@ public final class NavigationSettings {
         List<Item> items = load(menu);
         if (menu != Menu.MORE) return items;
 
+        List<Item> shortcuts = load(Menu.SHORTCUT_BAR);
         for (int i = 0; i < items.size(); i++) {
-            NavigationAction action = items.get(i).action;
-            if (isRequiredInMore(action)) items.set(i, new Item(action, true));
-            else if (isRedundantInMore(action)) items.set(i, new Item(action, false));
+            Item item = items.get(i);
+            int shortcutIndex = indexOf(shortcuts, item.action);
+            if (shortcutIndex < 0) continue;
+            boolean visibleInMore = !shortcuts.get(shortcutIndex).isVisible;
+            if (item.isVisible != visibleInMore) items.set(i, new Item(item.action, visibleInMore));
         }
         return items;
     }
@@ -114,37 +117,27 @@ public final class NavigationSettings {
         return actions;
     }
 
-    /** Whether the More menu always shows {@code action}, since it is a shortcut that is hidden from the bar. */
-    public boolean isRequiredInMore(@NonNull NavigationAction action) {
-        List<Item> shortcuts = load(Menu.SHORTCUT_BAR);
-        int index = indexOf(shortcuts, action);
-        return index >= 0 && !shortcuts.get(index).isVisible;
-    }
-
-    /** Whether a visible shortcut already provides this action. */
-    public boolean isRedundantInMore(@NonNull NavigationAction action) {
-        List<Item> shortcuts = load(Menu.SHORTCUT_BAR);
-        int index = indexOf(shortcuts, action);
-        return index >= 0 && shortcuts.get(index).isVisible;
-    }
-
     /** Whether {@code action} can be shown if it is hidden, or hidden if it is shown. */
     public boolean canToggle(@NonNull Menu menu, @NonNull NavigationAction action) {
         List<Item> items = load(menu);
         int index = indexOf(items, action);
-        if (index < 0 || (menu == Menu.MORE && (isRequiredInMore(action) || isRedundantInMore(action)))) return false;
+        return index >= 0 && canToggle(menu, items.get(index), countVisible(items));
+    }
 
-        int visibleCount = countVisible(items);
-        return items.get(index).isVisible ? visibleCount > menu.mMinVisible : visibleCount < menu.mMaxVisible;
+    /** Resolve toggle eligibility for an item from a menu that has already been loaded. */
+    public static boolean canToggle(@NonNull Menu menu, @NonNull Item item, int visibleCount) {
+        if (menu == Menu.MORE && indexOf(Menu.SHORTCUT_BAR.mDefaults, item.action) >= 0) return false;
+        return item.isVisible ? visibleCount > menu.mMinVisible : visibleCount < menu.mMaxVisible;
     }
 
     /** @return Returns {@code false} if this is not possible, in which case nothing is changed. */
     public boolean setVisible(@NonNull Menu menu, @NonNull NavigationAction action, boolean isVisible) {
-        if (!canToggle(menu, action)) return false;
-
         List<Item> items = load(menu);
         int index = indexOf(items, action);
-        if (items.get(index).isVisible == isVisible) return true;
+        if (index < 0) return false;
+        Item item = items.get(index);
+        if (!canToggle(menu, item, countVisible(items))) return false;
+        if (item.isVisible == isVisible) return true;
         items.set(index, new Item(action, isVisible));
         save(menu, items);
         return true;

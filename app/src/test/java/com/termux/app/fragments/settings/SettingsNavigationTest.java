@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable;
 
 import androidx.fragment.app.Fragment;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceDataStore;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroup;
 
@@ -114,6 +115,25 @@ public class SettingsNavigationTest {
             Assert.assertEquals(preference.getFragment(), click(activity, preference).getClass().getName());
             goBack(activity);
         }
+    }
+
+    @Test
+    public void testDebugSettingsUseNewStoreAndKeepSavedValues() {
+        SettingsActivity first = openSettings();
+        PreferenceFragmentCompat terminal = click(first, getPage(first).findPreference("termux"));
+        PreferenceFragmentCompat debugging = click(first, terminal.getPreferenceScreen().getPreference(0));
+        PreferenceDataStore firstStore = debugging.getPreferenceManager().getPreferenceDataStore();
+        String key = "terminal_view_key_logging_enabled";
+        firstStore.putBoolean(key, true);
+        first.finish();
+
+        SettingsActivity second = openSettings();
+        terminal = click(second, getPage(second).findPreference("termux"));
+        debugging = click(second, terminal.getPreferenceScreen().getPreference(0));
+        PreferenceDataStore secondStore = debugging.getPreferenceManager().getPreferenceDataStore();
+        Assert.assertNotSame(firstStore, secondStore);
+        Assert.assertTrue(secondStore.getBoolean(key, false));
+        second.finish();
     }
 
     /** Every row needs an icon or the space of one, since otherwise its title is not aligned with the others. */

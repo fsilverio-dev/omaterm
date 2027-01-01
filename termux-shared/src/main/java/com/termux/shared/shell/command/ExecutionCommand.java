@@ -364,6 +364,14 @@ public class ExecutionCommand {
     public static String getExecutionInputLogString(final ExecutionCommand executionCommand, boolean ignoreNull, boolean logStdin) {
         if (executionCommand == null) return "null";
 
+        if (executionCommand.isPluginExecutionCommand) {
+            // External command input can contain secrets even when verbose logging is enabled.
+            Runner runner = Runner.runnerOf(executionCommand.runner);
+            int argumentCount = executionCommand.arguments == null ? 0 : executionCommand.arguments.length;
+            return "Plugin command input: runner=" + (runner == null ? "unknown" : runner.getName()) +
+                ", argument count=" + argumentCount;
+        }
+
         StringBuilder logString = new StringBuilder();
 
         logString.append(executionCommand.getCommandIdAndLabelLogString()).append(":");

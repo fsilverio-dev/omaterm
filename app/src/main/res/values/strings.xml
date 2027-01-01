@@ -85,7 +85,6 @@
     <string name="watts_local" translatable="false">WATTS Local</string>
 
     <string name="title_watts_launcher">CLI</string>
-    <string name="watts_launcher_provider" translatable="false">WATTS</string>
     <string name="cli_preferences_summary">Interactive CLI profiles and workspace selection</string>
     <string name="cli_watts_remote">WATTS · Remote</string>
     <string name="cli_watts_local">WATTS · Local</string>
@@ -113,7 +112,6 @@
     <string name="msg_watts_local">Runs on this device</string>
     <string name="msg_watts_local_not_found">Unavailable · executable missing or not runnable</string>
     <string name="action_watts_remember">Remember across app restarts</string>
-    <string name="title_watts_select_host">Host for WATTS Cloud</string>
 
     <string name="title_watts_not_configured">WATTS Local not available</string>
     <string name="msg_watts_not_configured">No executable file was found at:\n%1$s\n\nWATTS Local needs a WATTS
@@ -122,13 +120,9 @@
         ~/.termux/termux.properties.</string>
     <string name="action_open_shell">Open shell</string>
 
-    <string name="title_watts_cloud_failed">WATTS Cloud failed</string>
     <string name="msg_watts_cloud_connection_failed">The SSH connection to %1$s failed or was lost. The terminal
         shows the reason.\n\nCheck that the host is running and reachable, and that you can connect to it with the
         SSH shortcut.</string>
-    <string name="msg_watts_cloud_not_executable">%1$s could not be run on %2$s. The terminal shows the
-        reason.\n\nSSH commands do not use a login shell, so its directory may not be in PATH. In that case, set the
-        full path in the settings, like ~/.local/bin/watts-cli.</string>
     <string name="error_watts_invalid_remote_executable">Invalid remote executable. Use a command name, or a path
         that starts with / or ~/. Only letters, digits and . _ + - are allowed, without arguments.</string>
     <string name="error_watts_invalid_local_executable">Invalid local executable. The path must be absolute, or
@@ -397,7 +391,6 @@
 
 
     <!-- WATTS Preferences -->
-    <string name="watts_preferences_summary">WATTS: launch mode, remote host and executables</string>
 
         <string name="watts_launch_header">Launch</string>
         <string name="watts_launch_mode_title">Preferred launch mode</string>

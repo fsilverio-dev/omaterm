@@ -13,6 +13,11 @@ be read by the keyboard and the app in the foreground. Check it for secrets befo
 
 **Share transcript** is unchanged, and hidden by default. See [navigation settings](shortcut-bar.md#navigation-settings).
 
+## Command diagnostics
+
+Termux plugin command input diagnostics record the runner type and argument count. Commands can still print their own
+input or secrets in terminal output. Review transcripts, command output, and support reports before sharing them.
+
 ## Clear
 
 Use **More → Clear** at an empty local or ordinary SSH shell prompt. OmaTerm inserts `clear` and sends a terminal

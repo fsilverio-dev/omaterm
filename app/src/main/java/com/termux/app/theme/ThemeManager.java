@@ -114,12 +114,16 @@ public final class ThemeManager implements Application.ActivityLifecycleCallback
         OmaTermTheme theme = mAppliedThemes.get(activity);
         if (theme == null || theme == getSelectedTheme(activity) || activity.isFinishing()) return;
 
-        // Without sessions, it may be installing the bootstrap, which recreating it would start again.
-        if (activity instanceof TermuxActivity && !((TermuxActivity) activity).isBoundWithSessions()) return;
+        if (activity instanceof TermuxActivity && !((TermuxActivity) activity).isWorkspaceReady()) return;
 
         activity.recreate();
     }
 
+    /** Retry a deferred theme change once the terminal workspace can be recreated. */
+    public static void onWorkspaceReady(@NonNull TermuxActivity activity) {
+        if (sInstance != null && sInstance.mStartedActivities.contains(activity))
+            sInstance.recreateIfOutdated(activity);
+    }
 
 
     @Override
