@@ -60,14 +60,14 @@ public final class ChatGptLauncher {
         if (page != null) {
             String projectId = page.isEmpty() ? null : page;
             if (getUrl(activity, projectId, null) != null) {
-                open(activity, projectId, null);
+                open(activity, projectId, null, true);
                 return;
             }
         } else {
             ChatGptProject project = bookmarks.getLastProject();
             ChatGptConversation conversation = project == null ? null : project.getRememberedConversation();
             if (conversation != null && ChatGptUrl.parseConversation(conversation.url) != null) {
-                open(activity, project.id, conversation.id);
+                open(activity, project.id, conversation.id, true);
                 return;
             }
         }
@@ -81,6 +81,10 @@ public final class ChatGptLauncher {
      * @param conversationId The conversation, or {@code null} for the page of the project.
      */
     public static void open(@NonNull FragmentActivity activity, @Nullable String projectId, @Nullable String conversationId) {
+        open(activity, projectId, conversationId, false);
+    }
+
+    private static void open(FragmentActivity activity, String projectId, String conversationId, boolean resume) {
         if (isLaunching()) return;
 
         String url = getUrl(activity, projectId, conversationId);
@@ -95,7 +99,7 @@ public final class ChatGptLauncher {
             bookmarks.rememberPage(projectId);
 
         EmbeddedAssistant embedded = getEmbedded(activity);
-        if (embedded != null && embedded.open(url, projectId, conversationId)) return;
+        if (embedded != null && embedded.open(url, projectId, conversationId, resume)) return;
         openTab(activity, projectId, conversationId);
     }
 

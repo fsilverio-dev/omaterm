@@ -55,18 +55,23 @@ bar, with a header of **Switch conversation** (the picker), the name of the book
 **Shell** and other terminal actions of the bar and More menu, or **Back** on the first page, return to the terminal. The page
 stays loaded until the activity is destroyed.
 
-The embedded view keeps its own WebView cookies and website storage. It restores a supported ChatGPT
-conversation or project after activity recreation, with the selected bookmark or start page as the fallback.
-WebView history and in-progress sign-in pages are discarded on recreation. Sign out from ChatGPT to end the
-embedded session.
+The main view and its child share WebView cookies and have DOM storage enabled. Third-party cookies are disabled
+in the main view and enabled in the child. OmaTerm flushes cookies on popup closure, successful main-frame return
+from sign-in, and when the activity stops. Existing cookies and website storage are kept. Sign out from ChatGPT
+to end the embedded session.
 
-First-party ChatGPT and OpenAI pages can navigate or open a sign-in popup inside the Assistant. Back dismisses
-the child window first. A child that completes a first-party sign-in returns to the selected Assistant
-destination. Ordinary external links open in the browser. If an identity provider or the site blocks
-embedded sign-in, use **Open in browser** to start again from the selected bookmark or ChatGPT home in
-the configured Custom Tab. The browser uses its own session. A provider page that renders an error with
-a successful HTTP status may leave the error in the page. Press Back to close a child window, then use
-**Open in browser** in the picker.
+A child that returns from first-party sign-in to a supported ChatGPT page closes and resumes the parent at the
+conversation or selected destination. Back dismisses the child first and loads ChatGPT home if the parent is
+still in sign-in or has failed. After a blocked navigation, load error or renderer failure, use **Refresh**,
+**Back**, or **Switch conversation → Open ChatGPT** to return home. Refresh still reloads healthy pages.
+Reopening a bookmark loads it again after a failure, and returning through the Assistant shortcut resumes a
+healthy conversation. Cancelling or recovering to home keeps the bookmark available in the picker. Load and
+renderer errors wait for user action, so they cannot trigger an automatic reload loop.
+
+Ordinary external links open in the browser. If an identity provider or the site blocks embedded sign-in,
+use **Open in browser** to start from the selected bookmark or ChatGPT home in the configured Custom Tab.
+The browser uses its own session. A site can report a sign-in error inside an HTTP 200 page. In that case,
+use **Switch conversation → Open ChatGPT** or the Custom Tab option in the picker.
 
 Google and other third-party OAuth flows should be started in the browser. Embedded first-party sign-in
 and persistence still need M51 verification. OmaTerm uses the installed WebView's normal identity and
@@ -77,13 +82,42 @@ leaves provider security checks in effect. File upload, downloads and voice rema
 Adapted from [WebGPT at `1ca50f75bdfc1fef6f4e1cf885e8b4f8962cb6fb`](https://github.com/MrHuaweiFan/WebGPT/tree/1ca50f75bdfc1fef6f4e1cf885e8b4f8962cb6fb).
 The bundled [MIT notice](../app/src/main/assets/licenses/WebGPT-MIT.txt) preserves upstream attribution.
 
-- `PopupManager.kt` supplies the WebView transport, deferred teardown, and shared cookie flush and parent reload pattern.
+- `MainActivity.kt` disables third-party cookies in the main view, and `PopupManager.kt` enables them in the
+  child. OmaTerm previously disabled them in both. `PopupManager.kt` also supplies the WebView transport,
+  shared cookie flush and deferred teardown pattern.
+- WebGPT's `WebClients.kt` forwards window creation without checking the gesture flag. Its popup manager keeps
+  a list of children, attaches them when needed, and enables multiple windows and automatic script-opened
+  windows in children. OmaTerm still requires a user gesture and limits the main view to one child, with no
+  nested windows. The source difference establishes which requests OmaTerm would reject. A first-party flow
+  that needs either behavior has yet to be observed on the M51.
+- WebGPT reloads its parent once when a login child closes without completing and attempts bounded renderer
+  recovery. OmaTerm uses the selected destination on a first-party return and waits for user recovery after
+  blocked navigation or renderer failure.
 - `NavigationPolicy.kt` and `WEBSITE_SPECIFICS.md` inform first-party redirect handling and tracking the sign-in chain.
 - `MainActivity.kt` informs reopening the conversation after activity recreation. OmaTerm stores only a validated
   destination, with query and fragment removed from conversation and project links.
 - Upstream's Chrome user-agent override, header override, Google host hops, and WebView switching are excluded.
   The local upstream checkout is shallow. Its Fastlane entries 79, 106 and 110 describe the OAuth child window
   and redirect and teardown changes.
+
+### OMA-016C device acceptance
+
+First-party authentication remains unconfirmed on the physical Galaxy M51 (Android 12, ARM64).
+For an authorized debug test on that device, filter Logcat with `adb logcat -s OmaAssistant:D '*:S'`.
+The debug-only tag reports WebView provider and version, popup decisions, navigation hostnames, sign-in
+transitions, main-frame HTTP errors and recovery events. It omits full URLs and page data.
+
+1. Record the installed WebView provider and version. With a shell, SSH and WATTS session running, leave
+   unsent input in the terminal and open the embedded Assistant.
+2. Try OpenAI first-party sign-in. Record whether it uses the main view or a child, whether the child
+   needs a gesture or another child window, and whether a private bookmarked conversation opens after sign-in.
+3. Hide and reopen the Assistant, rotate the device, then restart OmaTerm normally. Confirm the
+   conversation and expected sign-in state on each return, with existing bookmarks intact.
+4. Cancel a sign-in popup with Back. Test a blocked provider redirect and an offline load failure.
+   Verify that Back, Refresh and **Open ChatGPT** allow recovery, a bookmark can be reopened, and the
+   logs show no automatic retries. If a renderer failure occurs, check that the same controls recover it.
+5. Open the bookmark through the configured Custom Tab and verify browser sign-in there. Return to the
+   terminal and check the existing sessions, unsent input, settings and installed packages.
 
 ## The picker
 

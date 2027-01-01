@@ -722,6 +722,18 @@ issue remains under observation.
 These keyboard changes are deferred from v0.6.1.
 A shared root cause has not yet been established.
 
+### OMA-016C — Embedded Assistant WebView repair
+
+Implemented locally against v0.6.1. The main view disables third-party cookies and the popup enables them,
+matching the pinned WebGPT source. The Assistant now tracks blocked and failed loads separately from the
+selected bookmark, so Refresh and explicit Home can recover and the same bookmark can be reopened.
+Popup closure keeps deferred teardown. The gesture requirement and one-child limit remain in effect
+pending evidence from a first-party flow on the device.
+
+Physical Galaxy M51 acceptance is pending, including sign-in, session persistence and popup behavior.
+See the [WebGPT comparison and M51 checklist](docs/chatgpt.md#webgpt-reference). Custom Tabs remain the
+browser sign-in path for third-party OAuth.
+
 ### Custom navigation buttons — future work
 
 - Create, edit, add, remove and reorder user-defined buttons.
