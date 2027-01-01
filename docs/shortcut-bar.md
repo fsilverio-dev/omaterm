@@ -56,8 +56,8 @@ and Settings. Navigation actions appear as needed for hidden shortcuts. See
 [terminal actions](terminal.md) for **Copy transcript** and **Clear**. A customized menu keeps the order and visibility
 of its existing actions. New entries are inserted after their default predecessors, including Enter after Paste and Tab after Enter in the saved order.
 
-More stays open while you use Paste, Enter, Tab, Clear, Copy transcript or Keyboard. Tap outside or press Back to
-close it. Opening another screen, dialog or workspace also closes it.
+More stays open while you use Paste, Enter, Tab, Clear, Copy transcript or Keyboard. Tap More again, tap outside, or
+press Back to close it. Opening another screen, dialog or workspace also closes it.
 
 To submit a command or prompt on a phone with the keyboard hidden, choose **More → Paste**, review the text, then
 choose **More → Enter**. Enter sends the same key as a terminal keyboard and leaves the clipboard and keyboard alone.

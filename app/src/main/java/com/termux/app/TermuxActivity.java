@@ -18,6 +18,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -748,6 +749,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (TextUtils.isEmpty(name)) name = session.getTitle();
         String number = "[" + (position + 1) + "]";
         return TextUtils.isEmpty(name) ? number : number + " " + name;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && mShortcutBarController != null)
+            mShortcutBarController.onActivityTouchDown(event.getRawX(), event.getRawY());
+        return super.dispatchTouchEvent(event);
     }
 
     @Override

@@ -272,6 +272,7 @@ public final class ShortcutBarController {
 
 
 
+    @SuppressLint("RestrictedApi") // ListPopupWindow does not expose the underlying PopupWindow.
     private void showMoreMenu(@NonNull View anchor) {
         if (dismissMoreMenu()) return;
         Object workspace = moreWorkspace();
@@ -291,6 +292,9 @@ public final class ShortcutBarController {
         popup.setWidth(Math.min(maxWidth, anchor.getResources().getDisplayMetrics().widthPixels));
         // Keep the activity (and its editor input connection) focused when a row is tapped.
         popup.setModal(false);
+        // An outside event on down could dismiss the popup before the More button gets its click.
+        // Let the activity handle outside taps so the anchor can toggle the same popup.
+        popup.setForceIgnoreOutsideTouch(true);
         popup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NEEDED);
         popup.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         ArrayAdapter<MenuItem> adapter = new ArrayAdapter<MenuItem>(mActivity,
@@ -351,6 +355,16 @@ public final class ShortcutBarController {
         if (assistant == null) return mActivity.getCurrentSession();
         WebView editor = assistant.getInputView();
         return editor == null ? assistant : editor;
+    }
+
+    /** The non-modal popup only delivers outside touches to the activity window. */
+    public void onActivityTouchDown(float screenX, float screenY) {
+        if (mMorePopup == null) return;
+        View anchor = mMorePopup.getAnchorView();
+        int[] location = new int[2];
+        anchor.getLocationOnScreen(location);
+        if (screenX < location[0] || screenX >= location[0] + anchor.getWidth() ||
+            screenY < location[1] || screenY >= location[1] + anchor.getHeight()) dismissMoreMenu();
     }
 
     public boolean dismissMoreMenu() {

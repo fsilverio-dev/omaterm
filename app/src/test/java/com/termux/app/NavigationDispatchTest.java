@@ -9,10 +9,12 @@ import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -22,6 +24,7 @@ import android.widget.CheckedTextView;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.PopupWindow;
 
 import androidx.appcompat.widget.AppCompatCheckedTextView;
 import androidx.appcompat.widget.ListPopupWindow;
@@ -336,6 +339,53 @@ public class NavigationDispatchTest {
             return row;
         }
         throw new AssertionError("Missing More action " + action);
+    }
+
+    @Test
+    public void testMoreTapsToggleEvenWhenAnOutsideEventCouldArriveFirst() {
+        EmbeddedAssistant assistant = showAssistant();
+        View more = mActivity.findViewById(R.id.shortcut_more);
+        View decor = mActivity.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 480, 800);
+        tapActivity(more);
+        ListPopupWindow first = ReflectionHelpers.getField(mController, "mMorePopup");
+        Assert.assertNotNull(first);
+        Assert.assertTrue(first.isShowing());
+
+        // Robolectric does not route a touch to two windows. Deliver the popup's notification
+        // first when it watches outside touches, as Android can do before the anchor receives up.
+        PopupWindow window = ReflectionHelpers.getField(first, "mPopup");
+        if (window.isOutsideTouchable()) window.dismiss();
+        tapActivity(more);
+        Assert.assertFalse(first.isShowing());
+        Assert.assertNull(ReflectionHelpers.getField(mController, "mMorePopup"));
+
+        tapActivity(more);
+        ListPopupWindow next = ReflectionHelpers.getField(mController, "mMorePopup");
+        Assert.assertNotNull(next);
+        Assert.assertTrue(next.isShowing());
+        tapActivity(10, 200);
+        Assert.assertFalse(next.isShowing());
+        Assert.assertNull(ReflectionHelpers.getField(mController, "mMorePopup"));
+        Assert.assertTrue(assistant.isShown());
+    }
+
+    private void tapActivity(View target) {
+        int[] position = new int[2];
+        target.getLocationInWindow(position);
+        tapActivity(position[0] + target.getWidth() / 2f, position[1] + target.getHeight() / 2f);
+    }
+
+    private void tapActivity(float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(now, now, action, x, y, 0);
+            mActivity.dispatchTouchEvent(event);
+            event.recycle();
+        }
+        ShadowLooper.idleMainLooper();
     }
 
     @Test
