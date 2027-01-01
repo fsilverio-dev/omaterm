@@ -28,7 +28,7 @@ public class NavigationSettingsTest {
         NavigationAction.SHELL, NavigationAction.SSH, NavigationAction.CHATGPT, NavigationAction.SESSIONS);
     private static final List<NavigationAction> DEFAULT_MORE = Arrays.asList(NavigationAction.RENAME_SESSION,
         NavigationAction.RECOVERY_SESSION, NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD,
-        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.CLEAR,
+        NavigationAction.COPY_TRANSCRIPT, NavigationAction.PASTE, NavigationAction.ENTER, NavigationAction.CLEAR,
         NavigationAction.CHATGPT_CONVERSATIONS, NavigationAction.SETTINGS);
 
     private final Context mContext = RuntimeEnvironment.getApplication();
@@ -265,14 +265,52 @@ public class NavigationSettingsTest {
         // With Assistant hidden from the bar, so that it belongs into this menu.
         Assert.assertTrue(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, false));
         Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.CHATGPT_CONVERSATIONS,
-            NavigationAction.CLEAR, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT, NavigationAction.HELP, NavigationAction.RENAME_SESSION,
+            NavigationAction.ENTER, NavigationAction.CLEAR, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT,
+            NavigationAction.HELP, NavigationAction.RENAME_SESSION,
             NavigationAction.EXTRA_KEYS, NavigationAction.SHARE_TRANSCRIPT, NavigationAction.SETTINGS), getMore());
 
         // They can then be hidden and moved like any other.
         Assert.assertTrue(mSettings.setVisible(Menu.MORE, NavigationAction.CLEAR, false));
         Assert.assertTrue(mSettings.move(Menu.MORE, NavigationAction.COPY_TRANSCRIPT, true));
         Assert.assertEquals(Arrays.asList(NavigationAction.CHATGPT, NavigationAction.CHATGPT_CONVERSATIONS,
-            NavigationAction.COPY_TRANSCRIPT, NavigationAction.KEYBOARD), getMore().subList(0, 4));
+            NavigationAction.ENTER, NavigationAction.COPY_TRANSCRIPT, NavigationAction.KEYBOARD), getMore().subList(0, 5));
+    }
+
+    @Test
+    public void testEnterIsAddedAfterPasteInExistingPreferences() {
+        String legacyMore = "clear:0,help:1,paste:1,keyboard:0,copy_transcript:1,rename_session:1," +
+            "recovery_session:1,extra_keys:1,chatgpt:1,chatgpt_conversations:0,select_url:0,share_transcript:0," +
+            "autofill_username:0,autofill_password:0,reset_terminal:0,kill_process:0,keep_screen_on:0," +
+            "report_issue:0,watts:0,shell:0,ssh:0,sessions:0";
+        String legacyBar = "sessions:1,watts:1,shell:0,ssh:1,chatgpt:1";
+        store(Menu.MORE, legacyMore);
+        store(Menu.SHORTCUT_BAR, legacyBar);
+
+        Assert.assertEquals(Arrays.asList(NavigationAction.HELP, NavigationAction.PASTE, NavigationAction.ENTER,
+            NavigationAction.COPY_TRANSCRIPT, NavigationAction.RENAME_SESSION, NavigationAction.RECOVERY_SESSION,
+            NavigationAction.EXTRA_KEYS, NavigationAction.SHELL, NavigationAction.SETTINGS), getMore());
+        Assert.assertEquals(Arrays.asList(NavigationAction.SESSIONS, NavigationAction.WATTS,
+            NavigationAction.SSH, NavigationAction.CHATGPT), getBar());
+        Assert.assertEquals(legacyMore, getPreferences().getString(Menu.MORE.getKey(), null));
+        Assert.assertEquals(legacyBar, getPreferences().getString(Menu.SHORTCUT_BAR.getKey(), null));
+
+        Assert.assertTrue(mSettings.move(Menu.MORE, NavigationAction.ENTER, true));
+        Assert.assertTrue(mSettings.setVisible(Menu.MORE, NavigationAction.ENTER, false));
+        NavigationSettings reloaded = new NavigationSettings(mContext);
+        Assert.assertFalse(reloaded.getVisibleActions(Menu.MORE).contains(NavigationAction.ENTER));
+        Assert.assertTrue(reloaded.setVisible(Menu.MORE, NavigationAction.ENTER, true));
+        Assert.assertEquals(Arrays.asList(NavigationAction.HELP, NavigationAction.ENTER, NavigationAction.PASTE),
+            getMore().subList(0, 3));
+    }
+
+    @Test
+    public void testEnterCannotBeAddedToTheShortcutBar() {
+        store(Menu.SHORTCUT_BAR, "enter:1,watts:1,shell:1,ssh:1,chatgpt:1,sessions:1");
+        Assert.assertEquals(DEFAULT_BAR, getBar());
+        Assert.assertEquals(DEFAULT_BAR.size(), mSettings.getItems(Menu.SHORTCUT_BAR).size());
+        Assert.assertFalse(mSettings.canToggle(Menu.SHORTCUT_BAR, NavigationAction.ENTER));
+        Assert.assertFalse(mSettings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.ENTER, true));
+        Assert.assertFalse(mSettings.move(Menu.SHORTCUT_BAR, NavigationAction.ENTER, true));
     }
 
     @Test

@@ -693,6 +693,15 @@ Proposed after v0.6.0, pending native runtime validation.
 - Permit model unloading to reclaim memory.
 - No mandatory large model bundled into the APK.
 
+### Custom navigation buttons — future work
+
+- Create, edit, add, remove and reorder user-defined buttons.
+- Configure each button’s label and icon.
+- Assign terminal keys, key sequences and supported terminal actions.
+- Place custom buttons in the bottom shortcut bar or the More menu.
+- Preserve existing navigation preferences. Custom button creation is a separate capability from the existing controls
+  for visibility and ordering of built-in actions.
+
 ### OMA-016 — GitHub release updates
 
 - Reuse the existing GitHub release source.

@@ -208,6 +208,7 @@
     <string name="error_transcript_copy_failed">The transcript could not be copied</string>
     <string name="msg_session_unavailable">No terminal session is available</string>
     <string name="action_paste">Paste</string>
+    <string name="action_enter">Enter</string>
     <string name="action_clear">Clear</string>
     <string name="msg_clear_not_possible">Not cleared, since the running program controls the screen</string>
     <string name="error_link_no_browser">No browser was found to open the link</string>

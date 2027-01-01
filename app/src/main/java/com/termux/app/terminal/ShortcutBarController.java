@@ -3,6 +3,7 @@ package com.termux.app.terminal;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -56,7 +57,8 @@ public final class ShortcutBarController {
         LauncherSettings settings = new LauncherSettings(activity);
         mSshRecovery = SshRecovery.create(activity, WattsCommand.SSH_EXECUTABLE);
         mCliLauncher = new CliLauncher(activity, settings, mSshRecovery);
-        mSshLauncher = new SshLauncher(activity, settings, mSshRecovery, host ->
+        mSshLauncher = new SshLauncher(activity, settings, mSshRecovery,
+            host -> activity.getTermuxTerminalSessionClient().resumeSshSession(host), host ->
             activity.getTermuxTerminalSessionClient().addNewSession(WattsCommand.SSH_EXECUTABLE.getPath(),
                 host.toArguments(), false, host.toString()));
         addHandlers();
@@ -82,6 +84,7 @@ public final class ShortcutBarController {
         mHandlers.put(NavigationAction.COPY_TRANSCRIPT, () ->
             mActivity.getTermuxTerminalViewClient().copySessionTranscript());
         mHandlers.put(NavigationAction.PASTE, () -> mActivity.getTermuxTerminalViewClient().doPaste());
+        mHandlers.put(NavigationAction.ENTER, this::sendEnter);
         mHandlers.put(NavigationAction.CLEAR, () -> mActivity.getTermuxTerminalViewClient().clearDisplay());
 
         mHandlers.put(NavigationAction.SELECT_URL, () ->
@@ -247,6 +250,9 @@ public final class ShortcutBarController {
                     item.setVisible(isAutoFillEnabled);
                     item.setEnabled(session != null);
                     break;
+                case ENTER:
+                    item.setEnabled(canSendEnter(session));
+                    break;
                 case RENAME_SESSION:
                 case COPY_TRANSCRIPT:
                 case PASTE:
@@ -261,6 +267,16 @@ public final class ShortcutBarController {
                     break;
             }
         }
+    }
+
+    private static boolean canSendEnter(TerminalSession session) {
+        return session != null && session.isRunning() && session.getEmulator() != null;
+    }
+
+    private void sendEnter() {
+        if (!canSendEnter(mActivity.getCurrentSession())) return;
+        mActivity.getTerminalView().onKeyDown(KeyEvent.KEYCODE_ENTER,
+            new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
     }
 
     private void toggleSoftKeyboard() {

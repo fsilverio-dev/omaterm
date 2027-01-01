@@ -48,6 +48,7 @@ public class SshLauncherTest {
     private File mSshConfig;
     private LauncherSettings mSettings;
     private SshLauncher mLauncher;
+    private SshRecovery mRecovery;
 
     @Before
     public void setUp() throws Exception {
@@ -59,7 +60,7 @@ public class SshLauncherTest {
         File ssh = mRoot.newFile("ssh");
         Assert.assertTrue(ssh.setExecutable(true));
         // Works, and is checked immediately. SshRecoveryTest covers the rest.
-        SshRecovery recovery = new SshRecovery(mActivity, ssh,
+        mRecovery = new SshRecovery(mActivity, ssh,
             executable -> new SshHealth.Result(SshHealth.Status.HEALTHY, ""), Runnable::run, Runnable::run,
             new SshRecovery.Sessions() {
                 @Override
@@ -72,7 +73,7 @@ public class SshLauncherTest {
                     Assert.fail("Must not install");
                 }
             });
-        mLauncher = new SshLauncher(mActivity, mSettings, recovery, host -> mConnections.add(host.toString()));
+        mLauncher = new SshLauncher(mActivity, mSettings, mRecovery, host -> false, host -> mConnections.add(host.toString()));
     }
 
     private void save(String host) {
@@ -190,6 +191,30 @@ public class SshLauncherTest {
         getRow(getDialog(), 1).performClick();
         Assert.assertEquals(Arrays.asList("me@laptop:2222", "me@laptop:2222", "workstation"), mConnections);
         Assert.assertEquals("me@laptop:2222", String.valueOf(mSettings.getDefaultSshHost()));
+    }
+
+    @Test
+    public void testRememberedShortcutResumesButPickerCanOpenAnotherSession() {
+        save("laptop");
+        mSettings.setDefaultSshHost(SshDestination.parse("laptop"));
+        List<String> resumed = new ArrayList<>();
+        SshLauncher launcher = new SshLauncher(mActivity, mSettings, mRecovery, host -> {
+            if (mConnections.isEmpty()) return false;
+            resumed.add(host.toString());
+            return true;
+        }, host -> mConnections.add(host.toString()));
+
+        launcher.open();
+        launcher.open();
+        launcher.open();
+        Assert.assertEquals(Collections.singletonList("laptop"), mConnections);
+        Assert.assertEquals(Arrays.asList("laptop", "laptop"), resumed);
+
+        launcher.choose();
+        getRow(getDialog(), 0).performClick();
+        Assert.assertEquals(Arrays.asList("laptop", "laptop"), mConnections);
+        Assert.assertEquals(Arrays.asList("laptop", "laptop"), resumed);
+        Assert.assertEquals("laptop", mSettings.getDefaultSshHost().toString());
     }
 
     @Test

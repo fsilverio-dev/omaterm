@@ -102,6 +102,23 @@ public class NavigationPreferencesTest {
     }
 
     @Test
+    public void testEnterPreferenceIsOnlyInMore() {
+        PreferenceFragmentCompat page = (PreferenceFragmentCompat) mActivity.getSupportFragmentManager()
+            .findFragmentById(R.id.settings);
+        Assert.assertNotNull(page);
+        Assert.assertNull(page.findPreference(NavigationPreferencesFragment.getKey(Menu.SHORTCUT_BAR,
+            NavigationAction.ENTER)));
+        Assert.assertTrue(find(Menu.MORE, NavigationAction.ENTER).isChecked());
+
+        click(Menu.MORE, NavigationAction.ENTER);
+        Assert.assertFalse(find(Menu.MORE, NavigationAction.ENTER).isChecked());
+        Assert.assertFalse(mSettings.getVisibleActions(Menu.MORE).contains(NavigationAction.ENTER));
+        click(Menu.MORE, NavigationAction.ENTER);
+        Assert.assertTrue(find(Menu.MORE, NavigationAction.ENTER).isChecked());
+        Assert.assertTrue(mSettings.isDefault());
+    }
+
+    @Test
     public void testFifthShortcut() {
         Assert.assertTrue(find(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT).isChecked());
         click(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT);

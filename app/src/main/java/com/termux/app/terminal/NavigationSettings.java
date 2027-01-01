@@ -36,7 +36,7 @@ public final class NavigationSettings {
         MORE("more_menu", 0, Integer.MAX_VALUE,
             Arrays.asList(NavigationAction.RENAME_SESSION, NavigationAction.RECOVERY_SESSION,
                 NavigationAction.EXTRA_KEYS, NavigationAction.KEYBOARD, NavigationAction.COPY_TRANSCRIPT,
-                NavigationAction.PASTE, NavigationAction.CLEAR, NavigationAction.CHATGPT,
+                NavigationAction.PASTE, NavigationAction.ENTER, NavigationAction.CLEAR, NavigationAction.CHATGPT,
                 NavigationAction.CHATGPT_CONVERSATIONS),
             Arrays.asList(NavigationAction.SELECT_URL, NavigationAction.SHARE_TRANSCRIPT,
                 NavigationAction.AUTOFILL_USERNAME, NavigationAction.AUTOFILL_PASSWORD,
