@@ -55,17 +55,35 @@ bar, with a header of **Switch conversation** (the picker), the name of the book
 **Shell** and other terminal actions of the bar and More menu, or **Back** on the first page, return to the terminal. The page
 stays loaded until the activity is destroyed.
 
-**Use without signing in worked on an emulator. Signing in did not.** Signed-in use is not supported: use the browser
-instead, with **Open in browser** in the picker. It opens the selected bookmark or the start page in a Custom Tab, never the
-address of a sign-in page, and uses the sign-in of the browser. The view has its own cookies, which are not shared with the
-browser. Google refuses OAuth in embedded views, and OmaTerm does not work around that. File upload, downloads and voice are
-not supported.
+The embedded view keeps its own WebView cookies and website storage. It restores a supported ChatGPT
+conversation or project after activity recreation, with the selected bookmark or start page as the fallback.
+WebView history and in-progress sign-in pages are discarded on recreation. Sign out from ChatGPT to end the
+embedded session.
 
-Only `chatgpt.com` and `openai.com` pages stay in the view. Other links open in the browser, except steps of a sign-in: the
-browser could not continue them, so the view says so instead. A step is recognized by leaving a page of `auth.openai.com`, a
-known identity provider, or a `client_id` or `redirect_uri` parameter. OmaTerm does not read or change
-the page, inject scripts, add a bridge or change the user agent. To remove the sign-in, clear the app's data only if you
-have backed up the terminal files, since that removes them too; signing out in ChatGPT is the safe way.
+First-party ChatGPT and OpenAI pages can navigate or open a sign-in popup inside the Assistant. Back dismisses
+the child window first. A child that completes a first-party sign-in returns to the selected Assistant
+destination. Ordinary external links open in the browser. If an identity provider or the site blocks
+embedded sign-in, use **Open in browser** to start again from the selected bookmark or ChatGPT home in
+the configured Custom Tab. The browser uses its own session. A provider page that renders an error with
+a successful HTTP status may leave the error in the page. Press Back to close a child window, then use
+**Open in browser** in the picker.
+
+Google and other third-party OAuth flows should be started in the browser. Embedded first-party sign-in
+and persistence still need M51 verification. OmaTerm uses the installed WebView's normal identity and
+leaves provider security checks in effect. File upload, downloads and voice remain unsupported.
+
+### WebGPT reference
+
+Adapted from [WebGPT at `1ca50f75bdfc1fef6f4e1cf885e8b4f8962cb6fb`](https://github.com/MrHuaweiFan/WebGPT/tree/1ca50f75bdfc1fef6f4e1cf885e8b4f8962cb6fb).
+The bundled [MIT notice](../app/src/main/assets/licenses/WebGPT-MIT.txt) preserves upstream attribution.
+
+- `PopupManager.kt` supplies the WebView transport, deferred teardown, and shared cookie flush and parent reload pattern.
+- `NavigationPolicy.kt` and `WEBSITE_SPECIFICS.md` inform first-party redirect handling and tracking the sign-in chain.
+- `MainActivity.kt` informs reopening the conversation after activity recreation. OmaTerm stores only a validated
+  destination, with query and fragment removed from conversation and project links.
+- Upstream's Chrome user-agent override, header override, Google host hops, and WebView switching are excluded.
+  The local upstream checkout is shallow. Its Fastlane entries 79, 106 and 110 describe the OAuth child window
+  and redirect and teardown changes.
 
 ## The picker
 

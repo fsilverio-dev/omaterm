@@ -1,7 +1,13 @@
 package com.termux.app.chatgpt;
 
 import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
 import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -15,6 +21,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+
+import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
 public class EmbeddedAssistantTest {
@@ -97,6 +105,93 @@ public class EmbeddedAssistantTest {
         for (String url : new String[]{"http://chatgpt.com/", "https://chatgpt.com.example.org/",
             "https://notopenai.com/", "https://accounts.google.com/", "https://user@chatgpt.com/", "intent://x"})
             Assert.assertFalse(url, EmbeddedAssistant.isInAppUrl(Uri.parse(url)));
+    }
+
+    private FrameLayout webFrame() {
+        return mContainer.findViewById(R.id.assistant_web);
+    }
+
+    private Message popupRequest(WebView parent) {
+        return Message.obtain(new Handler(Looper.getMainLooper()), 0, parent.new WebViewTransport());
+    }
+
+    @Test
+    public void testPopupGestureSingleChildAndDeferredBackCleanup() {
+        Assert.assertTrue(mAssistant.open(ChatGptUrl.HOME, null, null));
+        WebView parent = (WebView) webFrame().getChildAt(0);
+        Message request = popupRequest(parent);
+        Assert.assertFalse(shadowOf(parent).getWebChromeClient().onCreateWindow(parent, false, false, request));
+        Assert.assertTrue(shadowOf(parent).getWebChromeClient().onCreateWindow(parent, false, true, request));
+        WebView child = ((WebView.WebViewTransport) request.obj).getWebView();
+        Assert.assertSame(child, webFrame().getChildAt(1));
+        Assert.assertFalse(shadowOf(parent).getWebChromeClient().onCreateWindow(
+            parent, false, true, popupRequest(parent)));
+        Assert.assertTrue(mAssistant.onBackPressed());
+        Assert.assertEquals(1, webFrame().getChildCount());
+        Assert.assertEquals(View.VISIBLE, parent.getVisibility());
+        Assert.assertFalse(shadowOf(child).wasDestroyCalled());
+        shadowOf(Looper.getMainLooper()).idle();
+        Assert.assertTrue(shadowOf(child).wasDestroyCalled());
+        Assert.assertTrue(mAssistant.isShown());
+    }
+
+    @Test
+    public void testBlockedPopupRedirectOffersBrowserWithoutForwardingOAuth() {
+        mAssistant.open(ChatGptUrl.HOME, null, null);
+        WebView parent = (WebView) webFrame().getChildAt(0);
+        Message request = popupRequest(parent);
+        shadowOf(parent).getWebChromeClient().onCreateWindow(parent, false, true, request);
+        WebView child = ((WebView.WebViewTransport) request.obj).getWebView();
+        String auth = "https://auth.openai.com/log-in";
+        Assert.assertFalse(shadowOf(child).getWebViewClient().shouldOverrideUrlLoading(child, auth));
+        shadowOf(child).getWebViewClient().onPageStarted(child, auth, null);
+        Assert.assertTrue(shadowOf(child).getWebViewClient().shouldOverrideUrlLoading(child,
+            "https://accounts.google.com/o/oauth2/auth?client_id=synthetic"));
+        Assert.assertNull(shadowOf(mActivity).getNextStartedActivity());
+        Assert.assertEquals(1, webFrame().getChildCount());
+        Assert.assertEquals(View.VISIBLE, mContainer.findViewById(R.id.assistant_browser).getVisibility());
+        TextView message = mContainer.findViewById(R.id.assistant_error_message);
+        Assert.assertEquals(mActivity.getString(R.string.assistant_sign_in_blocked), message.getText());
+    }
+
+    @Test
+    public void testFirstPartyPopupCompletionReturnsToParent() {
+        mAssistant.open(ChatGptUrl.HOME, null, null);
+        WebView parent = (WebView) webFrame().getChildAt(0);
+        parent.loadUrl("https://auth.openai.com/log-in");
+        Message request = popupRequest(parent);
+        Assert.assertTrue(shadowOf(parent).getWebChromeClient().onCreateWindow(parent, false, true, request));
+        WebView child = ((WebView.WebViewTransport) request.obj).getWebView();
+        shadowOf(child).getWebViewClient().onPageStarted(child, "https://auth.openai.com/log-in", null);
+        shadowOf(child).getWebViewClient().onPageFinished(child, ChatGptUrl.HOME);
+        Assert.assertEquals(1, webFrame().getChildCount());
+        Assert.assertEquals(ChatGptUrl.HOME, shadowOf(parent).getLastLoadedUrl());
+    }
+
+    @Test
+    public void testRestoreConversationWithoutQueryOrAuthHistory() {
+        EmbeddedAssistant.setEnabled(mActivity, true);
+        mAssistant.open(ChatGptUrl.HOME, null, null);
+        WebView parent = (WebView) webFrame().getChildAt(0);
+        Assert.assertTrue(parent.getSettings().getDomStorageEnabled());
+        Assert.assertTrue(CookieManager.getInstance().acceptCookie());
+        String conversation = "https://chatgpt.com/c/synthetic123";
+        parent.loadUrl(conversation + "?prompt=synthetic#fragment");
+        Bundle state = new Bundle();
+        mAssistant.saveState(state);
+        mAssistant.destroy();
+        mAssistant.restoreState(state);
+        parent = (WebView) webFrame().getChildAt(0);
+        Assert.assertEquals(conversation, shadowOf(parent).getLastLoadedUrl());
+        Assert.assertTrue(mAssistant.isShown());
+
+        parent.loadUrl("https://auth.openai.com/callback?code=synthetic");
+        state = new Bundle();
+        mAssistant.saveState(state);
+        mAssistant.destroy();
+        mAssistant.restoreState(state);
+        Assert.assertEquals(ChatGptUrl.HOME,
+            shadowOf((WebView) webFrame().getChildAt(0)).getLastLoadedUrl());
     }
 
 }

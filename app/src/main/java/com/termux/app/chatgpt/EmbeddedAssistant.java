@@ -9,12 +9,17 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -46,7 +51,8 @@ public final class EmbeddedAssistant {
     private static final String KEY_ENABLED = "embedded";
     private static final String KEY_PARTIAL_TAB = "partial_tab";
 
-    private static final String STATE_WEB = "web";
+    private static final String STATE_WEB = "web"; // Legacy state marker
+    private static final String STATE_PAGE = "assistant_page";
     private static final String STATE_PROJECT = "project";
     private static final String STATE_CONVERSATION = "conversation";
     private static final String STATE_VISIBLE = "visible";
@@ -58,6 +64,7 @@ public final class EmbeddedAssistant {
 
     private View mPanel;
     private WebView mWebView;
+    private WebView mPopup;
     private String mUrl;
     private String mProjectId;
     private String mConversationId;
@@ -103,6 +110,7 @@ public final class EmbeddedAssistant {
 
     /** Load {@code url} and show it. Returns {@code false} if there is no usable WebView. */
     boolean open(@NonNull String url, @Nullable String projectId, @Nullable String conversationId) {
+        closePopup();
         boolean alreadyLoaded = mWebView != null && url.equals(mUrl);
         if (!create()) return false;
         mUrl = url;
@@ -124,7 +132,6 @@ public final class EmbeddedAssistant {
         ChatGptLauncher.openTabOrHome(mActivity, mProjectId, mConversationId);
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     private boolean create() {
         if (mWebView != null) return true;
         WebView webView;
@@ -135,12 +142,7 @@ public final class EmbeddedAssistant {
             return false;
         }
 
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        webView.setWebViewClient(new Client());
+        configure(webView, false);
 
         mContainer.removeAllViews();
         mPanel = LayoutInflater.from(mActivity).inflate(R.layout.view_assistant, mContainer, false);
@@ -154,7 +156,77 @@ public final class EmbeddedAssistant {
         return true;
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
+    private void configure(WebView webView, boolean popup) {
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setSupportMultipleWindows(!popup);
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setAcceptCookie(true);
+        cookies.setAcceptThirdPartyCookies(webView, false);
+        Client client = new Client(popup);
+        webView.setWebViewClient(client);
+        webView.setWebChromeClient(new Chrome(client));
+    }
+
+    // Adapted from WebGPT PopupManager.kt (MIT, see docs/chatgpt.md).
+    private final class Chrome extends WebChromeClient {
+        private final Client client;
+
+        Chrome(Client client) {
+            this.client = client;
+        }
+
+        @Override
+        public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+            if (view != mWebView || mPopup != null || !isShown() || !isUserGesture ||
+                !(resultMsg.obj instanceof WebView.WebViewTransport)) return false;
+            WebView popup = new WebView(mActivity);
+            configure(popup, true);
+            mPopup = popup;
+            ViewGroup frame = mPanel.findViewById(R.id.assistant_web);
+            frame.addView(popup, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+            mWebView.setVisibility(View.INVISIBLE);
+            popup.requestFocus();
+            ((WebView.WebViewTransport) resultMsg.obj).setWebView(popup);
+            resultMsg.sendToTarget();
+            return true;
+        }
+
+        @Override
+        public void onCloseWindow(WebView window) {
+            if (window != mPopup || !client.popup) return;
+            closePopup();
+            if (client.inSignIn) resumeAfterSignIn();
+        }
+    }
+
+    private void resumeAfterSignIn() {
+        CookieManager.getInstance().flush();
+        mWebView.loadUrl(mUrl);
+    }
+
+    private void closePopup() {
+        WebView popup = mPopup;
+        if (popup == null) return;
+        mPopup = null;
+        dispose(popup);
+        mWebView.setVisibility(View.VISIBLE);
+        if (isShown()) mWebView.requestFocus();
+    }
+
+    private static void dispose(WebView view) {
+        ((ViewGroup) view.getParent()).removeView(view);
+        // Chromium can still be on the callback stack.
+        new Handler(Looper.getMainLooper()).post(view::destroy);
+    }
+
     private void refresh() {
+        closePopup();
         // The view is gone after the renderer has stopped.
         if (mWebView == null) {
             if (mUrl != null) open(mUrl, mProjectId, mConversationId);
@@ -208,6 +280,7 @@ public final class EmbeddedAssistant {
     /** Return to the terminal. The page stays loaded. */
     public void hide() {
         if (!isShown()) return;
+        closePopup();
         mContainer.setVisibility(View.GONE);
         for (int i = 0; i < mCovered.length; i++)
             mCovered[i].setVisibility(mCoveredVisibility[i]);
@@ -218,43 +291,56 @@ public final class EmbeddedAssistant {
     /** Go back in the page, or else return to the terminal. Returns {@code false} if not shown. */
     public boolean onBackPressed() {
         if (!isShown()) return false;
-        if (mWebView != null && mWebView.canGoBack()) mWebView.goBack();
+        if (mPopup != null) closePopup();
+        else if (mWebView != null && mWebView.canGoBack()) mWebView.goBack();
         else hide();
         return true;
     }
 
     public void onStart() {
         if (!isEnabled(mActivity)) destroy();
-        else if (isShown() && mWebView != null) mWebView.onResume();
+        else if (isShown() && mWebView != null) {
+            mWebView.onResume();
+            if (mPopup != null) mPopup.onResume();
+        }
     }
 
     public void onStop() {
         if (mWebView == null) return;
         mWebView.onPause();
+        if (mPopup != null) mPopup.onPause();
         // Writes the sign-in to storage, without reading it.
         CookieManager.getInstance().flush();
     }
 
     public void saveState(@NonNull Bundle state) {
         if (mWebView == null) return;
-        Bundle web = new Bundle();
-        mWebView.saveState(web);
-        state.putBundle(STATE_WEB, web);
+        String page = restorablePage(mWebView.getUrl());
+        state.putString(STATE_PAGE, page != null ? page : mUrl);
         state.putString(STATE_PROJECT, mProjectId);
         state.putString(STATE_CONVERSATION, mConversationId);
         state.putBoolean(STATE_VISIBLE, isShown());
     }
 
     public void restoreState(@Nullable Bundle state) {
-        Bundle web = state == null ? null : state.getBundle(STATE_WEB);
-        if (web == null || !isEnabled(mActivity) || !create()) return;
+        if (state == null || (!state.containsKey(STATE_PAGE) && !state.containsKey(STATE_WEB)) ||
+            !isEnabled(mActivity) || !create()) return;
         mProjectId = state.getString(STATE_PROJECT);
         mConversationId = state.getString(STATE_CONVERSATION);
         String url = ChatGptLauncher.getUrl(mActivity, mProjectId, mConversationId);
         mUrl = url != null ? url : ChatGptUrl.HOME;
-        if (mWebView.restoreState(web) == null) mWebView.loadUrl(mUrl);
-        updateTitle(mWebView.getUrl() != null ? mWebView.getUrl() : mUrl);
+        String page = restorablePage(state.getString(STATE_PAGE));
+        if (page == null) page = mUrl;
+        mWebView.loadUrl(page);
+        updateTitle(page);
         if (state.getBoolean(STATE_VISIBLE)) show();
+    }
+
+    @Nullable
+    private static String restorablePage(@Nullable String url) {
+        if (ChatGptUrl.HOME.equals(url)) return url;
+        String conversation = ChatGptUrl.parseConversation(url);
+        return conversation != null ? conversation : ChatGptUrl.parseProject(url);
     }
 
     public void destroy() {
@@ -268,12 +354,13 @@ public final class EmbeddedAssistant {
         mPanel = null;
     }
 
-    /** Whether a page stays in the view. Everything else, including other sign-in providers, goes to the browser. */
+    /** Whether a page stays in the view. Other destinations are handled by Client. */
     @VisibleForTesting
     static boolean isInAppUrl(@NonNull Uri uri) {
         String host = uri.getHost();
         if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || uri.getUserInfo() != null) return false;
-        return host.equals("chatgpt.com") || host.equals("openai.com") || host.endsWith(".openai.com");
+        return host.equalsIgnoreCase("chatgpt.com") || host.equalsIgnoreCase("openai.com") ||
+            host.toLowerCase(java.util.Locale.ROOT).endsWith(".openai.com");
     }
 
     /**
@@ -283,77 +370,129 @@ public final class EmbeddedAssistant {
     @VisibleForTesting
     static boolean isSignInStep(@NonNull Uri uri, @Nullable String currentUrl) {
         String currentHost = currentUrl == null ? null : Uri.parse(currentUrl).getHost();
-        if ("auth.openai.com".equals(currentHost) || "auth0.openai.com".equals(currentHost)) return true;
+        if ("auth.openai.com".equalsIgnoreCase(currentHost) || "auth0.openai.com".equalsIgnoreCase(currentHost)) return true;
         String host = uri.getHost();
         if (host == null || !uri.isHierarchical()) return false;
-        return host.equals("accounts.google.com") || host.equals("appleid.apple.com") ||
-            host.equals("login.microsoftonline.com") || host.equals("login.live.com") ||
+        return host.equalsIgnoreCase("accounts.google.com") || host.equalsIgnoreCase("appleid.apple.com") ||
+            host.equalsIgnoreCase("login.microsoftonline.com") || host.equalsIgnoreCase("login.live.com") ||
             uri.getQueryParameter("client_id") != null || uri.getQueryParameter("redirect_uri") != null;
     }
 
-    /** Returns whether the navigation was handled here, so that the view must not load it. */
-    private boolean handleNavigation(@NonNull Uri uri) {
-        if (isInAppUrl(uri)) return false;
-        String scheme = uri.getScheme();
-        if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
-            if (isSignInStep(uri, mWebView == null ? null : mWebView.getUrl())) {
-                showError(R.string.assistant_sign_in_blocked);
-                return true;
-            }
-            try {
-                mActivity.startActivity(ChatGptLauncher.createBrowserIntent(uri.toString()));
-            } catch (ActivityNotFoundException | SecurityException e) {
-                android.widget.Toast.makeText(mActivity, R.string.error_chatgpt_no_browser,
-                    android.widget.Toast.LENGTH_LONG).show();
-            }
-        }
-        return true;
-    }
-
     private final class Client extends WebViewClient {
+        private final boolean popup;
+        private boolean inSignIn;
 
-        /** Used before Android 7. */
+        Client(boolean popup) {
+            this.popup = popup;
+        }
+
+        private boolean isCurrent(WebView view) {
+            return view == (popup ? mPopup : mWebView);
+        }
+
+        private boolean allows(Uri uri) {
+            return isInAppUrl(uri) || (popup && "about:blank".equals(uri.toString()));
+        }
+
+        private void showNavigationFallback() {
+            if (popup) closePopup();
+            showError(R.string.assistant_sign_in_blocked);
+        }
+
+        private boolean handleNavigation(WebView view, Uri uri, boolean userGesture) {
+            if (!isCurrent(view)) return true;
+            if (allows(uri)) return false;
+            String scheme = uri.getScheme();
+            if (inSignIn || isSignInStep(uri, view.getUrl())) {
+                showNavigationFallback();
+            } else if (userGesture && uri.getUserInfo() == null &&
+                ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) {
+                if (popup) closePopup();
+                try {
+                    mActivity.startActivity(ChatGptLauncher.createBrowserIntent(uri.toString()));
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    android.widget.Toast.makeText(mActivity, R.string.error_chatgpt_no_browser,
+                        android.widget.Toast.LENGTH_LONG).show();
+                }
+            } else {
+                showNavigationFallback();
+            }
+            return true;
+        }
+
+        /** Used before Android 7, where the callback does not report a gesture. */
         @SuppressWarnings("deprecation")
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
-            return handleNavigation(Uri.parse(url));
+            return handleNavigation(view, Uri.parse(url), true);
         }
 
         @TargetApi(Build.VERSION_CODES.N)
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            // Frames, like those of bot checks, are part of the page.
-            return request.isForMainFrame() && handleNavigation(request.getUrl());
+            return request.isForMainFrame() && handleNavigation(view, request.getUrl(), request.hasGesture());
         }
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            if (!isCurrent(view)) return;
+            Uri uri = Uri.parse(url);
+            // Some main-frame navigations (such as form submissions) skip the override callback.
+            if (!allows(uri)) {
+                view.stopLoading();
+                showNavigationFallback();
+                return;
+            }
+            inSignIn |= isSignInStep(uri, url) ||
+                ("chatgpt.com".equalsIgnoreCase(uri.getHost()) && uri.getPath() != null && uri.getPath().startsWith("/auth/"));
             hideError();
         }
 
         @Override
+        public void onPageFinished(WebView view, String url) {
+            if (!isCurrent(view) || !inSignIn || restorablePage(url) == null) return;
+            inSignIn = false;
+            if (popup) {
+                closePopup();
+                resumeAfterSignIn();
+            } else {
+                CookieManager.getInstance().flush();
+            }
+        }
+
+        @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
-            updateTitle(url);
+            if (!popup && isCurrent(view)) updateTitle(url);
         }
 
         @TargetApi(Build.VERSION_CODES.M)
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (request.isForMainFrame()) showError(R.string.assistant_error);
+            if (isCurrent(view) && request.isForMainFrame()) showLoadError();
+        }
+
+        @TargetApi(Build.VERSION_CODES.M)
+        @Override
+        public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+            if (isCurrent(view) && request.isForMainFrame() && (popup || inSignIn)) showLoadError();
+        }
+
+        private void showLoadError() {
+            if (popup || inSignIn) showNavigationFallback();
+            else showError(R.string.assistant_error);
         }
 
         @TargetApi(Build.VERSION_CODES.O)
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-            if (view != mWebView) return true;
-            ((ViewGroup) view.getParent()).removeView(view);
-            view.destroy();
-            mWebView = null;
-            showError(R.string.assistant_error);
-            // Handled, so that the app and its terminal sessions are not killed.
+            if (!isCurrent(view)) return true;
+            closePopup();
+            if (!popup) {
+                dispose(view);
+                mWebView = null;
+            }
+            showError(popup ? R.string.assistant_sign_in_blocked : R.string.assistant_error);
             return true;
         }
-
     }
-
 }
