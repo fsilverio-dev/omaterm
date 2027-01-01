@@ -3485,31 +3485,20 @@ public final class TerminalEmulator {
 
 
     /**
-     * Clear the display for the user, without the program knowing. Nothing is written to it, and no modes, margins,
-     * colors or parser state are changed.
-     * <p>
-     * The line with the cursor is moved to the top instead of being cleared, including the rows it wraps over, since
-     * it normally is the prompt with unfinished input, which the shell would not draw again. The rows above it are
-     * moved to the scroll history, and those below it are blanked.
-     *
-     * @return Returns {@code false} if nothing was changed, since a program controls the screen: it uses the alternate
-     * buffer or has set margins, and expects the screen to be as it has drawn it.
+     * Erase display and scrollback locally while preserving cursor position and terminal modes.
+     * Clear the inactive buffer too, so returning from the alternate screen cannot restore old output.
      */
-    public boolean clearDisplay() {
-        if (isAlternateBufferActive() || mTopMargin != 0 || mBottomMargin != mRows ||
-            mLeftMargin != 0 || mRightMargin != mColumns) return false;
+    public void clearDisplay() {
+        clearBuffer(mMainBuffer);
+        clearBuffer(mAltBuffer);
+        mTopRow = 0;
+        clearScrollCounter();
+    }
 
-        int firstRow = mCursorRow;
-        while (firstRow > 0 && mScreen.getLineWrap(firstRow - 1)) firstRow--;
-        int lastRow = mCursorRow;
-        while (lastRow < mRows - 1 && mScreen.getLineWrap(lastRow)) lastRow++;
-
-        mScreen.blockSet(0, lastRow + 1, mColumns, mRows - 1 - lastRow, ' ', TextStyle.NORMAL);
-        for (int i = 0; i < firstRow; i++)
-            mScreen.scrollDownOneLine(0, mRows, TextStyle.NORMAL);
-        // Not with setCursorRow(), since a pending wrap at the end of the line must be kept.
-        mCursorRow -= firstRow;
-        return true;
+    private static void clearBuffer(TerminalBuffer buffer) {
+        // The inactive buffer may still have its previous dimensions.
+        buffer.blockSet(0, 0, buffer.mColumns, buffer.mScreenRows, ' ', TextStyle.NORMAL);
+        buffer.clearTranscript();
     }
 
     /** Reset terminal state so user can interact with it regardless of present state. */

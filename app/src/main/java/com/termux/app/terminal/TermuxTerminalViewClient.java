@@ -631,15 +631,11 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
         mActivity.showToast(mActivity.getString(result.message), true);
     }
 
-    /** Clear the display of the current session. Nothing is sent to its process. */
+    /** Clear the current display and scrollback without sending input to the process. */
     public void clearDisplay() {
         TerminalSession session = mActivity.getCurrentSession();
-        if (session == null || session.getEmulator() == null) {
+        if (session == null || !session.clearDisplay()) {
             mActivity.showToast(mActivity.getString(R.string.msg_session_unavailable), true);
-            return;
-        }
-        if (!session.clearDisplay()) {
-            mActivity.showToast(mActivity.getString(R.string.msg_clear_not_possible), true);
             return;
         }
 

@@ -171,36 +171,61 @@ public class NavigationDispatchTest {
     public void testClear() throws Exception {
         TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
         TerminalFixtures.append(session, "1\r\n2\r\n3\r\n$ ");
+        TerminalSession other = TerminalFixtures.createSession(20, 3, 100);
+        TerminalFixtures.append(other, "other session");
         showSession(session);
         mActivity.mTerminalView.setTopRow(-1);
+        ReflectionHelpers.setField(session, "mShellPid", 12345);
+        Object input = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+        String handle = session.mHandle;
+        ClipboardManager clipboard = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("previous", "keep me"));
 
         mController.run(NavigationAction.CLEAR);
-        Assert.assertEquals(0, session.getEmulator().getCursorRow());
-        Assert.assertEquals("$", session.getEmulator().getSelectedText(0, 0, 20, 3).trim());
-        Assert.assertEquals("1\n2\n3\n$", session.getEmulator().getScreen().getTranscriptText());
-        Assert.assertEquals("Shows the cleared display", 0, mActivity.mTerminalView.getTopRow());
+        Assert.assertEquals("", session.getEmulator().getScreen().getTranscriptText());
+        Assert.assertEquals(0, session.getEmulator().getScreen().getActiveTranscriptRows());
+        Assert.assertEquals(0, mActivity.mTerminalView.getTopRow());
         Assert.assertTrue(session.isRunning());
+        Assert.assertEquals(12345, session.getPid());
+        Assert.assertEquals(handle, session.mHandle);
         Assert.assertSame(session, mActivity.getCurrentSession());
+        Assert.assertEquals("", readTerminalInput(input));
+        Assert.assertEquals("keep me", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+
+        mController.run(NavigationAction.COPY_TRANSCRIPT);
+        assertToast(R.string.msg_transcript_empty);
+        Assert.assertEquals("keep me", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+        TerminalFixtures.append(session, "\r\nnew output");
+        mController.run(NavigationAction.COPY_TRANSCRIPT);
+        Assert.assertEquals("new output", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+
+        showSession(other);
+        mController.run(NavigationAction.COPY_TRANSCRIPT);
+        Assert.assertEquals("other session", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
     }
 
     @Test
     public void testClearInFullScreenProgram() throws Exception {
         TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
-        TerminalFixtures.append(session, "\033[?1049h\033[Hvim");
+        TerminalFixtures.append(session, "old shell output\033[?1049h\033[Hvim");
         showSession(session);
 
         mController.run(NavigationAction.CLEAR);
-        assertToast(R.string.msg_clear_not_possible);
-        Assert.assertEquals("vim", session.getEmulator().getScreen().getTranscriptText());
+        Assert.assertTrue(session.getEmulator().isAlternateBufferActive());
+        Assert.assertEquals("", session.getEmulator().getScreen().getTranscriptText());
+        TerminalFixtures.append(session, "\033[?1049l");
+        Assert.assertEquals("", session.getEmulator().getScreen().getTranscriptText());
     }
 
     @Test
     public void testUnavailableSession() {
-        showSession(TerminalFixtures.createSessionWithoutEmulator());
-        for (NavigationAction action : new NavigationAction[]{NavigationAction.COPY_TRANSCRIPT, NavigationAction.CLEAR}) {
-            ShadowToast.reset();
-            mController.run(action);
-            assertToast(R.string.msg_session_unavailable);
+        for (TerminalSession session : new TerminalSession[]{null, TerminalFixtures.createSessionWithoutEmulator()}) {
+            showSession(session);
+            for (NavigationAction action : new NavigationAction[]{NavigationAction.COPY_TRANSCRIPT, NavigationAction.CLEAR}) {
+                ShadowToast.reset();
+                mController.run(action);
+                assertToast(R.string.msg_session_unavailable);
+            }
         }
     }
 

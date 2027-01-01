@@ -163,8 +163,8 @@ Default order of the **More** menu. Stage C added Copy transcript and Clear, als
 
 - **Copy transcript** copies directly to the clipboard, including the available scrollback. If the transcript exceeds the
   limit, only the newest part is copied, and the user is told.
-- **Clear** clears the terminal display without ending the session or writing to its processes. The scrollback is kept, and
-  receives the output above the prompt. Full-screen programs are not cleared.
+- **Clear** clears the terminal display without ending the session or writing to its processes. OMA-016E also erases the
+  selected session’s scrollback and both screen buffers.
 - HTTP and HTTPS links in the terminal are clickable and open in the default browser of the device, unless
   `terminal-onclick-url-open` is `false`. Programs that use the mouse get the tap instead.
 - Implemented in Stage B: remove the redundant **Terminal menu** entry from **More**, and the legacy **Style** entry from the
@@ -540,7 +540,7 @@ Target: v0.6.0.
 - Shell opens the most recently used local shell.
 - Create a shell only when no local shell exists
   and the user selects Shell.
-- Default names: Shell [0], Shell [1], etc.
+- Default names start at Shell [1] (OMA-016E).
 - Preserve explicit user-defined session names.
 - Session icons identify local shell, SSH and CLI.
 - Closing the final session does not exit OmaTerm.
@@ -706,6 +706,21 @@ Proposed after v0.6.0, pending native runtime validation.
 Embedded authentication requires physical-device
 acceptance. The intermittent sidebar close-button
 issue remains under observation.
+
+### OMA-016E — Shell numbering and transcript clearing (v0.6.2)
+
+**Status:** Implemented locally from baseline `0a82adb0`. The 34 focused tests, 1,050 Gradle unit tests,
+unsigned debug build, app debug lint and 15 distribution tests passed.
+
+New unnamed local shells use the lowest available positive number, starting at `Shell [1]`.
+Existing names, including legacy `Shell [0]`, and session handles are preserved.
+
+**More → Clear** blanks both emulator screens and drops scrollback for the selected session. **Copy transcript**
+then sees only output drawn after Clear. The action leaves the clipboard and running process alone. Full-screen
+applications can redraw previous content from their own state. CLI conversation history and AI context remain intact.
+
+Galaxy M51 acceptance is pending. Use the [terminal acceptance checklist](docs/shortcut-bar.md#galaxy-m51-terminal-acceptance)
+before accepting v0.6.2.
 
 ### OMA-016D — Keyboard and input focus (v0.6.2)
 

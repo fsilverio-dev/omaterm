@@ -49,13 +49,14 @@ public class TranscriptClipboardTest {
     }
 
     @Test
-    public void testIncludesClearedOutput() throws Exception {
+    public void testExcludesClearedOutput() throws Exception {
         TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
         TerminalFixtures.append(session, "1\r\n2\r\n$ ");
         Assert.assertTrue(session.clearDisplay());
+        TerminalFixtures.append(session, "\r\nfresh output");
 
         Assert.assertEquals(Result.COPIED, TranscriptClipboard.copy(mContext, session));
-        Assert.assertEquals("1\n2\n$", getClipboardText());
+        Assert.assertEquals("fresh output", getClipboardText());
     }
 
     @Test

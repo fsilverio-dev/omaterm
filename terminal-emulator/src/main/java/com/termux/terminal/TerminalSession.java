@@ -242,12 +242,13 @@ public final class TerminalSession extends TerminalOutput {
     }
 
     /**
-     * Clear the display without writing to the process, see {@link TerminalEmulator#clearDisplay()}.
+     * Clear the display and scrollback without writing to the process, see {@link TerminalEmulator#clearDisplay()}.
      *
      * @return Returns {@code false} if nothing was changed.
      */
     public boolean clearDisplay() {
-        if (mEmulator == null || !mEmulator.clearDisplay()) return false;
+        if (mEmulator == null) return false;
+        mEmulator.clearDisplay();
         notifyScreenUpdate();
         return true;
     }

@@ -15,23 +15,14 @@ be read by the keyboard and the app in the foreground. Check it for secrets befo
 
 ## Clear
 
-**More → Clear** clears the display. The process is not told about it, and nothing is sent to it.
+**More → Clear** blanks the selected session’s normal and alternate screens and deletes its scrollback locally.
+Copy transcript uses the remaining emulator content, so it excludes erased output. The clipboard changes only
+when a copy succeeds.
 
-- The line with the cursor, normally the prompt with your input, moves to the top. A shell would not draw it again.
-- The output above it moves to the scrollback, so it can still be scrolled to, and Copy transcript includes it. The oldest
-  lines are only dropped when the scrollback is full, as for any output. Rows below the cursor are discarded.
-- Modes, colours, margins and the title are kept. For a full reset, use **Reset terminal**.
-- **Full-screen programs** such as vim, less and tmux are not cleared, and neither are programs that have set a scroll region.
-  They expect the screen to be as they have drawn it. A message explains this.
-
-Limitations:
-
-- Only the last line of a prompt with multiple lines is kept at the top.
-- If one line without a line break fills the whole screen, there is nothing to clear above it.
-- Programs that use fixed screen positions outside the alternate screen can draw in the wrong place afterwards. This can
-  include the shell of a Windows host over SSH. Use the clear command of that shell instead, like `cls`.
-
-To also delete the scrollback in local Bash, use `command clear`, see [welcome message](welcome-message.md#clear).
+Clear sends no input to the process and preserves cursor position, modes, margins and terminal state. The prompt
+may stay blank until the shell redraws it. Full-screen applications can repaint old content from their own state,
+including in response to input or resizing. Clear leaves shell command history, CLI conversation history and AI
+context intact.
 
 ## Links
 
@@ -60,7 +51,7 @@ Limitations:
 
 ## Implementation
 
-- **`TerminalEmulator.clearDisplay()`** only uses the existing operations for blanking and scrolling rows.
+- **`TerminalEmulator.clearDisplay()`** only uses the existing operations for blanking rows and deleting scrollback.
 - **`TranscriptClipboard`** copies the transcript, with the extraction and size limit of Share transcript.
 - **`TerminalLinks`** finds links with the URL detection of upstream, and opens them.
 
@@ -72,9 +63,7 @@ the owner and recorded on 2026-12-31. Lint and the signed release build are **pe
 
 **On a device**, no results recorded:
 
-- Clear at the prompt of a local shell, over SSH and in WATTS, with unfinished and wrapped input, and while a command runs.
-  The session must keep its PID.
-- Clear in vim, less and tmux, while scrolled up, and while selecting text.
+- [Galaxy M51 shell numbering and Clear checklist](shortcut-bar.md#galaxy-m51-terminal-acceptance).
 - Copy transcript with a full scrollback, and pasting it in another app.
 - Tapping links at different font sizes, wrapped, while scrolled up, and with `terminal-onclick-url-open=false`.
 - Text selection, scrolling, the keyboard, and programs that use the mouse.

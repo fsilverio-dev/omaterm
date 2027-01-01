@@ -475,7 +475,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             TermuxSession session = service.getTermuxSession(i);
             if (session != null) names.add(session.getTerminalSession().mSessionName);
         }
-        int number = 0;
+        int number = 1;
         String name;
         do {
             name = mActivity.getString(R.string.session_name_shell, number++);

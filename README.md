@@ -82,7 +82,11 @@ With the Android keyboard hidden, tap **More → Paste**, review the command or 
 
 **Known issue:** Tapping the input area of the interactive Codex CLI does not automatically open the Android software keyboard. Manual keyboard activation with **More → Keyboard** still works.
 
-**More → Copy transcript** copies the session with its scrollback to the clipboard. **More → Clear** clears the display without sending anything to the running process: the prompt moves to the top, and earlier output stays in the scrollback. Full-screen programs are not cleared. Tap an HTTP or HTTPS link to open it in the default browser, or set `terminal-onclick-url-open=false` in `termux.properties` to disable this. This is implemented for v0.5.0. Its automated tests and debug build passed, and device validation is pending. See [docs/terminal.md](docs/terminal.md) for the behaviour and limitations.
+**More → Copy transcript** copies the session with its scrollback to the clipboard. Starting with OMA-016E,
+**More → Clear** erases the selected session’s visible output and scrollback while its process keeps running.
+Full-screen programs may redraw content from their own state. Tap an HTTP or HTTPS link to open it in the default
+browser, or set `terminal-onclick-url-open=false` in `termux.properties` to disable this. See the
+[terminal actions and limitations](docs/terminal.md).
 
 ## Architecture and upstream compatibility
 

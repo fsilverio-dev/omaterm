@@ -1,98 +1,63 @@
 package com.termux.terminal;
 
-/** Tests {@link TerminalEmulator#clearDisplay()}, which must not affect the program or lose the scroll history. */
+/** Tests clearing both terminal buffers without changing the running program's terminal state. */
 public class ClearDisplayTest extends TerminalTestCase {
 
 	private void assertCleared() {
-		assertTrue(mTerminal.clearDisplay());
+		int row = mTerminal.getCursorRow(), column = mTerminal.getCursorCol();
+		mTerminal.clearDisplay();
+		assertCursorAt(row, column);
 		assertInvariants();
+		assertEquals(0, mTerminal.getScreen().getActiveTranscriptRows());
+		assertEquals("", mTerminal.getScreen().getTranscriptText());
 		assertEquals("Nothing must be sent to the process", "", mOutput.getOutputAndClear());
 	}
 
-	private void assertNotCleared(String... lines) {
-		int row = mTerminal.getCursorRow(), column = mTerminal.getCursorCol();
-		assertFalse(mTerminal.clearDisplay());
-		assertInvariants();
-		assertLinesAre(lines);
-		assertCursorAt(row, column);
-		assertEquals("", mOutput.getOutputAndClear());
-	}
-
-	public void testKeepsScrollbackAndPrompt() {
+	public void testClearsVisibleOutputAndScrollback() {
 		withTerminalSized(4, 3).enterString("1\r\n2\r\n3\r\n4\r\n$ ab");
 		assertLinesAre("3   ", "4   ", "$ ab");
 		assertHistoryStartsWith("2   ", "1   ");
 
 		assertCleared();
-		assertLinesAre("$ ab", "    ", "    ");
-		assertHistoryStartsWith("4   ", "3   ", "2   ", "1   ");
-		assertEquals("1\n2\n3\n4\n$ ab", mTerminal.getScreen().getTranscriptText());
-
-		// The pending wrap of the full line is kept.
-		enterString("c").assertLinesAre("$ ab", "c   ", "    ").assertCursorAt(1, 1);
+		assertLinesAre("    ", "    ", "    ");
+		// Pending wrap still applies to subsequent output.
+		enterString("c").assertLinesAre("    ", "    ", "c   ");
+		assertEquals("c", mTerminal.getScreen().getTranscriptText());
 	}
 
-	public void testClearingAgainAddsNothingToScrollback() {
-		withTerminalSized(4, 3).enterString("1\r\n2\r\n$ ");
+	public void testEmptyTerminalCanBeClearedRepeatedly() {
+		withTerminalSized(4, 3);
 		assertCleared();
-		int rows = mTerminal.getScreen().getActiveTranscriptRows();
 		assertCleared();
-		assertEquals(rows, mTerminal.getScreen().getActiveTranscriptRows());
-		assertLinesAre("$   ", "    ", "    ").assertCursorAt(0, 2);
 	}
 
-	public void testKeepsWrappedInput() {
-		withTerminalSized(4, 4).enterString("1\r\n$ abcdef");
-		assertLinesAre("1   ", "$ ab", "cdef", "    ");
-		// Like a shell does to edit the start of the input.
-		enterString("\033[A").assertCursorAt(1, 3);
-
-		assertCleared();
-		assertLinesAre("$ ab", "cdef", "    ", "    ").assertCursorAt(0, 3);
-		assertLineWraps(true, false, false, false);
-	}
-
-	public void testBlanksRowsBelowCursor() {
-		withTerminalSized(4, 4).enterString("1\r\n2\r\n3\r\n4\033[2;1H");
-		assertCleared();
-		assertLinesAre("2   ", "    ", "    ", "    ").assertCursorAt(0, 0);
-		assertHistoryStartsWith("1   ");
-	}
-
-	public void testKeepsModesAndStyle() {
-		// Red text on green, bracketed paste, application cursor keys and mouse reporting.
-		withTerminalSized(4, 3).enterString("1\r\n2\033[31;42m\033[?2004h\033[?1h\033[?1000h");
+	public void testKeepsModesMarginsStyleAndParserState() {
+		withTerminalSized(4, 4).enterString("1\r\n2\033[1;3r\033[2;1H\033[42m\033[?2004h\033[?1h\033[?1000h\033[3");
 		assertCleared();
 		assertTrue(mTerminal.isCursorKeysApplicationMode());
 		assertTrue(mTerminal.isMouseTrackingActive());
-		assertBackgroundColorAt(2, 0, TextStyle.COLOR_INDEX_BACKGROUND);
 
-		enterString("X");
-		assertForegroundColorAt(0, 1, 1);
-		assertBackgroundColorAt(0, 1, 2);
+		enterString("1mX");
+		assertForegroundColorAt(1, 0, 1);
+		assertBackgroundColorAt(1, 0, 2);
+		enterString("\033[3;1HY\r\n").assertLinesAre("X   ", "Y   ", "    ", "    ");
 		mTerminal.paste("p");
 		assertEquals("\033[200~p\033[201~", mOutput.getOutputAndClear());
 	}
 
-	public void testKeepsUnfinishedEscapeSequence() {
-		withTerminalSized(4, 3).enterString("1\r\n2\033[3");
-		assertCleared();
-		enterString("1mX").assertLinesAre("2X  ", "    ", "    ");
-		assertForegroundColorAt(0, 1, 1);
-	}
-
-	public void testAlternateBufferIsNotChanged() {
+	public void testAlternateScreenAndSavedNormalScreenAreErasedAfterResize() {
 		withTerminalSized(4, 3).enterString("1\r\n2\r\n3\r\n4\033[?1049h\033[Hvim\r\n~");
-		assertNotCleared("vim ", "~   ", "    ");
+		resize(6, 4);
+		assertCleared();
 		assertTrue(mTerminal.isAlternateBufferActive());
 
-		// Neither is the main buffer below it.
-		enterString("\033[?1049l").assertLinesAre("2   ", "3   ", "4   ").assertHistoryStartsWith("1   ");
-	}
+		// A full-screen application can redraw from its own state.
+		enterString("\033[Hvim");
+		assertEquals("vim", mTerminal.getScreen().getTranscriptText());
 
-	public void testScrollRegionIsNotChanged() {
-		withTerminalSized(4, 4).enterString("1\r\n2\r\n3\r\n4\033[1;3r\033[2;1H");
-		assertNotCleared("1   ", "2   ", "3   ", "4   ");
+		enterString("\033[?1049l");
+		assertFalse(mTerminal.isAlternateBufferActive());
+		assertEquals(0, mTerminal.getScreen().getActiveTranscriptRows());
+		assertEquals("", mTerminal.getScreen().getTranscriptText());
 	}
-
 }

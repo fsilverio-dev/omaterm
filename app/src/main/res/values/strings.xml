@@ -210,7 +210,6 @@
     <string name="action_paste">Paste</string>
     <string name="action_enter">Enter</string>
     <string name="action_clear">Clear</string>
-    <string name="msg_clear_not_possible">Not cleared, since the running program controls the screen</string>
     <string name="error_link_no_browser">No browser was found to open the link</string>
     <string name="action_new_failsafe_session">Recovery session</string>
 

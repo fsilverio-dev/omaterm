@@ -18,8 +18,8 @@ This is the default. A customized bar is kept as it is, also if it does not have
 ### Sessions list
 
 The **+** button of the drawer starts a new session. Long press it to name the session or to start a recovery session.
-**Terminal settings** at the bottom opens **Settings → Terminal**. New local shells are named `Shell [0]`, `Shell [1]` and so
-on, with the lowest free number. Icons show whether a session is a local shell, SSH, CLI, recovery or another command.
+**Terminal settings** at the bottom opens **Settings → Terminal**. New local shells are named `Shell [1]`, `Shell [2]` and so
+on, using the lowest free positive number. Existing shell names, custom names, and SSH and CLI profile names are kept. Icons show whether a session is a local shell, SSH, CLI, recovery or another command.
 
 Each session has a close button (**X**). An exited session is removed immediately. For a running session, confirmation
 closes the session in that row. Cancel keeps it running. Closing the active session selects a neighbouring session, and
@@ -235,3 +235,27 @@ Simulated Android tests can observe these requests. Check the actual keyboard an
 - Check a physical keyboard immediately after changing sessions. Test long-press selection, dragging selection handles, scrolling, pinch zoom, and links in portrait and landscape.
 - Open the embedded Assistant, tap a WebView input, and check text entry. Dismiss the keyboard before returning to the terminal, then confirm that returning leaves it hidden.
 - Close the final session. Check that taps in the empty workspace leave the keyboard hidden, **More → Keyboard** is unavailable, and **Start a shell** opens a shell with the keyboard hidden until tapped.
+
+
+### Galaxy M51 terminal acceptance
+
+OMA-016E uses the emulator’s existing screen blanking and scrollback operations. Clear affects the selected
+session, including the saved normal screen beneath an alternate screen. The cursor stays at its current position,
+so the prompt may stay blank until the shell next draws it. An app that redraws its interface can bring old text
+back into the display and transcript from its own state.
+
+- Start with no sessions. Open three shells and check `Shell [1]`, `Shell [2]` and `Shell [3]`. Close the second,
+  open another, and verify the free number is reused. Rename a session and check that it and the SSH and CLI
+  profiles keep their names.
+- In a local shell and an SSH session, generate enough recognisable output to scroll. Copy it, scroll up and
+  invoke **More → Clear**. Check that the view returns to the blank screen, pre-Clear output is gone, and the
+  clipboard still holds the previous copy. Copy again while empty, then generate and copy fresh output.
+  Repeat while selecting text and verify the old selection disappears.
+- Switch to a second session with its own output and copy its transcript. Check that the first session’s Clear
+  left it intact. In the cleared session, verify the same PID or SSH connection, current directory, a shell
+  environment variable, and command recall. Repeat during a running command and check that it completes.
+- Clear in an active Codex or Claude Code conversation and in an alternate-screen app such as vim. Confirm the
+  app still accepts input, any conversation retains its context, and returning from the alternate screen does
+  not restore the erased shell output. Observe whether the app redraws old content after further input or resize.
+- Try Clear on a blank terminal and with no session available. Check that the clipboard is preserved and the
+  workspace remains usable.

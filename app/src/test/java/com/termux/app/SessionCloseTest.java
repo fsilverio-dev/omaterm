@@ -138,6 +138,49 @@ public class SessionCloseTest {
         ShadowLooper.idleMainLooper();
     }
 
+    private String nextShellName() {
+        return ReflectionHelpers.callInstanceMethod(mClient, "getNextShellName",
+            ClassParameter.from(TermuxService.class, mActivity.mTermuxService));
+    }
+
+    @Test
+    public void testShellNumbersStartAtOneAndReuseClosedSlots() throws Exception {
+        TerminalSession first = addSession(RUNNING_PID);
+        first.mSessionName = nextShellName();
+        Assert.assertEquals("Shell [1]", first.mSessionName);
+        TerminalSession second = addSession(RUNNING_PID);
+        second.mSessionName = nextShellName();
+        Assert.assertEquals("Shell [2]", second.mSessionName);
+        Assert.assertEquals("Shell [3]", nextShellName());
+
+        setPid(first, EXITED);
+        clickClose(getRow(0));
+        assertSessions(second);
+        TerminalSession replacement = addSession(RUNNING_PID);
+        replacement.mSessionName = nextShellName();
+        Assert.assertEquals("Shell [1]", replacement.mSessionName);
+        Assert.assertEquals("Shell [2]", second.mSessionName);
+        Assert.assertEquals("Shell [3]", nextShellName());
+    }
+
+    @Test
+    public void testShellAllocatorPreservesExistingNames() throws Exception {
+        TerminalSession custom = addSession(RUNNING_PID);
+        custom.mSessionName = "Shell [1]";
+        TerminalSession ssh = addSession(RUNNING_PID);
+        ssh.mSessionName = "SSH workstation";
+        TerminalSession cli = addSession(RUNNING_PID);
+        cli.mSessionName = "Codex";
+        TerminalSession legacy = addSession(RUNNING_PID);
+        legacy.mSessionName = "Shell [0]";
+
+        Assert.assertEquals("Shell [2]", nextShellName());
+        Assert.assertEquals("Shell [1]", custom.mSessionName);
+        Assert.assertEquals("SSH workstation", ssh.mSessionName);
+        Assert.assertEquals("Codex", cli.mSessionName);
+        Assert.assertEquals("Shell [0]", legacy.mSessionName);
+    }
+
     @Test
     @Config(sdk = {28, 33})
     public void testSidebarTouchOpensConfirmationForInactiveRow() throws Exception {
