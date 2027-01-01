@@ -5,22 +5,30 @@ The shortcut bar is shown below the terminal and stays above the software keyboa
 | Shortcut | Action |
 | --- | --- |
 | CLI | Starts or resumes WATTS Cloud or WATTS Local. Long press to choose again if a choice was remembered |
-| Shell | Starts a normal terminal session |
+| Shell | Returns to the most recently used local shell, and starts one only if there is none |
 | SSH | Connects to the remembered host, or asks for one. Long press to choose again if a host was remembered |
+| [Assistant](chatgpt.md) | Opens the Assistant. Long press to choose a conversation |
 | Sessions | Opens or closes the session drawer |
 | More | Opens the [More menu](#more-menu). Always shown on the right |
 
-This is the default. **[Assistant](chatgpt.md)** can be a fifth shortcut, see below. Long press it to choose a conversation.
+This is the default. A customized bar is kept as it is, also if it does not have Assistant.
 
 **CLI** and **Assistant** were named WATTS and ChatGPT up to v0.5.0. The labels no longer depend on the provider, but WATTS and
 ChatGPT are still the only ones. The stored ids are unchanged (`watts` and `chatgpt`), so existing configurations are kept.
 
 ### Sessions list
 
-Each session in the drawer has a close button (**X**). An exited session is closed immediately, and a running one after
-confirming to kill it. Closing another session does not switch the current one. Closing the last one also closes the app window,
-as before. A session that another app started in the background and that was never opened has no process yet, and must be opened
-before it can be closed.
+The **+** button of the drawer starts a new session. Long press it to name the session or to start a recovery session.
+**Terminal settings** at the bottom opens **Settings → Terminal**. New local shells are named `Shell [0]`, `Shell [1]` and so
+on, with the lowest free number. Icons show whether a session is a local shell, SSH, CLI, recovery or another command.
+
+Each session has a close button (**X**). An exited session is closed immediately, and a running one after
+confirming to kill it. Closing another session does not switch the current one. Closing the last one shows an empty workspace
+with **Start a shell**; the app stays open. A session that another app started in the background and that was never opened has
+no process yet, and must be opened before it can be closed.
+
+A line above the terminal shows the OmaTerm version and the name of the current session. The soft keyboard is hidden when the
+app is started; tap the terminal to show it.
 
 ## Navigation settings
 

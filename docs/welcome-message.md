@@ -90,5 +90,5 @@ The source is `app/src/main/res/raw/omaterm_clear.sh`, and `OmaTermShellIntegrat
   without open sessions.
 
 The source is `app/src/main/res/raw/omaterm_motd.sh`, and `OmaTermMotd` creates and updates the file. **Before changing the source,
-copy it** to a new file like `omaterm_motd_v1.sh`, which is the one of v0.4.0 and v0.5.0, and add that to
-`OmaTermMotd.STOCK_SCRIPTS`. Otherwise existing files are not recognized any more.
+copy it** to a new file like `omaterm_motd_v1.sh`, which is the one of v0.4.0 and v0.5.0, or `omaterm_motd_v2.sh`, which is
+the one of v0.5.1, and add that to `OmaTermMotd.STOCK_SCRIPTS`. Otherwise existing files are not recognized any more.

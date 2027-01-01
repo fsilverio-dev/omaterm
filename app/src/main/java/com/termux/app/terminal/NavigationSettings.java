@@ -29,8 +29,8 @@ public final class NavigationSettings {
         /** The More button is always shown after these, so it is not one of them. */
         SHORTCUT_BAR("shortcut_bar", 1, 5,
             Arrays.asList(NavigationAction.WATTS, NavigationAction.SHELL, NavigationAction.SSH,
-                NavigationAction.SESSIONS),
-            Collections.singletonList(NavigationAction.CHATGPT)),
+                NavigationAction.CHATGPT, NavigationAction.SESSIONS),
+            Collections.emptyList()),
 
         /** {@link NavigationAction#SETTINGS} is always shown after these, so it is not one of them. */
         MORE("more_menu", 0, Integer.MAX_VALUE,

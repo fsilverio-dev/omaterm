@@ -22,11 +22,14 @@ import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.shared.theme.ThemeUtils;
 import com.termux.terminal.TerminalSession;
 
+import java.io.File;
 import java.util.List;
 
 public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession> implements AdapterView.OnItemClickListener, AdapterView.OnItemLongClickListener {
 
     final TermuxActivity mActivity;
+
+    private File mLocalWattsExecutable;
 
     final StyleSpan boldSpan = new StyleSpan(Typeface.BOLD);
     final StyleSpan italicSpan = new StyleSpan(Typeface.ITALIC);
@@ -63,7 +66,14 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         String name = sessionAtRow.mSessionName;
         String sessionTitle = sessionAtRow.getTitle();
 
-        String numberPart = "[" + (position + 1) + "] ";
+        // Read once, since it is loaded from termux.properties.
+        if (mLocalWattsExecutable == null)
+            mLocalWattsExecutable = new LauncherSettings(mActivity)
+                .resolveLocalExecutable(LauncherSettings.readLocalExecutableProperty());
+        SessionKind kind = SessionKind.of(getItem(position).getExecutionCommand(), mLocalWattsExecutable);
+        sessionTitleView.setCompoundDrawablesRelativeWithIntrinsicBounds(kind.getIcon(), 0, 0, 0);
+
+        String numberPart = SessionKind.isDefaultShellName(name) ? "" : "[" + (position + 1) + "] ";
         String sessionNamePart = (TextUtils.isEmpty(name) ? "" : name);
         String sessionTitlePart = (TextUtils.isEmpty(sessionTitle) ? "" : ((sessionNamePart.isEmpty() ? "" : "\n") + sessionTitle));
 

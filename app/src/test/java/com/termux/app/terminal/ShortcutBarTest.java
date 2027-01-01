@@ -37,7 +37,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class ShortcutBarTest {
 
     private static final int[] ITEM_IDS = {
-        R.id.shortcut_watts, R.id.shortcut_shell, R.id.shortcut_ssh, R.id.shortcut_sessions, R.id.shortcut_more
+        R.id.shortcut_watts, R.id.shortcut_shell, R.id.shortcut_ssh, R.id.shortcut_chatgpt, R.id.shortcut_sessions,
+        R.id.shortcut_more
     };
 
     private int dpToPx(Context context, int dp) {
@@ -103,10 +104,9 @@ public class ShortcutBarTest {
         NavigationSettings settings = new NavigationSettings(context);
 
         settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.SHELL, false);
-        settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true);
         settings.move(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true);
         ShortcutBarController.updateShortcuts(items, settings.getItems(Menu.SHORTCUT_BAR));
-        Assert.assertEquals(Arrays.asList(R.id.shortcut_watts, R.id.shortcut_ssh, R.id.shortcut_chatgpt,
+        Assert.assertEquals(Arrays.asList(R.id.shortcut_watts, R.id.shortcut_chatgpt, R.id.shortcut_ssh,
             R.id.shortcut_sessions, R.id.shortcut_more), getVisibleIds(items));
 
         settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.WATTS, false);
@@ -118,7 +118,7 @@ public class ShortcutBarTest {
         settings.restoreDefaults();
         ShortcutBarController.updateShortcuts(items, settings.getItems(Menu.SHORTCUT_BAR));
         Assert.assertEquals(Arrays.asList(R.id.shortcut_watts, R.id.shortcut_shell, R.id.shortcut_ssh,
-            R.id.shortcut_sessions, R.id.shortcut_more), getVisibleIds(items));
+            R.id.shortcut_chatgpt, R.id.shortcut_sessions, R.id.shortcut_more), getVisibleIds(items));
     }
 
     @Test
@@ -128,7 +128,6 @@ public class ShortcutBarTest {
         View bar = LayoutInflater.from(context).inflate(R.layout.view_shortcut_bar, null);
         ViewGroup items = bar.findViewById(R.id.shortcut_bar_items);
         NavigationSettings settings = new NavigationSettings(context);
-        Assert.assertTrue(settings.setVisible(Menu.SHORTCUT_BAR, NavigationAction.CHATGPT, true));
         ShortcutBarController.updateShortcuts(items, settings.getItems(Menu.SHORTCUT_BAR));
 
         int width = dpToPx(context, 320);
@@ -143,7 +142,7 @@ public class ShortcutBarTest {
             Assert.assertEquals(1, ((TextView) item).getLineCount());
             usedWidth += item.getMeasuredWidth();
         }
-        Assert.assertEquals(Arrays.asList("CLI", "Shell", "SSH", "Sessions", "Assistant", "More"), labels);
+        Assert.assertEquals(Arrays.asList("CLI", "Shell", "SSH", "Assistant", "Sessions", "More"), labels);
         Assert.assertTrue(usedWidth <= width);
     }
 

@@ -531,9 +531,15 @@ These priorities supersede earlier release ordering.
 These requirements supersede conflicting earlier
 implementation priorities.
 
+### Continuous refinement
+
+Every future feature milestone includes continuous UI and performance refinement of what it touches.
+
 ### OMA-014 — Workspace and terminal UX
 
 Target: v0.6.0.
+
+**Status:** implemented. Tests, debug build and device acceptance are pending.
 
 - Shell opens the most recently used local shell.
 - Create a shell only when no local shell exists
@@ -561,6 +567,9 @@ Target: v0.6.0.
 - Preserve user-modified welcome messages.
 
 ### OMA-011B — Assistant and SSH acceptance
+
+**Status:** automated validation passed (all Gradle tests and the debug build, reported by the owner). Physical-device
+acceptance is **pending**.
 
 - Validate the optional embedded Assistant.
 - Preserve terminal sessions when switching views.

@@ -179,6 +179,46 @@ public class SessionCloseTest {
         Assert.assertSame(second, mActivity.getCurrentSession());
     }
 
+    @Test
+    public void testClosingTheLastSessionKeepsTheActivity() throws Exception {
+        TerminalSession session = addSession(EXITED);
+        mActivity.mTerminalView.attachSession(session);
+
+        clickClose(getRow(0));
+        assertSessions();
+        Assert.assertNull(mActivity.getCurrentSession());
+        Assert.assertEquals(View.INVISIBLE, mActivity.mTerminalView.getVisibility());
+        Assert.assertFalse(mActivity.isFinishing());
+    }
+
+    private TerminalSession addShell(int pid) throws Exception {
+        TerminalSession session = addSession(pid);
+        mShellManager.mTermuxSessions.get(mShellManager.mTermuxSessions.size() - 1)
+            .getExecutionCommand().arguments = new String[]{"-bash"};
+        return session;
+    }
+
+    @Test
+    public void testShellResumesTheMostRecentlyUsedLocalShell() throws Exception {
+        mActivity.setContentView(R.layout.activity_termux);
+        TerminalSession first = addShell(RUNNING_PID);
+        TerminalSession second = addShell(RUNNING_PID);
+        TerminalSession command = addSession(RUNNING_PID);
+
+        mClient.setCurrentSession(second);
+        mClient.setCurrentSession(first);
+        mClient.setCurrentSession(command);
+        mClient.openLocalShell();
+        Assert.assertSame(first, mActivity.getCurrentSession());
+        assertSessions(first, second, command);
+
+        // An exited shell is not resumed.
+        setPid(first, EXITED);
+        mClient.setCurrentSession(command);
+        mClient.openLocalShell();
+        Assert.assertSame(second, mActivity.getCurrentSession());
+    }
+
     /** Pid 0 must never be killed, since that is the process group of the app. */
     @Test
     public void testSessionWithoutProcessIsKept() throws Exception {

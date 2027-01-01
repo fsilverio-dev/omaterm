@@ -46,6 +46,11 @@
 
     <!-- Terminal Sidebar and Shortcuts -->
     <string name="action_new_session">New session</string>
+    <string name="session_name_shell" translatable="false">Shell [%1$d]</string>
+    <string name="action_terminal_settings">Terminal settings</string>
+    <string name="msg_empty_workspace">No open sessions</string>
+    <string name="action_start_shell">Start a shell</string>
+    <string name="workspace_version" translatable="false">&OMATERM_APP_NAME; v%1$s</string>
     <string name="action_new_session_failsafe">Failsafe</string>
     <string name="title_max_terminals_reached">Max terminals reached</string>
     <string name="msg_max_terminals_reached">Close down existing ones before creating new.</string>

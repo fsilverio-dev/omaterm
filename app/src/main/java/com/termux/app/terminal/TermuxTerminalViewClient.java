@@ -594,8 +594,10 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
             // Clear any previous flags to disable soft keyboard in case setting updated
             KeyboardUtils.clearDisableSoftKeyboardFlags(mActivity);
 
-            // If soft keyboard is to be hidden on startup
-            if (isStartup && mActivity.getProperties().shouldSoftKeyboardBeHiddenOnStartup()) {
+            // The keyboard stays hidden on launch until the terminal is tapped. The property also keeps it hidden on
+            // later resumes.
+            if (isStartup && (mActivity.isOnResumeAfterOnCreate() ||
+                mActivity.getProperties().shouldSoftKeyboardBeHiddenOnStartup())) {
                 Logger.logVerbose(LOG_TAG, "Hiding soft keyboard on startup");
                 // Required to keep keyboard hidden when Termux app is switched back from another app
                 KeyboardUtils.setSoftKeyboardAlwaysHiddenFlags(mActivity);
@@ -642,6 +644,13 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
             mActivity.getTerminalView().requestFocus();
             mActivity.getTerminalView().postDelayed(getShowSoftKeyboardRunnable(), 300);
         }
+    }
+
+    /** Give the terminal view the focus, without showing the soft keyboard for that. */
+    public void focusTerminalWithoutKeyboard() {
+        if (mActivity.getTerminalView().hasFocus()) return;
+        mShowSoftKeyboardIgnoreOnce = true;
+        mActivity.getTerminalView().requestFocus();
     }
 
     private Runnable getShowSoftKeyboardRunnable() {

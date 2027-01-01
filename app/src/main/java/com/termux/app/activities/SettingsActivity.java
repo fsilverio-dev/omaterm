@@ -17,6 +17,7 @@ import com.termux.R;
 import com.termux.app.OmaTermInfo;
 import com.termux.app.fragments.settings.ChatGptPreferencesFragment;
 import com.termux.app.fragments.settings.SshPreferencesFragment;
+import com.termux.app.fragments.settings.TermuxPreferencesFragment;
 import com.termux.app.fragments.settings.WattsPreferencesFragment;
 import com.termux.shared.activities.ReportActivity;
 import com.termux.shared.file.FileUtils;
@@ -40,6 +41,7 @@ public class SettingsActivity extends AppCompatActivity {
     public static final String PAGE_WATTS = "watts";
     public static final String PAGE_SSH = "ssh";
     public static final String PAGE_CHATGPT = "chatgpt";
+    public static final String PAGE_TERMINAL = "terminal";
 
     @NonNull
     public static Intent newInstance(@NonNull Context context, @NonNull String page) {
@@ -53,6 +55,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (PAGE_WATTS.equals(page)) return new WattsPreferencesFragment();
         if (PAGE_SSH.equals(page)) return new SshPreferencesFragment();
         if (PAGE_CHATGPT.equals(page)) return new ChatGptPreferencesFragment();
+        if (PAGE_TERMINAL.equals(page)) return new TermuxPreferencesFragment();
         return new RootPreferencesFragment();
     }
 

@@ -44,7 +44,7 @@ final class OmaTermMotd {
      * of the previous one must be added here, and never be changed.
      */
     @RawRes
-    private static final int[] STOCK_SCRIPTS = {R.raw.omaterm_motd, R.raw.omaterm_motd_v1};
+    private static final int[] STOCK_SCRIPTS = {R.raw.omaterm_motd, R.raw.omaterm_motd_v2, R.raw.omaterm_motd_v1};
     /** Larger than all of these, so that other files are not read. */
     private static final int MAX_STOCK_LENGTH = 8 * 1024;
 

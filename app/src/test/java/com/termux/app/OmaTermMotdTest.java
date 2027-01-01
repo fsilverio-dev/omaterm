@@ -179,6 +179,23 @@ public class OmaTermMotdTest {
         }
     }
 
+    /** The banner of v0.5.1, which did not list Assistant. */
+    @Test
+    public void testUnmodifiedPreviousBannerIsMigrated() throws Exception {
+        setInitialized();
+        String previous = new String(OmaTermMotd.getScript(mContext, R.raw.omaterm_motd_v2), StandardCharsets.UTF_8);
+        Assert.assertTrue(previous, previous.contains("'CLI'") && !previous.contains("Assistant"));
+
+        writeMotd(previous.replace("'" + BuildConfig.OMATERM_VERSION_NAME + "'", "'0.5.1'"));
+        initialize();
+        assertDefaultMotd();
+
+        writeMotd(previous + "echo mine\n");
+        initialize();
+        Assert.assertEquals(previous + "echo mine\n",
+            new String(Files.readAllBytes(mMotd.toPath()), StandardCharsets.UTF_8));
+    }
+
     @Test
     public void testChangedStockMotdIsUnchanged() throws Exception {
         setInitialized();
@@ -241,10 +258,11 @@ public class OmaTermMotdTest {
             GREEN + ">_" + RESET + " " + BOLD + "OmaTerm" + RESET +
             " v" + BuildConfig.OMATERM_VERSION_NAME + "\n\n" +
             "Mobile engineering environment\n\n" +
-            GREEN + "CLI     " + RESET + "  AI runtime\n" +
-            GREEN + "Shell   " + RESET + "  Local terminal\n" +
-            GREEN + "SSH     " + RESET + "  Remote engineering\n" +
-            GREEN + "Sessions" + RESET + "  Workspace management\n\n" +
+            GREEN + "CLI      " + RESET + " AI runtime\n" +
+            GREEN + "Shell    " + RESET + " Local terminal\n" +
+            GREEN + "SSH      " + RESET + " Remote engineering\n" +
+            GREEN + "Assistant" + RESET + " AI conversations\n" +
+            GREEN + "Sessions " + RESET + " Workspace management\n\n" +
             "Powered by Termux\n\n", output);
 
         for (String line : output.split("\n")) {
