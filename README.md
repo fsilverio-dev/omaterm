@@ -8,6 +8,14 @@ OmaTerm provides the Android terminal foundation for W.A.T.T.S. Mobile. The goal
 
 OmaTerm is an **independent community project**. It is not an official Termux or Omarchy release.
 
+## Product direction — after v0.6.0
+
+OmaTerm is evolving into a private, all-in-one Android development environment: local and remote terminals, provider-independent CLI profiles, a native Assistant, optional IDE and on-device inference. Keep the terminal functional without an account or network. WATTS remains the shared orchestration runtime; OmaTerm should reuse its interfaces and knowledge conventions rather than build a second autonomous execution engine.
+
+The next Assistant phase is planned only after the stable v0.6.0 private release and owner acceptance on the Galaxy M51. The first Assistant launch will offer OpenAI, Anthropic, Google or **Local / Skip sign-in**; settings will permit changing the provider and credentials. Native conversations will be owned by OmaTerm, using only supported inference interfaces. Browser-backed ChatGPT remains available for existing account conversations and bookmarks, not as a mechanism for importing private history.
+
+**Local AI** will have a recommended first-run small model (installed explicitly or supplied by a verified optional setup package, with no compulsory model weights inside the APK), local model selection/import, editable instructions and a user-extensible Markdown knowledge directory. The Assistant should retrieve relevant OmaTerm, Termux, SSH, command and library documentation for each task, then gradually learn to propose and use supported app capabilities with explicit approval for consequential operations. Local context stays local unless the user explicitly chooses to send it to a remote provider. See the [post-v0.6.0 Assistant and local AI plan](ROADMAP.md#post-v060--native-assistant-and-local-ai).
+
 ## Scope
 
 - **Visual-first:** Native Android UI styling, icons, spacing, extra-key appearance, terminal palettes, and session presentation.
