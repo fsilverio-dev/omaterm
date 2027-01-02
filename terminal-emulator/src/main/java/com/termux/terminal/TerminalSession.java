@@ -51,8 +51,8 @@ public final class TerminalSession extends TerminalOutput {
      */
     static final int INPUT_CAPACITY_BYTES = 256 * 1024;
     final ByteQueue mTerminalToProcessIOQueue = new ByteQueue(INPUT_CAPACITY_BYTES);
-    // Leave space in the same FIFO even when user input is saturated.
-    static final int USER_INPUT_CAPACITY_BYTES = INPUT_CAPACITY_BYTES - 4 * 1024;
+    /** Maximum size of a user input batch, leaving space for terminal replies. */
+    public static final int USER_INPUT_CAPACITY_BYTES = INPUT_CAPACITY_BYTES - 4 * 1024;
     private final AtomicBoolean mInputRejectionReported = new AtomicBoolean();
     private boolean mProtocolRejectionReported;
     private static final ThreadLocal<byte[]> UTF8_INPUT_BUFFER = new ThreadLocal<byte[]>() {

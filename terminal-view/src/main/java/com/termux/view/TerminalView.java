@@ -427,8 +427,31 @@ public final class TerminalView extends View {
                     mClient.logInfo(LOG_TAG, "IME: deleteSurroundingText(" + leftLength + ", " + rightLength + ")");
                 }
                 // The stock Samsung keyboard with 'Auto check spelling' enabled sends leftLength > 1.
-                KeyEvent deleteKey = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL);
-                for (int i = 0; i < leftLength; i++) sendKeyEvent(deleteKey);
+                if (leftLength > 0) {
+                    if (!isFocused()) return false;
+                    if (leftLength > TerminalSession.USER_INPUT_CAPACITY_BYTES) {
+                        target.reportInputRejected();
+                        return false;
+                    }
+
+                    StringBuilder deletion = new StringBuilder(leftLength);
+                    for (int i = 0; i < leftLength; i++) {
+                        // Read per key so one-shot extra-key modifiers apply only once.
+                        int modifiers = 0;
+                        if (mClient.readControlKey()) modifiers |= KeyHandler.KEYMOD_CTRL;
+                        if (mClient.readAltKey()) modifiers |= KeyHandler.KEYMOD_ALT;
+                        if (mClient.readShiftKey()) modifiers |= KeyHandler.KEYMOD_SHIFT;
+                        deletion.append(KeyHandler.getCode(KeyEvent.KEYCODE_DEL, modifiers,
+                            mEmulator.isCursorKeysApplicationMode(), mEmulator.isKeypadApplicationMode()));
+                        if (deletion.length() > TerminalSession.USER_INPUT_CAPACITY_BYTES) {
+                            target.reportInputRejected();
+                            return false;
+                        }
+                    }
+                    if (!target.tryWriteInput(deletion)) return false;
+                    stopTextSelectionMode();
+                    mEmulator.setCursorBlinkState(true);
+                }
                 return super.deleteSurroundingText(leftLength, rightLength);
             }
 

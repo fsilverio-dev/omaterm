@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.SystemClock;
+import android.text.Selection;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -818,6 +819,62 @@ public class NavigationDispatchTest {
         }
     }
 
+
+    @Test
+    public void testImeDeletionRejectsWholeOperationAndRetriesWithComposition() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        showSession(null);
+        ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
+        mActivity.setTheme(R.style.Theme_TermuxActivity_DayNight_NoActionBar);
+        LinearLayout host = new LinearLayout(mActivity);
+        mActivity.mTerminalView.setTextSize(24);
+        host.addView(mActivity.mTerminalView, new LinearLayout.LayoutParams(-1, -1));
+        mActivity.setContentView(host);
+        mActivityController.visible().windowFocusChanged(true);
+        View decor = mActivity.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 480, 800);
+        mActivity.mTerminalView.setFocusableInTouchMode(true);
+        Assert.assertTrue(mActivity.mTerminalView.requestFocus());
+        mActivity.mTerminalView.mTermSession = session;
+        mActivity.mTerminalView.mEmulator = session.getEmulator();
+        ReflectionHelpers.setField(session, "mShellPid", 12345);
+        int capacity = ReflectionHelpers.getStaticField(TerminalSession.class, "USER_INPUT_CAPACITY_BYTES");
+        byte[] prefill = new byte[capacity - 1];
+        Arrays.fill(prefill, (byte) 'x');
+        session.write(prefill, 0, prefill.length);
+        Object queue = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+
+        BaseInputConnection ime = (BaseInputConnection) mActivity.mTerminalView.onCreateInputConnection(new EditorInfo());
+        ime.getEditable().append("ab");
+        Selection.setSelection(ime.getEditable(), 2);
+        Assert.assertTrue(ime.setComposingText("draft", 1));
+
+        boolean accepted = ime.deleteSurroundingText(2, 0);
+        String queued = readTerminalInput(queue, capacity);
+        Assert.assertEquals(prefill.length, queued.length());
+        Assert.assertEquals(new String(prefill, StandardCharsets.UTF_8), queued);
+        Assert.assertFalse(accepted);
+        Assert.assertEquals("abdraft", ime.getEditable().toString());
+        Assert.assertEquals(7, Selection.getSelectionStart(ime.getEditable()));
+        Assert.assertEquals(2, BaseInputConnection.getComposingSpanStart(ime.getEditable()));
+
+        Assert.assertTrue(ime.deleteSurroundingText(2, 0));
+        Assert.assertEquals("\u007f\u007f", readTerminalInput(queue));
+        Assert.assertEquals("draft", ime.getEditable().toString());
+        Assert.assertTrue(ime.finishComposingText());
+        Assert.assertEquals("draft", readTerminalInput(queue));
+        Assert.assertTrue(ime.deleteSurroundingText(1, 0));
+        Assert.assertEquals("\u007f", readTerminalInput(queue));
+
+        Assert.assertFalse(ime.deleteSurroundingText(Integer.MAX_VALUE, 0));
+        ime.getEditable().append("a😺");
+        Selection.setSelection(ime.getEditable(), ime.getEditable().length());
+        Assert.assertTrue(ime.deleteSurroundingTextInCodePoints(1, 0));
+        Assert.assertEquals("a", ime.getEditable().toString());
+        Assert.assertEquals("", readTerminalInput(queue));
+    }
 
     @Test
     public void testImeCommitRejectsWholeOperationAndRetriesWithComposition() throws Exception {
