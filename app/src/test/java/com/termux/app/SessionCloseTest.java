@@ -615,6 +615,40 @@ public class SessionCloseTest {
         Assert.assertFalse(ime.isSoftInputVisible());
     }
 
+    @Test
+    @Config(shadows = ShadowTerminalPty.class)
+    public void testDelayedKeyboardShowIsCancelledOnSessionSwitchAndRunsForFreshAction() throws Exception {
+        ShadowInputMethodManager ime = setUpKeyboardWorkspace();
+        ShortcutBarController shortcuts = new ShortcutBarController(mActivity);
+        ReflectionHelpers.setField(mActivity, "mShortcutBarController", shortcuts);
+        TerminalSession first = addSession(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID);
+        TerminalSession second = addSession(TerminalFixtures.createSession(80, 24, 100), RUNNING_PID);
+        mClient.setCurrentSession(first);
+        Object sharedProperties = ReflectionHelpers.getField(mActivity.getProperties(), "mSharedProperties");
+        java.util.Map<String, Object> properties = ReflectionHelpers.getField(sharedProperties, "mMap");
+        properties.put("soft-keyboard-toggle-behaviour", "enable/disable");
+
+        scheduleDelayedKeyboardShow(shortcuts);
+        mClient.setCurrentSession(second);
+        mClient.setCurrentSession(first);
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+
+        scheduleDelayedKeyboardShow(shortcuts);
+        ShadowLooper.idleMainLooper(499, TimeUnit.MILLISECONDS);
+        Assert.assertFalse(ime.isSoftInputVisible());
+        ShadowLooper.idleMainLooper(1, TimeUnit.MILLISECONDS);
+        Assert.assertTrue(ime.isSoftInputVisible());
+    }
+
+    private void scheduleDelayedKeyboardShow(ShortcutBarController shortcuts) {
+        KeyboardUtils.disableSoftKeyboard(mActivity, mActivity.mTerminalView);
+        ReflectionHelpers.setField(mActivity.mTermuxTerminalViewClient, "mShowSoftKeyboardWithDelayOnce", true);
+        shortcuts.run(NavigationAction.KEYBOARD);
+        ShadowLooper.idleMainLooper();
+        Assert.assertNotNull(ReflectionHelpers.getField(mActivity.mTermuxTerminalViewClient, "mPendingKeyboardShow"));
+    }
+
     /** Pid 0 must never be killed, since that is the process group of the app. */
     @Test
     public void testSessionWithoutProcessIsKept() throws Exception {

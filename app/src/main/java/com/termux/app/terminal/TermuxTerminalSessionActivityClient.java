@@ -215,6 +215,12 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     }
 
     @Override
+    public void onProtocolResponseRejected(@NonNull TerminalSession session) {
+        super.onProtocolResponseRejected(session);
+        showInputFailure(session, R.string.msg_terminal_protocol_response_rejected);
+    }
+
+    @Override
     public void onInputDeliveryFailed(@NonNull TerminalSession session, @NonNull IOException error) {
         super.onInputDeliveryFailed(session, error);
         showInputFailure(session, R.string.msg_terminal_input_delivery_failed);

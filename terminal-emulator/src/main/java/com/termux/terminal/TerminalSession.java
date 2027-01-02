@@ -51,15 +51,22 @@ public final class TerminalSession extends TerminalOutput {
      */
     static final int INPUT_CAPACITY_BYTES = 256 * 1024;
     final ByteQueue mTerminalToProcessIOQueue = new ByteQueue(INPUT_CAPACITY_BYTES);
-    private boolean mInputRejectionReported;
-    /** Buffer to write translate code points into utf8 before writing to mTerminalToProcessIOQueue */
-    private final byte[] mUtf8InputBuffer = new byte[5];
+    // Leave space in the same FIFO even when user input is saturated.
+    static final int USER_INPUT_CAPACITY_BYTES = INPUT_CAPACITY_BYTES - 4 * 1024;
+    private final AtomicBoolean mInputRejectionReported = new AtomicBoolean();
+    private boolean mProtocolRejectionReported;
+    private static final ThreadLocal<byte[]> UTF8_INPUT_BUFFER = new ThreadLocal<byte[]>() {
+        @Override
+        protected byte[] initialValue() {
+            return new byte[5];
+        }
+    };
 
     /** Callback which gets notified when a session finishes or changes title. */
     TerminalSessionClient mClient;
 
     /** The pid of the shell process. 0 if not started and -1 if finished running. */
-    int mShellPid;
+    volatile int mShellPid;
 
     /** The exit status of the shell process. Only valid if ${@link #mShellPid} is -1. */
     int mShellExitStatus;
@@ -163,14 +170,8 @@ public final class TerminalSession extends TerminalOutput {
         new Thread("TermSessionOutputWriter[pid=" + mShellPid + "]") {
             @Override
             public void run() {
-                final byte[] buffer = new byte[4096];
-                // Only this writer can wait for the PTY. The queue lock is released before writing.
                 try (FileOutputStream termOut = new FileOutputStream(terminalFileDescriptor)) {
-                    while (true) {
-                        int bytesToWrite = mTerminalToProcessIOQueue.read(buffer, true);
-                        if (bytesToWrite == -1) return;
-                        termOut.write(buffer, 0, bytesToWrite);
-                    }
+                    TerminalInputWriter.drain(mTerminalToProcessIOQueue, termOut);
                 } catch (IOException e) {
                     // A partial PTY write cannot be retried without risking duplicate input.
                     if (mTerminalToProcessIOQueue.close())
@@ -199,23 +200,41 @@ public final class TerminalSession extends TerminalOutput {
     }
 
     /** Encode a text input and report whether the whole write was accepted. */
-    public boolean tryWriteInput(String input) {
-        byte[] data = input.getBytes(StandardCharsets.UTF_8);
+    public boolean tryWriteInput(CharSequence input) {
+        if (input.length() > USER_INPUT_CAPACITY_BYTES) {
+            reportInputRejected();
+            return false;
+        }
+        byte[] data = input.toString().getBytes(StandardCharsets.UTF_8);
         return tryWriteInput(data, 0, data.length);
     }
 
     private boolean tryWriteInput(byte[] data, int offset, int count) {
         if (mShellPid <= 0) return false;
         if (count == 0) return true;
-        if (mTerminalToProcessIOQueue.offer(data, offset, count)) {
-            mInputRejectionReported = false;
+        if (mTerminalToProcessIOQueue.offer(data, offset, count, USER_INPUT_CAPACITY_BYTES)) {
+            mInputRejectionReported.set(false);
             return true;
         }
-        if (!mInputRejectionReported) {
-            mInputRejectionReported = true;
-            mClient.onInputRejected(this);
-        }
+        reportInputRejected();
         return false;
+    }
+
+    @Override
+    public void reportInputRejected() {
+        if (mInputRejectionReported.compareAndSet(false, true)) mClient.onInputRejected(this);
+    }
+
+    @Override
+    void writeProtocolResponse(byte[] data, int offset, int count) {
+        if (mShellPid <= 0) return;
+        if (mTerminalToProcessIOQueue.offer(data, offset, count)) {
+            mProtocolRejectionReported = false;
+        } else if (!mProtocolRejectionReported) {
+            // Preserve accepted input. Report the lost reply once per overflow episode.
+            mProtocolRejectionReported = true;
+            mClient.onProtocolResponseRejected(this);
+        }
     }
 
     /** Write the Unicode code point to the terminal encoded in UTF-8. */
@@ -225,34 +244,35 @@ public final class TerminalSession extends TerminalOutput {
             throw new IllegalArgumentException("Invalid code point: " + codePoint);
         }
 
+        byte[] utf8InputBuffer = UTF8_INPUT_BUFFER.get();
         int bufferPosition = 0;
-        if (prependEscape) mUtf8InputBuffer[bufferPosition++] = 27;
+        if (prependEscape) utf8InputBuffer[bufferPosition++] = 27;
 
         if (codePoint <= /* 7 bits */0b1111111) {
-            mUtf8InputBuffer[bufferPosition++] = (byte) codePoint;
+            utf8InputBuffer[bufferPosition++] = (byte) codePoint;
         } else if (codePoint <= /* 11 bits */0b11111111111) {
             /* 110xxxxx leading byte with leading 5 bits */
-            mUtf8InputBuffer[bufferPosition++] = (byte) (0b11000000 | (codePoint >> 6));
+            utf8InputBuffer[bufferPosition++] = (byte) (0b11000000 | (codePoint >> 6));
             /* 10xxxxxx continuation byte with following 6 bits */
-            mUtf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | (codePoint & 0b111111));
+            utf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | (codePoint & 0b111111));
         } else if (codePoint <= /* 16 bits */0b1111111111111111) {
             /* 1110xxxx leading byte with leading 4 bits */
-            mUtf8InputBuffer[bufferPosition++] = (byte) (0b11100000 | (codePoint >> 12));
+            utf8InputBuffer[bufferPosition++] = (byte) (0b11100000 | (codePoint >> 12));
             /* 10xxxxxx continuation byte with following 6 bits */
-            mUtf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | ((codePoint >> 6) & 0b111111));
+            utf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | ((codePoint >> 6) & 0b111111));
             /* 10xxxxxx continuation byte with following 6 bits */
-            mUtf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | (codePoint & 0b111111));
+            utf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | (codePoint & 0b111111));
         } else { /* We have checked codePoint <= 1114111 above, so we have max 21 bits = 0b111111111111111111111 */
             /* 11110xxx leading byte with leading 3 bits */
-            mUtf8InputBuffer[bufferPosition++] = (byte) (0b11110000 | (codePoint >> 18));
+            utf8InputBuffer[bufferPosition++] = (byte) (0b11110000 | (codePoint >> 18));
             /* 10xxxxxx continuation byte with following 6 bits */
-            mUtf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | ((codePoint >> 12) & 0b111111));
+            utf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | ((codePoint >> 12) & 0b111111));
             /* 10xxxxxx continuation byte with following 6 bits */
-            mUtf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | ((codePoint >> 6) & 0b111111));
+            utf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | ((codePoint >> 6) & 0b111111));
             /* 10xxxxxx continuation byte with following 6 bits */
-            mUtf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | (codePoint & 0b111111));
+            utf8InputBuffer[bufferPosition++] = (byte) (0b10000000 | (codePoint & 0b111111));
         }
-        write(mUtf8InputBuffer, 0, bufferPosition);
+        write(utf8InputBuffer, 0, bufferPosition);
     }
 
     public TerminalEmulator getEmulator() {

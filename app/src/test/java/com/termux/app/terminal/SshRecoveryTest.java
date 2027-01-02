@@ -8,6 +8,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import com.termux.R;
+import com.termux.app.TermuxActivity;
+import com.termux.terminal.TerminalSession;
+import com.termux.view.TerminalView;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -19,10 +22,12 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** The SSH and WATTS Cloud shortcuts share one instance of this. */
@@ -82,6 +87,44 @@ public class SshRecoveryTest {
     private void click(int button) {
         getDialog().getButton(button).performClick();
         ShadowLooper.idleMainLooper();
+    }
+
+    @Test
+    public void testProductionWorkspaceCaptureAndControllerCancellation() throws Exception {
+        TermuxActivity activity = Robolectric.buildActivity(TermuxActivity.class).get();
+        ReflectionHelpers.setField(activity, "mIsVisible", true);
+        TerminalView terminal = new TerminalView(activity, null);
+        ReflectionHelpers.setField(activity, "mTerminalView", terminal);
+        TerminalSession first = TerminalFixtures.createSession(80, 24, 100);
+        TerminalSession second = TerminalFixtures.createSession(80, 24, 100);
+        terminal.attachSession(first);
+
+        ShortcutBarController controller = new ShortcutBarController(activity);
+        SshRecovery recovery = ReflectionHelpers.getField(controller, "mSshRecovery");
+        ReflectionHelpers.setField(recovery, "mBackground", (Executor) mBackground::add);
+        ReflectionHelpers.setField(recovery, "mProbe", (SshRecovery.Probe) ssh ->
+            new SshHealth.Result(SshHealth.Status.HEALTHY, "fixture"));
+
+        // Without the controller registered, only the production workspace capture can reject this result.
+        recovery.runIfHealthy(mRuns::incrementAndGet);
+        Assert.assertEquals(1, mBackground.size());
+        terminal.attachSession(second);
+        activity.onWorkspaceChanged();
+        terminal.attachSession(first);
+        activity.onWorkspaceChanged();
+        finishChecks();
+        Assert.assertEquals(0, mRuns.get());
+        recovery.runIfHealthy(mRuns::incrementAndGet);
+        Assert.assertEquals(1, mRuns.get());
+
+        ReflectionHelpers.setField(activity, "mShortcutBarController", controller);
+        recovery.onInstallFinished(false); // Queue a fresh check and attach a request to it.
+        recovery.runIfHealthy(mRuns::incrementAndGet);
+        Assert.assertNotNull(ReflectionHelpers.getField(recovery, "mPendingResult"));
+        activity.onWorkspaceChanged();
+        Assert.assertNull(ReflectionHelpers.getField(recovery, "mPendingResult"));
+        finishChecks();
+        Assert.assertEquals(1, mRuns.get());
     }
 
     @Test

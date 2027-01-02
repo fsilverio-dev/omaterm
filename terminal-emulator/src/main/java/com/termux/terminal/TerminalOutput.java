@@ -15,6 +15,22 @@ public abstract class TerminalOutput {
     /** Write bytes to the terminal client. */
     public abstract void write(byte[] data, int offset, int count);
 
+    /** Write a complete terminal-generated reply, independently of the user input limit. */
+    void writeProtocolResponse(String response) {
+        byte[] data = response.getBytes(StandardCharsets.UTF_8);
+        writeProtocolResponse(data, 0, data.length);
+    }
+
+    void writeProtocolResponse(byte[] data, int offset, int count) {
+        write(data, offset, count);
+    }
+
+    int getInputCapacity() {
+        return TerminalSession.USER_INPUT_CAPACITY_BYTES;
+    }
+
+    void reportInputRejected() {}
+
     /** Notify the terminal client that the terminal title has changed. */
     public abstract void titleChanged(String oldTitle, String newTitle);
 

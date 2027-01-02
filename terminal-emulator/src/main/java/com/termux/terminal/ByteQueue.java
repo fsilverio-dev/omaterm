@@ -1,6 +1,6 @@
 package com.termux.terminal;
 
-/** A circular byte buffer allowing one producer and one consumer thread. */
+/** A circular byte buffer allowing multiple producers and one consumer thread. */
 final class ByteQueue {
 
     private final int mCapacity;
@@ -92,7 +92,11 @@ final class ByteQueue {
 
     /** Offer all bytes without waiting for the consumer, or leave the queue unchanged. */
     synchronized boolean offer(byte[] buffer, int offset, int count) {
-        if (!mOpen || count > mCapacity - mStoredBytes) return false;
+        return offer(buffer, offset, count, mCapacity);
+    }
+
+    synchronized boolean offer(byte[] buffer, int offset, int count, int limit) {
+        if (!mOpen || count > limit - mStoredBytes) return false;
         if (count > 0) enqueue(buffer, offset, count);
         return true;
     }

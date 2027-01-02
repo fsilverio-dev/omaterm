@@ -569,5 +569,6 @@
     <string name="about_preference_summary">Version, licences and contributors</string>
 
     <string name="msg_terminal_input_rejected">Terminal could not accept input. Wait for it to respond, or paste a smaller selection.</string>
+    <string name="msg_terminal_protocol_response_rejected">The terminal could not queue a reply. The application in this session may need to retry its request.</string>
     <string name="msg_terminal_input_delivery_failed">The terminal stopped accepting queued input. Check what reached the session before retrying.</string>
 </resources>

@@ -91,11 +91,7 @@ public class TermuxPluginUtils {
                 Logger.logDebugExtended(logTag, ExecutionCommand.getExecutionOutputLogString(executionCommand, true, true, isExecutionCommandLoggingEnabled));
 
                 // Flash and send notification for the error
-                sendPluginCommandErrorNotification(context, logTag, null,
-                    ResultData.getErrorsListMinimalString(resultData),
-                    ExecutionCommand.getExecutionCommandMarkdownString(executionCommand),
-                    false, true, TermuxUtils.AppInfoMode.TERMUX_AND_CALLING_PACKAGE,true,
-                    executionCommand.resultConfig.resultPendingIntent != null ? executionCommand.resultConfig.resultPendingIntent.getCreatorPackage(): null);
+                notifyPluginExecutionError(context, logTag, executionCommand, false);
             }
 
         }
@@ -158,7 +154,6 @@ public class TermuxPluginUtils {
 
         logTag = DataUtils.getDefaultIfNull(logTag, LOG_TAG);
         Error error;
-        ResultData resultData = executionCommand.resultData;
 
         if (!executionCommand.isStateFailed()) {
             Logger.logWarn(logTag, executionCommand.getCommandIdAndLabelLogString() + ": Ignoring call to processPluginExecutionCommandError() since the execution command is not in ExecutionState.FAILED");
@@ -187,7 +182,7 @@ public class TermuxPluginUtils {
                 executionCommand.resultConfig, executionCommand.resultData, isExecutionCommandLoggingEnabled);
             if (error != null) {
                 // error will be added to existing Errors
-                resultData.setStateFailed(error);
+                executionCommand.resultData.setStateFailed(error);
                 Logger.logErrorPrivateExtended(logTag, ExecutionCommand.getExecutionOutputLogString(executionCommand, true, true, isExecutionCommandLoggingEnabled));
                 forceNotification = true;
             }
@@ -197,11 +192,16 @@ public class TermuxPluginUtils {
         }
 
         // Flash and send notification for the error
+        notifyPluginExecutionError(context, logTag, executionCommand, forceNotification);
+    }
+
+    private static void notifyPluginExecutionError(Context context, String logTag,
+                                                   ExecutionCommand command, boolean forceNotification) {
         sendPluginCommandErrorNotification(context, logTag, null,
-            ResultData.getErrorsListMinimalString(resultData),
-            ExecutionCommand.getExecutionCommandMarkdownString(executionCommand),
+            "Plugin execution error (" + command.resultData.getErrCode() + ")",
+            command.getPluginErrorReport(),
             forceNotification, true, TermuxUtils.AppInfoMode.TERMUX_AND_CALLING_PACKAGE, true,
-            executionCommand.resultConfig.resultPendingIntent != null ? executionCommand.resultConfig.resultPendingIntent.getCreatorPackage(): null);
+            command.resultConfig.resultPendingIntent != null ? command.resultConfig.resultPendingIntent.getCreatorPackage() : null);
     }
 
     /** Set variables which will be used by {@link ResultSender#sendCommandResultData(Context, String, String, ResultConfig, ResultData, boolean)}

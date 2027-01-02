@@ -353,7 +353,7 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
 
 
     @Override
-    public boolean onCodePoint(final int codePoint, boolean ctrlDown, TerminalSession session) {
+    public boolean onCodePoint(final int codePoint, boolean ctrlDown, TerminalSession session, StringBuilder translated) {
         if (mVirtualFnKeyDown) {
             int resultingKeyCode = -1;
             int resultingCodePoint = -1;
@@ -449,9 +449,15 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
 
             if (resultingKeyCode != -1) {
                 TerminalEmulator term = session.getEmulator();
-                session.write(KeyHandler.getCode(resultingKeyCode, 0, term.isCursorKeysApplicationMode(), term.isKeypadApplicationMode()));
+                String key = KeyHandler.getCode(resultingKeyCode, 0, term.isCursorKeysApplicationMode(), term.isKeypadApplicationMode());
+                if (translated == null) session.write(key);
+                else if (key != null) translated.append(key);
             } else if (resultingCodePoint != -1) {
-                session.writeCodePoint(altDown, resultingCodePoint);
+                if (translated == null) session.writeCodePoint(altDown, resultingCodePoint);
+                else {
+                    if (altDown) translated.append((char) 27);
+                    translated.appendCodePoint(resultingCodePoint);
+                }
             }
             return true;
         } else if (ctrlDown) {

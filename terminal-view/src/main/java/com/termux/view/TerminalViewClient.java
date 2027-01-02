@@ -60,7 +60,8 @@ public interface TerminalViewClient {
 
 
 
-    boolean onCodePoint(int codePoint, boolean ctrlDown, TerminalSession session);
+    /** When translated is supplied, append mapped terminal input to the pending IME operation. */
+    boolean onCodePoint(int codePoint, boolean ctrlDown, TerminalSession session, StringBuilder translated);
 
 
     void onEmulatorSet();

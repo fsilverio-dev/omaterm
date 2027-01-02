@@ -353,6 +353,13 @@ public class ExecutionCommand {
         }
     }
 
+    private String getPluginInputSummary() {
+        Runner pluginRunner = Runner.runnerOf(runner);
+        int argumentCount = arguments == null ? 0 : arguments.length;
+        return "Plugin command input: runner=" + (pluginRunner == null ? "unknown" : pluginRunner.getName()) +
+            ", argument count=" + argumentCount;
+    }
+
     /**
      * Get a log friendly {@link String} for {@link ExecutionCommand} execution input parameters.
      *
@@ -366,10 +373,7 @@ public class ExecutionCommand {
 
         if (executionCommand.isPluginExecutionCommand) {
             // External command input can contain secrets even when verbose logging is enabled.
-            Runner runner = Runner.runnerOf(executionCommand.runner);
-            int argumentCount = executionCommand.arguments == null ? 0 : executionCommand.arguments.length;
-            return "Plugin command input: runner=" + (runner == null ? "unknown" : runner.getName()) +
-                ", argument count=" + argumentCount;
+            return executionCommand.getPluginInputSummary();
         }
 
         StringBuilder logString = new StringBuilder();
@@ -466,6 +470,16 @@ public class ExecutionCommand {
         return logString.toString();
     }
 
+    /** Format diagnostics for a plugin failure, including failures during input validation. */
+    public String getPluginErrorReport() {
+        // Result text and exceptions can echo command input. Use only structured diagnostics in reports.
+        return "## Plugin Execution Command\n\n" + getPluginInputSummary() +
+            "\n\nPrevious state: " + previousState.getName() +
+            "\n\nCurrent state: " + currentState.getName() +
+            "\n\nExit code: " + resultData.exitCode +
+            "\n\nError code: " + resultData.getErrCode();
+    }
+
     /**
      * Get a markdown {@link String} for {@link ExecutionCommand}.
      *
@@ -474,6 +488,8 @@ public class ExecutionCommand {
      */
     public static String getExecutionCommandMarkdownString(final ExecutionCommand executionCommand) {
         if (executionCommand == null) return "null";
+
+        if (executionCommand.isPluginExecutionCommand) return executionCommand.getPluginErrorReport();
 
         if (executionCommand.commandLabel == null) executionCommand.commandLabel = "Execution Command";
 

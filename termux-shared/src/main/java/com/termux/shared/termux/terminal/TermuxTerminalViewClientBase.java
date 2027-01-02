@@ -80,7 +80,7 @@ public class TermuxTerminalViewClientBase implements TerminalViewClient {
 
 
     @Override
-    public boolean onCodePoint(int codePoint, boolean ctrlDown, TerminalSession session) {
+    public boolean onCodePoint(int codePoint, boolean ctrlDown, TerminalSession session, StringBuilder translated) {
         return false;
     }
 

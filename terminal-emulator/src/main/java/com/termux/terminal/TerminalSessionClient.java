@@ -27,6 +27,11 @@ public interface TerminalSessionClient {
         logWarn("TerminalSession", "Terminal input queue could not accept a write");
     }
 
+    /** A terminal reply could not be queued even with reserved capacity. */
+    default void onProtocolResponseRejected(@NonNull TerminalSession session) {
+        logWarn("TerminalSession", "Terminal protocol response queue exhausted");
+    }
+
     /** The PTY failed while delivering accepted bytes. */
     default void onInputDeliveryFailed(@NonNull TerminalSession session, @NonNull IOException error) {
         logStackTraceWithMessage("TerminalSession", "Failed to deliver queued terminal input", error);

@@ -169,6 +169,7 @@ public final class ShortcutBarController {
     private void runAssistantInput(EmbeddedAssistant assistant, NavigationAction action) {
         WebView target = assistant.getInputView();
         if (target == null) return;
+        // The workspace generation also changes when navigation keeps the same WebView.
         runForCurrentWorkspace(mActivity.getWindow().getDecorView(), () -> {
             if (target != assistant.getInputView() || !target.hasFocus()) return;
             if (action == NavigationAction.KEYBOARD) {

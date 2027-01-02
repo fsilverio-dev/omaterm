@@ -44,6 +44,7 @@ import com.termux.app.terminal.TerminalFixtures;
 import com.termux.app.terminal.TermuxTerminalViewClient;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
+import com.termux.shared.termux.terminal.TermuxTerminalSessionClientBase;
 import com.termux.shared.termux.settings.properties.TermuxAppSharedProperties;
 import com.termux.terminal.TerminalSession;
 import com.termux.view.TerminalView;
@@ -79,6 +80,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -594,7 +596,7 @@ public class NavigationDispatchTest {
     }
 
     @Test(timeout = 10000)
-    public void testStalledPtyKeepsUiResponsiveAndPreservesPasteTabEnter() throws Exception {
+    public void testUndrainedQueueKeepsUiResponsiveAndPreservesPasteTabEnter() throws Exception {
         TerminalSession first = TerminalFixtures.createSession(20, 3, 100);
         showSession(first);
         ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
@@ -635,7 +637,7 @@ public class NavigationDispatchTest {
         ReflectionHelpers.setField(session, "mShellPid", 12345);
         session.updateTerminalSessionClient(new TermuxTerminalSessionActivityClient(mActivity));
         TerminalFixtures.append(session, "\033[?2004h");
-        int capacity = ReflectionHelpers.getStaticField(TerminalSession.class, "INPUT_CAPACITY_BYTES");
+        int capacity = ReflectionHelpers.getStaticField(TerminalSession.class, "USER_INPUT_CAPACITY_BYTES");
         byte[] accepted = new byte[capacity - 6];
         Arrays.fill(accepted, (byte) 'a');
         session.write(accepted, 0, accepted.length);
@@ -643,8 +645,18 @@ public class NavigationDispatchTest {
         assertToast(R.string.msg_terminal_input_rejected);
         Object queue = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
         Assert.assertEquals(new String(accepted, StandardCharsets.UTF_8), readTerminalInput(queue, capacity));
-        session.getEmulator().paste("é");
-        Assert.assertEquals("\033[200~é\033[201~", readTerminalInput(queue));
+        Assert.assertTrue(session.tryWriteInput("ready"));
+        Assert.assertEquals("ready", readTerminalInput(queue));
+        ShadowToast.reset();
+        String mixed = "é\033😺\u0085\r\u009b\n";
+        // Normalized UTF-8 fits by itself, but the framing and Enter exceed the limit.
+        String oversized = String.join("", Collections.nCopies((capacity - 13) / 7 + 1, mixed));
+        session.getEmulator().paste(oversized, true);
+        assertToast(R.string.msg_terminal_input_rejected);
+        Assert.assertEquals("", readTerminalInput(queue));
+
+        session.getEmulator().paste(mixed, true);
+        Assert.assertEquals("\033[200~é😺\r\033[201~\r", readTerminalInput(queue));
     }
 
     @Test
@@ -806,4 +818,143 @@ public class NavigationDispatchTest {
         }
     }
 
+
+    @Test
+    public void testImeCommitRejectsWholeOperationAndRetriesWithComposition() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        showSession(session);
+        showTerminalWindow();
+        ReflectionHelpers.setField(mActivity, "mProperties", TermuxAppSharedProperties.init(mActivity));
+        ReflectionHelpers.setField(session, "mShellPid", 12345);
+        int capacity = ReflectionHelpers.getStaticField(TerminalSession.class, "USER_INPUT_CAPACITY_BYTES");
+        byte[] prefill = new byte[capacity - 6];
+        Arrays.fill(prefill, (byte) 'x');
+        session.write(prefill, 0, prefill.length);
+        InputConnection ime = mActivity.mTerminalView.onCreateInputConnection(new EditorInfo());
+        Assert.assertTrue(ime.setComposingText("draft", 1));
+        Assert.assertFalse(ime.commitText("echo 😺\n", 1));
+        Object queue = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+        Assert.assertEquals(new String(prefill, StandardCharsets.UTF_8), readTerminalInput(queue, capacity));
+        Assert.assertEquals("draft", ((BaseInputConnection) ime).getEditable().toString());
+        Assert.assertTrue(ime.commitText("echo 😺\n", 1));
+        Assert.assertEquals("echo 😺\r", readTerminalInput(queue));
+    }
+
+    @Test
+    public void testCursorPositionReplyFollowsSaturatedUserInput() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        ReflectionHelpers.setField(session, "mShellPid", 12345);
+        int capacity = ReflectionHelpers.getStaticField(TerminalSession.class, "USER_INPUT_CAPACITY_BYTES");
+        byte[] prefill = new byte[capacity];
+        Arrays.fill(prefill, (byte) 'x');
+        session.write(prefill, 0, prefill.length);
+        TerminalFixtures.append(session, "\033[6n");
+        Object queue = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+        Assert.assertEquals(new String(prefill, StandardCharsets.UTF_8) + "\033[1;1R",
+            readTerminalInput(queue, capacity + 64));
+        Assert.assertEquals("", readTerminalInput(queue));
+    }
+
+    @Test
+    public void testExhaustedProtocolReserveReportsRejectionWithoutTruncatingReplies() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        ReflectionHelpers.setField(session, "mShellPid", 12345);
+        int capacity = ReflectionHelpers.getStaticField(TerminalSession.class, "INPUT_CAPACITY_BYTES");
+        int userLimit = ReflectionHelpers.getStaticField(TerminalSession.class, "USER_INPUT_CAPACITY_BYTES");
+        int[] rejections = {0};
+        session.updateTerminalSessionClient(new TermuxTerminalSessionClientBase() {
+            @Override
+            public void onProtocolResponseRejected(TerminalSession target) {
+                Assert.assertSame(session, target);
+                rejections[0]++;
+            }
+        });
+        byte[] input = new byte[userLimit];
+        Arrays.fill(input, (byte) 'x');
+        session.write(input, 0, input.length);
+        String reply = "\033[1;1R";
+        int repliesThatFit = (capacity - userLimit) / reply.length();
+        for (int i = 0; i < repliesThatFit + 2; i++) TerminalFixtures.append(session, "\033[6n");
+        Assert.assertEquals(1, rejections[0]);
+        Object queue = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+        Assert.assertEquals(new String(input, StandardCharsets.UTF_8) +
+            String.join("", Collections.nCopies(repliesThatFit, reply)), readTerminalInput(queue, capacity));
+        TerminalFixtures.append(session, "\033[6n");
+        Assert.assertEquals(reply, readTerminalInput(queue));
+    }
+
+    @Test
+    public void testConcurrentCodePointWritesPreserveUtf8AndAltPrefixes() throws Exception {
+        TerminalSession session = TerminalFixtures.createSession(20, 3, 100);
+        ReflectionHelpers.setField(session, "mShellPid", 12345);
+        Object queue = ReflectionHelpers.getField(session, "mTerminalToProcessIOQueue");
+        CountDownLatch start = new CountDownLatch(1);
+        Thread left = new Thread(() -> {
+            try { start.await(); } catch (InterruptedException e) { throw new AssertionError(e); }
+            for (int i = 0; i < 20000; i++) session.writeCodePoint(true, 'é');
+        });
+        Thread right = new Thread(() -> {
+            try { start.await(); } catch (InterruptedException e) { throw new AssertionError(e); }
+            for (int i = 0; i < 20000; i++) session.writeCodePoint(false, 0x1f63a);
+        });
+        left.start();
+        right.start();
+        start.countDown();
+        left.join();
+        right.join();
+        byte[] data = new byte[262144];
+        int n = ReflectionHelpers.callInstanceMethod(queue, "read",
+            ReflectionHelpers.ClassParameter.from(byte[].class, data),
+            ReflectionHelpers.ClassParameter.from(boolean.class, false));
+        Assert.assertEquals(140000, n);
+        String result = new String(data, 0, n, StandardCharsets.UTF_8);
+        int escaped = 0;
+        int emoji = 0;
+        for (int i = 0; i < result.length(); i += 2) {
+            if (result.startsWith("\033é", i)) escaped++;
+            else if (result.startsWith("😺", i)) emoji++;
+            else Assert.fail("Invalid UTF-8 or an unexpected input sequence at index " + i);
+        }
+        Assert.assertEquals(20000, escaped);
+        Assert.assertEquals(20000, emoji);
+    }
+
+    @Test
+    @Config(shadows = EditorShadow.class)
+    public void testPendingAssistantInputExpiresOnSameViewHistoryChange() throws Exception {
+        showSession(TerminalFixtures.createSession(20, 3, 100));
+        EmbeddedAssistant assistant = showAssistant();
+        WebView editor = assistant.getInputView();
+        EditorShadow input = Shadow.extract(editor);
+        android.webkit.WebViewClient client = Shadows.shadowOf(editor).getWebViewClient();
+        String oldPage = "https://chatgpt.com/c/old";
+        editor.loadUrl(oldPage);
+        ShadowLooper.idleMainLooper();
+        client.onPageStarted(editor, oldPage, null);
+        client.onPageFinished(editor, oldPage);
+        setEditorFocus(editor, true);
+        Assert.assertTrue(mActivity.getWindow().getDecorView().hasWindowFocus());
+        mController.run(NavigationAction.PASTE);
+        mController.run(NavigationAction.ENTER);
+        String newPage = "https://chatgpt.com/c/new";
+        client.doUpdateVisitedHistory(editor, newPage, false);
+        Assert.assertSame(editor, assistant.getInputView());
+        Assert.assertTrue(editor.hasFocus());
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(0, input.pasteAction);
+        Assert.assertTrue(input.keys.isEmpty());
+
+        mController.run(NavigationAction.PASTE);
+        mController.run(NavigationAction.ENTER);
+        client.doUpdateVisitedHistory(editor, newPage + "#composer", false);
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(0, input.pasteAction);
+        Assert.assertTrue(input.keys.isEmpty());
+
+        mController.run(NavigationAction.PASTE);
+        mController.run(NavigationAction.ENTER);
+        ShadowLooper.idleMainLooper();
+        Assert.assertEquals(android.R.id.paste, input.pasteAction);
+        assertEditorEnter(input);
+    }
 }

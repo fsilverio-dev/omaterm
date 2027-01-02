@@ -552,6 +552,7 @@ public final class EmbeddedAssistant {
         private boolean failed;
         private boolean finishedSitePage;
         private String mainFrameUrl;
+        private String editorUrl;
         private boolean clearHistoryOnFinish;
 
         Client(boolean popup) {
@@ -566,6 +567,7 @@ public final class EmbeddedAssistant {
             cancelComposerFocus();
             if (isShown()) notifyWorkspaceChanged();
             mainFrameUrl = url;
+            editorUrl = url;
             finishedSitePage = false;
             failed = false;
         }
@@ -680,7 +682,16 @@ public final class EmbeddedAssistant {
 
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
-            if (!popup && isCurrent(view) && finishedSitePage && !failed && !inSignIn) rememberPage(url);
+            if (!isCurrent(view) || url == null) return;
+            // History API and fragment changes can replace the editor without starting a page load.
+            if (!url.equals(editorUrl) || isReload) {
+                editorUrl = url;
+                if (view == getInputView()) {
+                    cancelComposerFocus();
+                    notifyWorkspaceChanged();
+                }
+            }
+            if (!popup && finishedSitePage && !failed && !inSignIn) rememberPage(url);
         }
 
         private void rememberPage(String url) {

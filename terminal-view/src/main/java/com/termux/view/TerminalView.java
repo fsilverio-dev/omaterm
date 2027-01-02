@@ -14,6 +14,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.ActionMode;
@@ -370,6 +371,12 @@ public final class TerminalView extends View {
         TerminalSession target = mTermSession;
         int generation = mInputGeneration;
         return new BaseInputConnection(this, true) {
+            private Editable stagedCommit;
+
+            @Override
+            public Editable getEditable() {
+                return stagedCommit == null ? super.getEditable() : stagedCommit;
+            }
 
             private boolean hasCurrentTarget() {
                 return target != null && target.isRunning() && target == mTermSession &&
@@ -386,9 +393,8 @@ public final class TerminalView extends View {
             public boolean finishComposingText() {
                 if (!hasCurrentTarget()) return false;
                 if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) mClient.logInfo(LOG_TAG, "IME: finishComposingText()");
+                if (!sendTextToTerminal(getEditable())) return false;
                 super.finishComposingText();
-
-                sendTextToTerminal(getEditable());
                 getEditable().clear();
                 return true;
             }
@@ -399,12 +405,17 @@ public final class TerminalView extends View {
                 if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) {
                     mClient.logInfo(LOG_TAG, "IME: commitText(\"" + text + "\", " + newCursorPosition + ")");
                 }
-                super.commitText(text, newCursorPosition);
-
-                if (mEmulator == null) return true;
-
                 Editable content = getEditable();
-                sendTextToTerminal(content);
+                // Let BaseInputConnection apply the usual composing-region replacement to a copy.
+                // A rejected commit leaves the original composition and selection intact for retry.
+                stagedCommit = new SpannableStringBuilder(content.toString());
+                TextUtils.copySpansFrom(content, 0, content.length(), Object.class, stagedCommit, 0);
+                try {
+                    if (!super.commitText(text, newCursorPosition) || !sendTextToTerminal(stagedCommit)) return false;
+                } finally {
+                    stagedCommit = null;
+                }
+                removeComposingSpans(content);
                 content.clear();
                 return true;
             }
@@ -421,22 +432,14 @@ public final class TerminalView extends View {
                 return super.deleteSurroundingText(leftLength, rightLength);
             }
 
-            void sendTextToTerminal(CharSequence text) {
+            boolean sendTextToTerminal(CharSequence text) {
                 stopTextSelectionMode();
-                final int textLengthInChars = text.length();
-                for (int i = 0; i < textLengthInChars; i++) {
-                    char firstChar = text.charAt(i);
-                    int codePoint;
-                    if (Character.isHighSurrogate(firstChar)) {
-                        if (++i < textLengthInChars) {
-                            codePoint = Character.toCodePoint(firstChar, text.charAt(i));
-                        } else {
-                            // At end of string, with no low surrogate following the high:
-                            codePoint = TerminalEmulator.UNICODE_REPLACEMENT_CHAR;
-                        }
-                    } else {
-                        codePoint = firstChar;
-                    }
+                StringBuilder translated = new StringBuilder();
+                for (int i = 0; i < text.length();) {
+                    int codePoint = Character.codePointAt(text, i);
+                    i += Character.charCount(codePoint);
+                    if (codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE)
+                        codePoint = TerminalEmulator.UNICODE_REPLACEMENT_CHAR;
 
                     // Check onKeyDown() for details.
                     if (mClient.readShiftKey())
@@ -473,8 +476,9 @@ public final class TerminalView extends View {
                         }
                     }
 
-                    inputCodePoint(KEY_EVENT_SOURCE_SOFT_KEYBOARD, codePoint, ctrlHeld, false);
+                    inputCodePoint(KEY_EVENT_SOURCE_SOFT_KEYBOARD, codePoint, ctrlHeld, false, translated);
                 }
+                return hasCurrentTarget() && target.tryWriteInput(translated);
             }
 
         };
@@ -888,6 +892,11 @@ public final class TerminalView extends View {
     }
 
     public void inputCodePoint(int eventSource, int codePoint, boolean controlDownFromEvent, boolean leftAltDownFromEvent) {
+        inputCodePoint(eventSource, codePoint, controlDownFromEvent, leftAltDownFromEvent, null);
+    }
+
+    private void inputCodePoint(int eventSource, int codePoint, boolean controlDownFromEvent,
+                                boolean leftAltDownFromEvent, StringBuilder translated) {
         if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) {
             mClient.logInfo(LOG_TAG, "inputCodePoint(eventSource=" + eventSource + ", codePoint=" + codePoint + ", controlDownFromEvent=" + controlDownFromEvent + ", leftAltDownFromEvent="
                 + leftAltDownFromEvent + ")");
@@ -902,7 +911,7 @@ public final class TerminalView extends View {
         final boolean controlDown = controlDownFromEvent || mClient.readControlKey();
         final boolean altDown = leftAltDownFromEvent || mClient.readAltKey();
 
-        if (mClient.onCodePoint(codePoint, controlDown, mTermSession)) return;
+        if (mClient.onCodePoint(codePoint, controlDown, mTermSession, translated)) return;
 
         if (controlDown) {
             if (codePoint >= 'a' && codePoint <= 'z') {
@@ -948,7 +957,11 @@ public final class TerminalView extends View {
             }
 
             // If left alt, send escape before the code point to make e.g. Alt+B and Alt+F work in readline:
-            mTermSession.writeCodePoint(altDown, codePoint);
+            if (translated == null) mTermSession.writeCodePoint(altDown, codePoint);
+            else {
+                if (altDown) translated.append((char) 27);
+                translated.appendCodePoint(codePoint);
+            }
         }
     }
 
