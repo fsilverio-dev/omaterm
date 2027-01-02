@@ -2,9 +2,13 @@
 
 **An Omarchy-inspired Android terminal and mobile engineering environment, forked from [Termux](https://github.com/termux/termux-app).**
 
-**Current baseline: OmaTerm v0.7.1.** This privately distributed release was validated on the Samsung Galaxy M51
-(Android 12, ARM64). It includes a local shell, SSH, CLI profiles, and an embedded Assistant for ChatGPT, Claude,
-and Gemini. The v0.7.1 fix covers rendering and recycling rows in the persistent More menu.
+**Preparing OmaTerm v0.7.2 (Android version code 100011).** OMA-018F implementation and independent review
+are complete. The reviewer approved the implementation for release validation. The Samsung Galaxy M51
+(Android 12) acceptance run is pending. The previous privately distributed baseline, v0.7.1, was validated on that device.
+
+v0.7.2 fixes the persistent More toggle and improves Settings cleanup, navigation preferences, notification actions
+and theme changes in an empty workspace. Terminal input stays responsive when the PTY stalls, and paste and keyboard
+edits are queued atomically. See the [release notes and device checklist](docs/releasing.md#v072-release-preparation).
 
 OmaTerm is an independent community project. Installation over an existing Termux installation requires a
 compatible signing identity and a tested backup and migration plan. See [release and installation guidance](docs/releasing.md).
@@ -20,14 +24,14 @@ compatible signing identity and a tested backup and migration plan. See [release
 
 | Version | Planned capability |
 | --- | --- |
-| v0.8.0 | Offline Neovim and LazyVim with Everforest and local projects |
-| v0.9.0 | Independent local Assistant using llama.cpp and GGUF models |
+| v0.8.0 | Offline Neovim IDE |
+| v0.9.0 | Local OmaTerm Assistant |
 | v0.9.5 | Performance and customisation |
-| v0.9.6 | Project context and supervised tool execution |
-| v1.0 | Stable standalone mobile engineering environment |
-| v1.1 | Assistant voice-to-text |
-| v1.2 | Hands-free control |
-| Post-v1 | WATTS Local and additional agent harnesses |
+| v0.9.6 | Assistant engineering integration |
+| v1.0.0 | Stable standalone release |
+| v1.1.0 | Voice-to-text |
+| v1.2.0 | Hands-free interaction |
+| Post-v1.0 | WATTS Local integration |
 
 The [milestone history and validation record](ROADMAP.md) document earlier work, including the Custom Tabs
 experiment. The current cloud Assistant uses an embedded WebView.

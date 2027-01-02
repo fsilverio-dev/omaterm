@@ -2,11 +2,70 @@
 
 How OmaTerm APKs are signed, checked and published, starting with v0.4.0 (OMA-010A1).
 
-> **Status:** OmaTerm is for personal use for now, and **public APK distribution is deferred**. The release certificate is
-> pinned, and the signed v0.4.0 APK was built and installed. The [native updater](#native-updater) (OMA-010A2) and
-> [private distribution](#private-distribution) (OMA-010A3) are implemented. v0.5.0 is prepared for private distribution, and its
-> automated validation passed. **The signed v0.5.0 build, GitHub CI, the update from v0.4.0 and the final distribution approval are
-> pending.**
+OmaTerm APK distribution remains private. See the [native updater](#native-updater) and
+[private distribution](#private-distribution) for the existing release process.
+
+## v0.7.2 release preparation
+
+OMA-018F implementation is frozen at `ea170e46`. The independent reviewer returned **Approved for release
+validation**. v0.7.2 uses Android version code `100011`.
+
+- Fixed the persistent More menu toggle and improved Settings lifecycle handling, resource cleanup and navigation
+  preference updates.
+- Made notification action intents immutable and redacted sensitive command inputs from diagnostics.
+- Fixed theme recreation with no open terminal sessions.
+- Kept terminal input non-blocking when the PTY stalls. Paste, IME commits and IME deletions are admitted atomically.
+  Concurrent producers encode UTF-8 independently, paste preparation is bounded, and terminal protocol responses
+  have reserved queue capacity.
+- Guarded deferred callbacks against workspace and activity changes. Invalidated pending Assistant input on
+  conversation navigation so it cannot reach a different conversation or terminal session.
+
+See [terminal input architecture](terminal.md#input-when-a-terminal-is-busy) for the lazy 256 KiB per-session FIFO,
+252 KiB user-input capacity, 4 KiB protocol response reserve, existing PTY writer thread, atomic admission,
+explicit rejection and cancellation on session closure.
+
+### Automated validation
+
+Local validation ran on `ea170e46` with the v0.7.2 documentation and metadata changes applied.
+
+- Debug and release each passed 539 unit tests (389 app and 150 terminal emulator), with zero failures or skips.
+- App lint reported zero errors and 35 warnings for each build type.
+- All 15 distribution tooling tests passed. The release packaging dry runs rejected both missing signing
+  configuration and the public Termux test key.
+- Both bootstrap variants assembled as unsigned debug APKs. All ten APKs contain the expected bootstrap
+  payloads and version code `100011`. The Android 5 build was validated from a fresh checkout after the
+  incremental variant switch reused the Android 7 payload.
+- `git diff --check` passed.
+
+The device checklist below still needs an acceptance run. A release-signed candidate is required to validate
+the in-place upgrade. Hosted CI has no result for these uncommitted changes.
+
+### Galaxy M51 physical acceptance
+
+**Pending.** Use a Samsung Galaxy M51 on Android 12 with Unexpected Keyboard as the primary keyboard and
+autocorrection disabled. Record the build, keyboard version and observed result for each item.
+
+- [ ] In a local shell and a remote SSH session, verify Ctrl, Alt, Escape, Tab and all four arrow keys.
+- [ ] In remote Codex over SSH, type and edit a prompt, submit it and queue another message while Codex is busy.
+  Verify the queued text and delivery order.
+- [ ] Paste a large multiline UTF-8 fixture containing accented letters and emoji. Check its bytes and line
+  order locally and over SSH, including in a bracketed-paste-aware program. Exercise IME commits and deletions.
+- [ ] With a disposable terminal process that pauses reads, fill the input queue. Verify visible rejection,
+  retain the draft or clipboard, then resume reads and retry only the rejected input. Check for partial or
+  duplicated text. Also try an oversized paste and retry with a smaller selection.
+- [ ] While PTY reads are stalled, verify touch, More and session navigation remain responsive. Switch sessions
+  with input pending and verify delivery stays with the original session. Close it and verify pending input
+  cannot reach another session.
+- [ ] Toggle More open and closed repeatedly. Verify configured utilities remain available after navigation
+  and activity recreation. Exercise Paste, Enter, Tab and Keyboard where configured.
+- [ ] Switch Assistant providers and conversations, sign in through the supported flow, then return from the
+  browser and from terminal sessions. Verify authentication and focus behavior, including that drafts and deferred
+  input stay with the intended conversation or session.
+- [ ] Apply a theme with a running session and again with an empty workspace. Verify recreation, **Start a shell**,
+  and notification actions with the app in the background.
+- [ ] After a tested backup, upgrade the existing private v0.7.1 installation in place using the same release
+  certificate and `apt-android-7` bootstrap. Verify the v0.7.2 About screen, Settings and navigation preferences,
+  `$HOME` files, `$PREFIX` packages and SSH configuration. Preserve the installed app if Android rejects the upgrade.
 
 ## Installation and migration risks
 
@@ -18,9 +77,9 @@ How OmaTerm APKs are signed, checked and published, starting with v0.4.0 (OMA-01
 - **Termux plugins from other sources do not work with it.** The app and plugins share the user ID `com.termux`, so all must
   be signed with the same key. Android refuses to install a plugin with another key, and refuses OmaTerm while such a plugin
   is installed. There are no plugins signed with the OmaTerm key.
-- **Choose the package for your Android version.** Both have the same package name, `versionCode` and minimum SDK, so Android
-  does not prevent installing the wrong one, or replacing one with the other. The bootstrap in `$PREFIX` is not replaced by
-  an update, so do not switch between them.
+- **Choose the package for your Android version.** Both have the same package name, `versionCode` and minimum SDK. Use the
+  same bootstrap variant for upgrades because Android will accept either variant and an update preserves the bootstrap
+  in `$PREFIX`.
 
 | File name contains | Bootstrap variant | For |
 | --- | --- | --- |
@@ -28,6 +87,8 @@ How OmaTerm APKs are signed, checked and published, starting with v0.4.0 (OMA-01
 | `android-5-and-6` | `apt-android-5` | Android 5 or 6. Upstream has no package updates for these |
 
 Each is available for `arm64-v8a` (most phones), `armeabi-v7a`, `x86_64` and `x86`, and as a larger `universal` APK.
+Use a separate build directory or clean checkout for each bootstrap variant. An incremental build after a variant
+switch can reuse the previously compiled native bootstrap library.
 
 ### Verify a download
 

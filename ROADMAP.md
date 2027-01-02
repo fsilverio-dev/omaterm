@@ -3,7 +3,30 @@
 **Project:** [fsilverio-dev/omaterm](https://github.com/fsilverio-dev/omaterm)  
 **Source:** [termux/termux-app](https://github.com/termux/termux-app)  
 **Initial baseline:** `e61a5bec9cb0a4b69476c35d08381a3ab94c6c4d`  
-**State:** Pre-alpha; [OMA-001](https://github.com/fsilverio-dev/omaterm/issues/1) emulator baseline accepted; [v0.0.1](https://github.com/fsilverio-dev/omaterm/tree/v0.0.1) tagged. [OMA-002](https://github.com/fsilverio-dev/omaterm/issues/3) completed and published as [v0.1.0](https://github.com/fsilverio-dev/omaterm/tree/v0.1.0), a source-only development pre-release. [OMA-003](https://github.com/fsilverio-dev/omaterm/issues/5) is completed for v0.2.0. [OMA-008A](https://github.com/fsilverio-dev/omaterm/pull/7) is merged, its GitHub CI passed, and [v0.3.0](https://github.com/fsilverio-dev/omaterm/tree/v0.3.0) is tagged as a source-only development pre-release. OMA-010A1, the signed release pipeline, OMA-010A2, the native updater, and OMA-010A3, private release distribution, are implemented for v0.4.0, whose signed APK is installed on a physical device. The first in-app upgrade is pending. Distribution is private, and public APK distribution is deferred. **v0.5.0, with OMA-011A (ChatGPT Custom Tab), configurable navigation and terminal usability, is prepared for private release. Its automated validation passed. The signed build, GitHub CI, native upgrade, Galaxy M51 acceptance and RAM comparison are pending.**
+**State:** v0.7.2 release preparation. OMA-018F implementation and independent review are complete at
+`ea170e46`. The Galaxy M51 physical acceptance run is pending. Distribution remains private.
+
+## Current release sequence
+
+| Version | Planned capability |
+| --- | --- |
+| v0.8.0 | Offline Neovim IDE |
+| v0.9.0 | Local OmaTerm Assistant |
+| v0.9.5 | Performance and customisation |
+| v0.9.6 | Assistant engineering integration |
+| v1.0.0 | Stable standalone release |
+| v1.1.0 | Voice-to-text |
+| v1.2.0 | Hands-free interaction |
+
+WATTS Local integration remains post-v1.0.
+
+### OMA-018F — v0.7.2 reliability and terminal input
+
+- [x] Implementation complete.
+- [x] Independent review complete. Verdict: **Approved for release validation**.
+- [ ] Physical acceptance on Samsung Galaxy M51 with Android 12.
+
+Functional development is frozen for v0.7.2. See the [release scope, validation record and physical checklist](docs/releasing.md#v072-release-preparation).
 
 ## Objective
 
@@ -22,7 +45,7 @@ Build the Android operating interface for W.A.T.T.S. using upstream Termux. WATT
 
 ## Implementation order
 
-Milestone identifiers remain stable for existing issues, pull requests and references; they are not the implementation order. The current priority is:
+Milestone identifiers remain stable for existing issues, pull requests and references; they are not the implementation order. The earlier implementation order was:
 
 1. **OMA-011A — ChatGPT Custom Tab** ([#8](https://github.com/fsilverio-dev/omaterm/issues/8)): implemented for v0.5.0; validate the browser-owned companion. The same release includes the [supporting navigation, terminal and update requirements](#v050-supporting-requirements).
 2. OMA-010A — Signed APK and native update management are implemented for v0.4.0. Validate the first in-app upgrade from v0.4.0 to v0.5.0; the remaining release and physical-device acceptance gates remain in force.
@@ -519,13 +542,12 @@ Public distribution requires owner approval.
 
 Voice and hands-free interaction remain post-v1.0.0.
 
-These priorities supersede earlier release ordering.
+These were the release priorities at the time. See the current release sequence above.
 
 
 ## Owner UI refinement and release priorities
 
-These requirements supersede conflicting earlier
-implementation priorities.
+These requirements record the UI refinements and release priorities at the time.
 
 ### Continuous refinement
 
